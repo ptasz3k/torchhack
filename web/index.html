@@ -6,7 +6,7 @@
 <title>TorchHack</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -39,6 +39,7 @@
     <h1>Torch<em>Hack</em></h1>
     <p class="sub">NetHack 5.0.1 in 3D</p>
     <div id="saves"></div>
+    <p id="save-note" class="hint" role="status"></p>
     <label class="name">Character name <input id="f-name" maxlength="20" pattern="[A-Za-z]{1,20}" title="Letters A–Z only" required autocomplete="off" spellcheck="false"></label>
     <div id="roles" role="radiogroup" aria-label="Role"></div>
     <div id="opts"></div>
@@ -47,6 +48,6 @@
     <p class="hint"><a href="about.html">About &amp; credits</a></p>
   </form>
 </div>
-<script type="module" src="app.js"></script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>

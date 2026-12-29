@@ -1,0 +1,117 @@
+import { G, VIEWS, isView, queue } from './state.js';
+import { $, remember } from './dom.js';
+import { HOMES, Q, cams, near, over, setMode } from './camera.js';
+import { closeHelp, help, modalKey } from './dialogs.js';
+import { sync } from './entities.js';
+import { drawMini } from './minimap.js';
+import { read } from './hud.js';
+import { push } from './protocol.js';
+
+const awake = (e: Event) => {
+  G.active = performance.now();
+  if (e.target !== $('mini')) $('side').classList.remove('big');
+};
+for (const e of ['pointerdown', 'keydown', 'wheel']) addEventListener(e, awake, { capture: true, passive: true });
+addEventListener(
+  'pointermove',
+  e => {
+    if (e.buttons) G.active = performance.now();
+  },
+  { capture: true, passive: true },
+);
+const RING = 'kulnjbhy';
+const DIR: Record<string, number> = {
+  ArrowUp: 0,
+  ArrowRight: 2,
+  ArrowDown: 4,
+  ArrowLeft: 6,
+  Numpad8: 0,
+  Numpad9: 1,
+  Numpad6: 2,
+  Numpad3: 3,
+  Numpad2: 4,
+  Numpad1: 5,
+  Numpad4: 6,
+  Numpad7: 7,
+  PageUp: 1,
+  PageDown: 3,
+  End: 5,
+};
+// yaw > 0 przesuwa kamerę na wschód, więc "góra ekranu" skręca na północny zachód
+export const dirKey = (i: number) => RING[(i - (Math.round(G.yawT / Q) % 8) + 16) % 8];
+export function toggleLabels() {
+  G.labels = !G.labels;
+  remember('nh3d-labels', G.labels ? '1' : '0');
+}
+let turnAt = 0;
+const nextMode = () => setMode(VIEWS[(VIEWS.indexOf(G.mode) + 1) % VIEWS.length]);
+for (const b of $('views').querySelectorAll<HTMLElement>('button[data-v]'))
+  b.onclick = () => {
+    if (isView(b.dataset.v)) setMode(b.dataset.v);
+    b.blur();
+  };
+setMode(G.mode);
+addEventListener('keydown', e => {
+  if (!G.playing || e.isComposing || e.metaKey) return;
+  if (e.key === 'F1') {
+    e.preventDefault();
+    G.helpOpen ? closeHelp() : help();
+    return;
+  }
+  if (e.key === 'F2') {
+    e.preventDefault();
+    if (!e.repeat) nextMode();
+    return;
+  }
+  if (e.key === 'F3') {
+    e.preventDefault();
+    toggleLabels();
+    return;
+  }
+  if (G.helpOpen) {
+    if (['Escape', 'Enter', ' '].includes(e.key)) {
+      e.preventDefault();
+      closeHelp();
+    }
+    return;
+  }
+  const tag = (e.target as HTMLElement).tagName;
+  if (tag === 'INPUT') return;
+  if (tag === 'BUTTON' && (e.key === 'Enter' || e.key === ' ') && G.req?.kind !== 'key') return;
+  if (['Shift', 'Control', 'Alt', 'AltGraph', 'Tab'].includes(e.key) || /^F\d/.test(e.key)) return;
+  if (e.key === 'Home') {
+    G.yawT = near(0, G.yaw);
+    Object.assign(cams[G.view], HOMES[G.view]);
+    return;
+  }
+  if (e.ctrlKey && 'rcv'.includes(e.key) && e.key !== 'v') return; // odświeżanie i kopiowanie zostają przeglądarce
+  e.preventDefault();
+  const d = DIR[e.code] ?? DIR[e.key];
+  let k = e.key;
+  if (d !== undefined && G.req?.kind !== 'menu') {
+    const side = /^Arrow(Left|Right)$/.test(e.code || e.key) && !over();
+    if (side && !e.shiftKey && (!G.req || G.req.kind === 'key')) {
+      // obrót w miejscu nie zużywa tury
+      if (e.repeat && performance.now() - turnAt < 170) return;
+      turnAt = performance.now();
+      G.yawT = (Math.round(G.yawT / Q) + (d === 6 ? 1 : -1)) * Q;
+      G.terrDirty = true;
+      sync();
+      drawMini();
+      return;
+    }
+    k = dirKey(d);
+    if (e.shiftKey && !side) k = k.toUpperCase();
+  }
+  G.autoTurn = d === undefined;
+  if (G.req && G.req.kind !== 'key') {
+    modalKey(k);
+    return;
+  }
+  let c = k === 'Escape' ? 27 : k === 'Enter' ? 13 : k === 'Backspace' ? 8 : k.length === 1 ? k.charCodeAt(0) : 0;
+  if (!c || c > 126) return;
+  if (e.ctrlKey) c &= 31;
+  else if (e.altKey) c |= 128;
+  read();
+  if (queue.length < 2) push(c);
+});

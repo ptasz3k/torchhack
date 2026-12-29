@@ -1,0 +1,120 @@
+import { recall } from './dom.js';
+import type {
+  Cell,
+  Effect,
+  Entity,
+  ExtCommand,
+  Feature,
+  InvItem,
+  Point,
+  Request,
+  Transition,
+  ViewMode,
+} from './types.js';
+
+export const VIEWS: ViewMode[] = ['iso', 'top', 'tpp', 'fpp'];
+export const isView = (v: string | null | undefined): v is ViewMode => VIEWS.includes(v as ViewMode);
+const saved = recall('nh3d-view');
+
+interface State {
+  /** trwa gra (a nie ekran startowy) */
+  playing: boolean;
+  /** pytanie, na które czeka silnik */
+  req: Request | null;
+  inv: InvItem[];
+  ext: ExtCommand[];
+  /** punkty życia z poprzedniego stanu; null = jeszcze nieznane */
+  hpOld: number | null;
+  /** mało życia */
+  low: boolean;
+
+  /** pole bohatera, numer poziomu i kursor silnika */
+  hx: number;
+  hy: number;
+  lvl: number;
+  cur: Point | null;
+  /** widoczne pola, po znaku '0' lub '1' na pole */
+  vis: string;
+  theme: string;
+  /** wygląd bohatera zależny od ekwipunku */
+  heroKey: string;
+
+  /** teren do przebudowania; wczytany zestaw części lochu */
+  terrDirty: boolean;
+  kitOK: boolean;
+
+  /** widok wybrany i faktyczny (wybieranie pola chwilowo wraca do izometrii) */
+  mode: ViewMode;
+  view: ViewMode;
+  /** obrót kamery: bieżący i docelowy */
+  yaw: number;
+  yawT: number;
+  /** kamera obraca się za bohaterem */
+  autoTurn: boolean;
+  snapCam: boolean;
+  trans: Transition | null;
+  /** nazwy nad potworami */
+  labels: boolean;
+
+  /** czas ostatniego działania gracza */
+  active: number;
+  helpOpen: boolean;
+  /** polecenie do podania przy najbliższym pytaniu o komendę rozszerzoną */
+  extNext: string;
+  /** stuknięcie w puste pole: idź tam bez pytania */
+  tapGo: boolean;
+}
+/** Zmienny stan gry wspólny dla modułów. */
+export const G: State = {
+  playing: false,
+  req: null,
+  inv: [],
+  ext: [],
+  hpOld: null,
+  low: false,
+  hx: 40,
+  hy: 10,
+  lvl: -1,
+  cur: null,
+  vis: '',
+  theme: 'main',
+  heroKey: '',
+  terrDirty: false,
+  kitOK: false,
+  mode: isView(saved) ? saved : 'iso',
+  view: 'iso',
+  yaw: 0,
+  yawT: 0,
+  autoTurn: true,
+  snapCam: true,
+  trans: null,
+  labels: recall('nh3d-labels') !== '0',
+  active: 0,
+  helpOpen: false,
+  extNext: '',
+  tapGo: false,
+};
+
+export const W = 80;
+export const H = 21;
+/** Mapa: klucz to "x,y". */
+export const key = (x: number, y: number) => x + ',' + y;
+export const cells = new Map<string, Cell>();
+export const ents = new Map<string, Entity>();
+export const feats = new Map<string, Feature>();
+/** Pola zmienione od ostatniego sync(). */
+export const dirty = new Set<string>();
+/** Skały dostawione przy korytarzach (TPP i FPP) oraz pochodnie na ścianach. */
+export const rocks = new Set<string>();
+export const torches: (Point & { t: number })[] = [];
+/** Trwające animacje. */
+export const fx: Effect[] = [];
+/** Komunikaty od ostatniego sync(): silnik nie mówi, kto kogo bije, więc czytamy to z nich. */
+export const heard: string[] = [];
+/** Klawisze i kliknięcia czekające na pytanie silnika. */
+export const queue: (number | string)[] = [];
+
+export const seen = (x: number, y: number) => G.vis[y * W + x] === '1';
+export const tAt = (x: number, y: number) => cells.get(key(x, y))?.t ?? -1;
+export const isWall = (t: number) => t >= 1 && t <= 11;
+export const isEff = (t: number) => (t >= 74 && t <= 86) || t >= 96;

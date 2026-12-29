@@ -46,6 +46,7 @@ jobs:
           curl -sSfI http://127.0.0.1:8080/nethack.wasm | grep -i 'content-type: application/wasm'
           curl -sSfI -H 'Accept-Encoding: gzip' -H 'Via: 1.1 proxy' http://127.0.0.1:8080/nethack.wasm | grep -i 'content-encoding: gzip'
           curl -sSf http://127.0.0.1:8080/about.html | grep -q TorchHack
+          for f in app wasm/local wasm/engine-worker; do curl -sSfI http://127.0.0.1:8080/js/$f.js | grep -i 'content-type: .*javascript'; done
           docker cp torchhack-test:/usr/share/nginx/html site
           node wasm/test.mjs site
           docker rm -f torchhack-test

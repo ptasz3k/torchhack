@@ -10,7 +10,7 @@ I made it by prompting Claude. It's not an official NetHack release.
 
 - Press F1 in the game for the controls.
 - The game is saved in your browser after every turn, so you can close the tab and come back later.
-- Saves stay in that browser. They don't move to other devices.
+- Saves stay in that browser. To move a game to another device, or just to keep a copy, use "Save to file" and "Load from file" on the start screen.
 - Only one tab at a time.
 
 ## Running it yourself
@@ -33,15 +33,19 @@ There is also a version with the engine running as a normal program behind a sma
     ./build.sh
     npm start     # http://localhost:5010
 
-It needs gcc, make, bison, flex, git, ncurses headers and Node 18+. Saves are in `engine/playground/save`. Don't run `make install` in `engine`, it deletes them.
+It needs gcc, make, bison, flex, git, ncurses headers and Node 22.13+. Saves are in `engine/playground/save`. Don't run `make install` in `engine`, it deletes them.
 
 ## Files
 
 - `port/` - NetHack window port, talks to the interface in JSON
-- `web/` - the interface: 3D scene, controls, sound, models
-- `wasm/` - WebAssembly build, browser saves, engine test
+- `src/` - the interface in TypeScript: 3D scene, controls, sound. `app.ts` is the entry point, `types.ts` describes the messages from the engine
+- `src/wasm/` - parts used only in the browser version: engine worker, saves
+- `web/` - static files: page, styles, models, sounds, Three.js
+- `wasm/` - WebAssembly build script and engine test
 - `sounds/` - scripts that build the sound pack
 - `server.mjs` - server for the native version
+
+There is no bundler. The Docker build checks the types and compiles `src/` with plain `tsc`, and the native server strips the types on the fly.
 
 ## Assets
 

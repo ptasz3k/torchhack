@@ -1,0 +1,73 @@
+import { G, cells, isWall, seen, tAt } from './state.js';
+import { Q, over } from './camera.js';
+import { $ } from './dom.js';
+
+/* kompas i opis pola pod nogami */
+const SIDES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const UNDER: Record<number, string> = {
+  25: 'stairs up',
+  26: 'stairs down',
+  27: 'ladder up',
+  28: 'ladder down',
+  29: 'branch stairs up',
+  30: 'branch stairs down',
+  31: 'branch ladder up',
+  32: 'branch ladder down',
+  33: 'altar',
+  34: 'grave',
+  35: 'throne',
+  36: 'sink',
+  37: 'fountain',
+};
+let compassOld = '';
+export function drawCompass() {
+  const i = ((-Math.round(G.yawT / Q) % 8) + 8) % 8,
+    u = over() ? '' : UNDER[tAt(G.hx, G.hy)] || '',
+    s = `Facing: ${SIDES[i]}${u ? ' · standing on: ' + u : ''}`;
+  if (s !== compassOld) $('compass').textContent = compassOld = s;
+}
+/* minimapa */
+const mc = $<HTMLCanvasElement>('mini').getContext('2d')!;
+export function drawMini() {
+  mc.clearRect(0, 0, 320, 84);
+  for (const c of cells.values()) {
+    if (c.t <= 0 && c.k !== 'z') continue;
+    const t = c.t;
+    mc.fillStyle = isWall(t)
+      ? '#7d8494'
+      : t >= 13 && t <= 16
+        ? '#b07a42'
+        : t >= 25 && t <= 32
+          ? '#7fe0ff'
+          : t === 38 || t === 48
+            ? '#3568b8'
+            : t === 40
+              ? '#e0602a'
+              : t >= 33 && t <= 37
+                ? '#e8b75a'
+                : seen(c.x, c.y)
+                  ? '#4a4c58'
+                  : '#2b2d38';
+    mc.fillRect(c.x * 4, c.y * 4, 4, 4);
+    if (c.k === 'm' && !(c.f & 1)) {
+      mc.fillStyle = '#ff5a4a';
+      mc.fillRect(c.x * 4, c.y * 4, 4, 4);
+    } else if (c.k === 'p') {
+      mc.fillStyle = '#58e08a';
+      mc.fillRect(c.x * 4, c.y * 4, 4, 4);
+    } else if (c.k === 'o') {
+      mc.fillStyle = '#d8b860';
+      mc.fillRect(c.x * 4 + 1, c.y * 4 + 1, 2, 2);
+    }
+  }
+  mc.fillStyle = '#fff';
+  mc.fillRect(G.hx * 4 - 1, G.hy * 4 - 1, 6, 6);
+  if (!over()) {
+    mc.strokeStyle = '#ffe9a8';
+    mc.lineWidth = 2;
+    mc.beginPath();
+    mc.moveTo(G.hx * 4 + 2, G.hy * 4 + 2);
+    mc.lineTo(G.hx * 4 + 2 - Math.sin(G.yawT) * 13, G.hy * 4 + 2 - Math.cos(G.yawT) * 13);
+    mc.stroke();
+  }
+}

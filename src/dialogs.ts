@@ -1,0 +1,399 @@
+import * as S from './sound.js';
+import { $, el, phone } from './dom.js';
+import { G, queue } from './state.js';
+import { btn, closeModal, open } from './modal.js';
+import { reply } from './protocol.js';
+import type { ExtCommand, MenuReq, YnReq } from './types.js';
+
+interface Row {
+  idx: number;
+  ch: string;
+  g: string;
+  e: HTMLElement;
+}
+/** Otwarte menu: wybrane pozycje (numer i ile sztuk), wskazany wiersz i wpisywana liczba. */
+let menu: { how: number; sel: Map<number, number>; rows: Row[]; cur: number; count: string } | null = null;
+/** Pokazuje pytanie, na które czeka silnik. */
+export function openReq() {
+  const req = G.req;
+  if (!req) return;
+  if (req.kind === 'key') {
+    closeModal();
+    if (req.cmd && !queue.length) G.tapGo = false;
+    return;
+  }
+  if (req.kind === 'more')
+    return open(
+      true,
+      el(
+        'div',
+        { className: 'btns' },
+        btn('Continue (Enter)', () => reply('t'), 1),
+      ),
+    );
+  if (req.kind === 'text')
+    return open(
+      false,
+      el('pre', { textContent: req.lines.join('\n') }),
+      el(
+        'div',
+        { className: 'btns' },
+        btn('Continue (Enter)', () => reply('t'), 1),
+      ),
+    );
+  if (req.kind === 'line') {
+    const i = el('input', { autocomplete: 'off', maxLength: 200 }),
+      send = () => reply('t' + i.value.replace(/[^\x20-\x7e]/g, ''));
+    i.onkeydown = e => {
+      e.stopPropagation();
+      if (e.key === 'Enter') send();
+      else if (e.key === 'Escape') reply('x');
+    };
+    open(
+      true,
+      el('h3', { textContent: req.q }),
+      i,
+      el(
+        'div',
+        { className: 'btns' },
+        btn('Confirm', send, 1),
+        btn('Cancel', () => reply('x')),
+      ),
+    );
+    i.focus();
+    return;
+  }
+  if (req.kind === 'ext') return openExt();
+  if (req.kind === 'menu') {
+    const opts = req.items.filter(i => i.sel); // jedyna możliwość po kliknięciu pola: po prostu idź
+    if (req.how === 1 && opts.length === 1 && opts[0].s === 'Travel here')
+      return reply(`m${req.items.indexOf(opts[0])}:-1`);
+    const go = G.tapGo && opts.find(i => i.s === 'Travel here');
+    G.tapGo = false;
+    if (go) return reply(`m${req.items.indexOf(go)}:-1`); // stuknięcie pustego pola = idź
+    return openMenu(req);
+  }
+  openYn(req);
+}
+function openYn(req: YnReq) {
+  const h = el('h3', { textContent: req.q }),
+    names: Record<string, string> = { y: 'Yes', n: 'No', q: 'Quit', a: 'All', '#': 'Count…' };
+  const send = (c: string) => (c === '#' ? askCount() : reply(String(c.charCodeAt(0))));
+  if (/direction/i.test(req.q)) {
+    const pad = el(
+      'div',
+      { className: 'pad' },
+      ...[...'ykuh.lbjn'].map((c, i) => btn('↖↑↗←•→↙↓↘'[i], () => reply(String(c.charCodeAt(0))))),
+    );
+    return open(
+      true,
+      h,
+      pad,
+      el(
+        'div',
+        { className: 'btns' },
+        btn('Up <', () => send('<')),
+        btn('Down >', () => send('>')),
+        btn('Cancel', () => reply('27')),
+      ),
+    );
+  }
+  if (req.r) {
+    const r = req.r.split('\x1b')[0];
+    return open(
+      true,
+      h,
+      el(
+        'div',
+        { className: 'btns' },
+        ...[...r].map(c => btn(names[c] ? `${names[c]} (${c})` : c, () => send(c), c === req.d ? 1 : undefined)),
+      ),
+    );
+  }
+  const m = /\[([^\]]*)\]/.exec(req.q),
+    lets = new Set<string>(); // "What do you want to eat? [ad-f or ?*]"
+  if (m) {
+    const s = m[1].split(' or ')[0];
+    for (let i = 0; i < s.length; i++)
+      if (s[i + 1] === '-' && s[i + 2]) {
+        for (let c = s.charCodeAt(i); c <= s.charCodeAt(i + 2); c++) lets.add(String.fromCharCode(c));
+        i += 2;
+      } else lets.add(s[i]);
+  }
+  const its = G.inv
+    .filter(i => lets.has(i.l))
+    .map(i => el('button', { className: 'it', onclick: () => send(i.l) }, el('kbd', { textContent: i.l }), i.n));
+  const b = el('div', { className: 'btns' });
+  if (lets.has('-')) b.append(btn('Nothing / hands (-)', () => send('-')));
+  if (m && m[1].includes('*')) b.append(btn('Show all (*)', () => send('*')));
+  b.append(btn('Cancel (Esc)', () => reply('27')));
+  open(true, h, ...(its.length ? [el('div', { className: 'items' }, ...its)] : []), b);
+}
+function askCount() {
+  const n = prompt('How many?');
+  if (n && /^\d+$/.test(n)) reply('35 ' + n);
+}
+function openMenu(req: MenuReq) {
+  const auto = [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'],
+    used = new Set(req.items.map(i => i.ch));
+  const free = auto.filter(c => !used.has(c));
+  const sel = new Map<number, number>(),
+    rows: Row[] = [];
+  const list = el('div', { className: 'items' });
+  req.items.forEach((it, idx) => {
+    if (!it.sel || req.how === 0) {
+      list.append(el(it.a ? 'h4' : 'p', { textContent: it.s || ' ' }));
+      return;
+    }
+    const ch = it.ch || free.shift() || '',
+      e = el(
+        'button',
+        { className: 'it', type: 'button', onclick: () => choose(r) },
+        el('kbd', { textContent: ch }),
+        it.s,
+      ),
+      r: Row = { idx, ch, g: it.g, e };
+    if (it.on) sel.set(idx, -1);
+    rows.push(r);
+    list.append(e);
+  });
+  open(
+    false,
+    ...(req.prompt ? [el('h3', { textContent: req.prompt })] : []),
+    list,
+    el(
+      'div',
+      { className: 'btns' },
+      ...(req.how === 1 ? [] : [btn(req.how ? 'Confirm (Enter)' : 'Continue (Enter)', confirm, 1)]),
+      ...(req.how === 2 ? [btn('Select all (,)', () => modalKey(','))] : []),
+      ...(req.how ? [btn('Cancel (Esc)', () => reply('x'))] : []),
+    ),
+  );
+  menu = { how: req.how, sel, rows, cur: -1, count: '' };
+  paint();
+}
+function paint() {
+  if (!menu) return;
+  for (const r of menu.rows) {
+    r.e.classList.toggle('on', menu.sel.has(r.idx));
+    r.e.classList.toggle('cur', menu.rows[menu.cur] === r);
+  }
+}
+function choose(r: Row) {
+  if (!menu) return;
+  const n = menu.count ? +menu.count : -1;
+  menu.count = '';
+  if (menu.how === 1) {
+    reply(`m${r.idx}:${n}`);
+    return;
+  }
+  if (menu.sel.has(r.idx) && n < 0) menu.sel.delete(r.idx);
+  else menu.sel.set(r.idx, n);
+  paint();
+}
+const confirm = () => reply('m' + [...(menu?.sel ?? [])].map(([i, n]) => i + ':' + n).join(' '));
+function openExt() {
+  if (G.extNext) {
+    const n = G.extNext;
+    G.extNext = '';
+    return reply('t' + n);
+  }
+  const i = el('input', { placeholder: 'e.g. pray, loot, chat', autocomplete: 'off' }),
+    list = el('div', { className: 'items' });
+  let hit: ExtCommand[] = [];
+  const draw = () => {
+    const q = i.value.toLowerCase();
+    hit = G.ext
+      .filter(([n, d]) => n.length > 1 && (n.startsWith(q) || (q.length > 2 && d.toLowerCase().includes(q))))
+      .sort((a, b) => +b[0].startsWith(q) - +a[0].startsWith(q));
+    list.replaceChildren(
+      ...hit.map(([n, d], k) =>
+        el(
+          'button',
+          { className: 'it' + (k ? '' : ' cur'), type: 'button', onclick: () => reply('t' + n) },
+          el('kbd', { textContent: '#' + n }),
+          d,
+        ),
+      ),
+    );
+  };
+  i.oninput = draw;
+  i.onkeydown = e => {
+    e.stopPropagation();
+    if (e.key === 'Enter') reply(hit[0] ? 't' + (hit.find(h => h[0] === i.value.toLowerCase()) || hit[0])[0] : 'x');
+    else if (e.key === 'Escape') reply('x');
+  };
+  open(
+    false,
+    el('h3', { textContent: 'Command' }),
+    i,
+    list,
+    ...(phone()
+      ? [
+          el(
+            'div',
+            { className: 'btns' },
+            btn('Cancel', () => reply('x')),
+          ),
+        ]
+      : []),
+  );
+  draw();
+  if (!phone()) i.focus();
+}
+const TOUCH_HELP = `Walk            the arrow pad; hold an arrow to run
+Attack          walk into an enemy or tap it
+Travel          tap a square, or tap the minimap twice
+Look at square  touch and hold it
+Turn the view   drag with one finger
+Zoom            pinch with two fingers
+Views           Iso, Top, TPP and FPP buttons
+Items           tap an item to see what you can do with it
+Character       tap the health bar for details
+Everything else More
+
+In TPP and FPP the left and right arrows turn you in place, which takes no time.`;
+export function help() {
+  if (phone()) {
+    open(
+      false,
+      el('h3', { textContent: 'Controls' }),
+      el('pre', { textContent: TOUCH_HELP }),
+      el(
+        'div',
+        { className: 'btns' },
+        btn('Close', closeHelp, 1),
+        el('a', { href: 'about.html', className: 'about', textContent: 'About & credits' }),
+      ),
+    );
+    G.helpOpen = true;
+    return;
+  }
+  open(
+    false,
+    el('h3', { textContent: 'Controls' }),
+    el('pre', {
+      textContent: `Move            arrow keys, number pad or h j k l y u b n
+Run             Shift + direction
+Attack          walk into an enemy
+Travel          left-click a square or the minimap
+Look at square  right-click
+View            F2 cycles: isometric, top-down, third person (TPP), first person (FPP)
+Labels          F3 shows or hides monster names
+Rotate camera   drag with the mouse; Home resets the view
+Zoom            mouse wheel
+In TPP and FPP  ← → turn, ↑ forward, ↓ back, Shift+← → sidestep
+
+i inventory     , pick up       d drop         e eat        q quaff
+w wield weapon  W wear armor    T take off     P put on     a apply
+f fire          t throw         z zap wand     Z cast       r read
+o open          c close         s search       _ travel     ; what is it?
+< > stairs      # commands      Ctrl+P log     S save       Ctrl+D kick
+
+Arrow keys follow the camera. The letters hjkl always count from north.`,
+    }),
+    el(
+      'div',
+      { className: 'btns' },
+      btn('Close (Esc)', closeHelp, 1),
+      el('a', { href: 'about.html', className: 'about', textContent: 'About & credits' }),
+    ),
+  );
+  G.helpOpen = true;
+}
+export function closeHelp() {
+  closeModal();
+  if (G.req) openReq();
+}
+/** Klawisz, gdy silnik czeka na odpowiedź w oknie. */
+export function modalKey(k: string) {
+  const req = G.req;
+  if (!req) return;
+  if (req.kind === 'text' || req.kind === 'more') {
+    if (['Enter', ' ', 'Escape'].includes(k)) reply('t');
+    return;
+  }
+  if (req.kind === 'yn') {
+    if (k === 'Escape') return reply('27');
+    if (k === 'Enter' || k === ' ') {
+      if (req.r && req.d) reply(String(req.d.charCodeAt(0)));
+      return;
+    }
+    if (k.length !== 1) return;
+    if (req.r && !req.r.includes(k)) return;
+    return k === '#' && req.r ? askCount() : reply(String(k.charCodeAt(0)));
+  }
+  if (req.kind === 'menu' && menu) {
+    const { sel, rows } = menu;
+    if (k === 'Escape') return reply('x');
+    if (k === 'Enter' || k === ' ') {
+      if (menu.how === 1 && menu.cur >= 0) return choose(rows[menu.cur]);
+      return confirm();
+    }
+    if (k === 'ArrowDown' || k === 'ArrowUp') {
+      const n = rows.length;
+      if (n) {
+        menu.cur = (menu.cur + (k === 'ArrowDown' ? 1 : n - (menu.cur < 0 ? 0 : 1))) % n;
+        paint();
+        rows[menu.cur].e.scrollIntoView({ block: 'nearest' });
+      }
+      return;
+    }
+    if (k.length !== 1) return;
+    const r = rows.find(r => r.ch === k);
+    if (r) return choose(r);
+    if (/\d/.test(k)) {
+      menu.count += k;
+      return;
+    }
+    const g = rows.filter(r => r.g === k);
+    if (g.length) {
+      if (menu.how === 1) choose(g[0]);
+      else g.forEach(choose);
+      return;
+    }
+    if (menu.how === 2 && (k === ',' || k === '.')) {
+      rows.forEach(r => sel.set(r.idx, -1));
+      paint();
+    } else if (menu.how === 2 && k === '-') {
+      sel.clear();
+      paint();
+    }
+  }
+}
+export function soundPanel() {
+  const row = (n: string, k: 'fx' | 'amb', demo = false) => {
+    const i = el('input', { type: 'range', min: '0', max: '100', value: String(Math.round(S.prefs[k] * 100)) });
+    i.oninput = () => S.save({ [k]: +i.value / 100 });
+    if (demo) i.onchange = () => S.play('coins', { ui: 1 });
+    return el('label', { className: 'vol' }, n, i);
+  };
+  const t = btn('', () => {
+    S.save({ on: !S.prefs.on });
+    paintSound();
+    t.textContent = S.prefs.on ? 'Turn sound off' : 'Turn sound on';
+  });
+  t.textContent = S.prefs.on ? 'Turn sound off' : 'Turn sound on';
+  const box = el(
+    'div',
+    {},
+    el('h3', { textContent: 'Sound' }),
+    row('Effects', 'fx', true),
+    row('Ambience', 'amb'),
+    el('div', { className: 'btns' }, t, btn('Close', closeHelp, 1)),
+  );
+  box.onkeydown = e => {
+    if (e.key !== 'Escape') e.stopPropagation();
+  }; // strzałki ruszają suwakiem, nie bohaterem
+  open(false, box);
+  G.helpOpen = true;
+}
+function paintSound() {
+  $('snd-b').setAttribute('aria-pressed', String(S.prefs.on));
+  $('snd-b').title = S.prefs.on ? 'Sound' : 'Sound (off)';
+}
+$('snd-b').onclick = e => {
+  (e.currentTarget as HTMLElement).blur();
+  soundPanel();
+};
+paintSound();

@@ -1,0 +1,169 @@
+import type * as THREE from 'three';
+
+/* Wiadomości silnika: jeden wiersz JSON na zdarzenie. Druga strona jest w port/winweb3d.c. */
+
+/**
+ * Rodzaj pola: m potwór, p zwierzak, o przedmiot, s posąg, b zwłoki, c teren, n nic, z połknięcie,
+ * i niewidzialny potwór, w ostrzeżenie.
+ */
+export type CellKind = 'm' | 'p' | 'o' | 's' | 'b' | 'c' | 'n' | 'z' | 'i' | 'w';
+
+/** Zawartość pola mapy. */
+export interface Glyph {
+  x: number;
+  y: number;
+  k: CellKind;
+  /** numer potwora, klasa przedmiotu albo symbol terenu */
+  i: number;
+  /** kod znaku (dla potworów: litera klasy) */
+  ch: number;
+  /** kolor 0–15 */
+  c: number;
+  /** znaczniki: 1 = bohater, 0x80 = stos przedmiotów */
+  f: number;
+  /** teren pod spodem; -1 = nieznany */
+  u: number;
+  n: string;
+}
+
+/** Rzecz w ekwipunku: litera, opis, czy założona. */
+export interface InvItem {
+  l: string;
+  n: string;
+  c: number;
+  w: number;
+  k: number;
+}
+
+export interface MenuItem {
+  s: string;
+  /** litera wyboru; pusta = interfejs nada własną */
+  ch: string;
+  /** litera grupy */
+  g: string;
+  sel: number;
+  on: number;
+  /** atrybut tekstu; niezerowy = nagłówek */
+  a: number;
+  c: number;
+}
+
+interface Req<K extends string> {
+  t: 'req';
+  id: number;
+  kind: K;
+}
+export type KeyReq = Req<'key'> & { cmd: number };
+export type TextReq = Req<'text'> & { lines: string[] };
+export type LineReq = Req<'line'> & { q: string };
+/** r = dozwolone odpowiedzi (brak = dowolny znak), d = domyślna */
+export type YnReq = Req<'yn'> & { q: string; r?: string; d: string };
+/** how: 0 = tylko do czytania, 1 = jedna pozycja, 2 = wiele */
+export type MenuReq = Req<'menu'> & { how: number; prompt: string; items: MenuItem[] };
+/** Na co czeka silnik. Odpowiedź to `<id> <treść>`. */
+export type Request = KeyReq | TextReq | LineReq | YnReq | MenuReq | Req<'more'> | Req<'ext'>;
+
+export interface Status {
+  t: 'st';
+  /** pola paska stanu, kolejność jak w botl.h (enum statusfields) */
+  v: string[];
+  cond: string[];
+}
+export interface Hero {
+  t: 'hero';
+  x: number;
+  y: number;
+  theme: string;
+  depth: number;
+  lvl: number;
+}
+/** [nazwa, opis] */
+export type ExtCommand = [string, string];
+
+export type EngineMessage =
+  | { t: 'hello'; running: boolean }
+  | { t: 'init'; ext: ExtCommand[] }
+  | ({ t: 'g' } & Glyph)
+  | { t: 'clear' }
+  | { t: 'vis'; v: string }
+  | Hero
+  | { t: 'cur'; x: number; y: number }
+  | Status
+  | { t: 'inv'; i: InvItem[] }
+  | { t: 'msg' | 'raw'; s: string; a?: number }
+  | { t: 'snd'; s: string; v: number }
+  | { t: 'notes'; i: number; s: string; v: number }
+  | { t: 'ach'; a: number; w: number; v: number }
+  | { t: 'bell' | 'prevmsg' | 'delay' }
+  | Request
+  | { t: 'end'; why: string };
+
+/** Nowa gra albo wczytanie zapisu (wtedy liczy się tylko imię). */
+export interface StartOptions {
+  name: string;
+  role?: string;
+  race?: string;
+  gender?: string;
+  align?: string;
+}
+
+/* Stan po stronie interfejsu. */
+
+export interface Point {
+  x: number;
+  y: number;
+}
+/** Pole mapy: ostatni glif, teren (t) i ewentualny efekt do pokazania. */
+export interface Cell extends Omit<Glyph, 'u'> {
+  t: number;
+  tn?: string;
+  eff: Glyph | null;
+}
+/** Postać lub przedmiot stojący w scenie. */
+export interface Entity {
+  /** opis wyglądu; pierwsza litera: H bohater, m potwór, p zwierzak, reszta jak CellKind */
+  s: string;
+  x: number;
+  y: number;
+  n: string;
+  k: CellKind;
+  g: THREE.Object3D;
+  rot: number;
+  born: number;
+  /** do kiedy przedmiot jest w locie */
+  air?: number;
+  lunge?: number;
+  shake?: number;
+  /** wysokość podpisu i model, dla którego ją zmierzono */
+  top?: number;
+  topOf?: THREE.Object3D;
+}
+export interface Feature {
+  t: number;
+  k: string;
+  g: THREE.Object3D | null;
+  x: number;
+  y: number;
+}
+/** Krótka animacja: g znika po d milisekundach. */
+export interface Effect {
+  g: THREE.Object3D;
+  t0: number;
+  d: number;
+  /** padający potwór: model i sposób (1 = własny klip, 2 = przewrócenie) */
+  m?: THREE.Object3D;
+  fall?: number;
+  die?: number;
+  v?: [number, number, number];
+  ring?: number;
+  grow?: number;
+}
+export type ViewMode = 'iso' | 'top' | 'tpp' | 'fpp';
+/** Płynne przejście między widokami. */
+export interface Transition {
+  t0: number;
+  p: THREE.Vector3;
+  q: THREE.Quaternion;
+  fov: number;
+}
+export const isMesh = (o: THREE.Object3D): o is THREE.Mesh => (o as THREE.Mesh).isMesh === true;

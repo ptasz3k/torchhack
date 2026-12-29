@@ -1,0 +1,109 @@
+import * as THREE from 'three';
+import { G, isWall, key, rocks, tAt } from './state.js';
+import { $, calm, remember } from './dom.js';
+import type { ViewMode } from './types.js';
+import { camera } from './scene.js';
+import { buildTerrain } from './terrain.js';
+
+export const CEIL = 1.4;
+const EYE = 0.8;
+export const Q = Math.PI / 4;
+export const HOMES: Record<ViewMode, { pitch: number; zoom: number }> = {
+  iso: { pitch: 0.82, zoom: 11.5 },
+  top: { pitch: 1.55, zoom: 17 },
+  tpp: { pitch: 0.5, zoom: 3.6 },
+  fpp: { pitch: -0.16, zoom: 72 },
+};
+export const LIM: Record<ViewMode, number[]> = {
+  iso: [0.35, 1.5, 5, 34],
+  top: [1.55, 1.55, 6, 75],
+  tpp: [0.12, 1.3, 2, 8],
+  fpp: [-1.2, 1.1, 45, 95],
+}; // zakres pochylenia i zbliżenia (w FPP: kąt widzenia)
+export const cams = structuredClone(HOMES);
+export const yaws = { iso: 0, walk: 0 };
+export const over = () => G.view === 'iso' || G.view === 'top'; // kamera nad lochem, a nie przy bohaterze
+let standY = 0;
+/** Kąt a przesunięty o pełne obroty tak, by był najbliżej ref. */
+export const near = (a: number, ref: number) => a + Math.round((ref - a) / (2 * Math.PI)) * 2 * Math.PI;
+const slot = (v: ViewMode) => (v === 'iso' || v === 'top' ? 'iso' : 'walk');
+export const tgt = new THREE.Vector3(40, 0, 10);
+const look = new THREE.Vector3();
+export function setView(v: ViewMode) {
+  // faktyczny widok; wybieranie pola na mapie chwilowo wraca do izometrii
+  yaws[slot(G.view)] = G.yawT;
+  G.view = v;
+  G.yaw = G.yawT = yaws[slot(v)];
+  G.trans =
+    calm || !G.playing
+      ? null
+      : { t0: performance.now(), p: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov };
+  G.terrDirty = true;
+  buildTerrain();
+}
+export function setMode(m: ViewMode) {
+  G.mode = m;
+  remember('nh3d-view', m);
+  for (const b of $('views').querySelectorAll<HTMLElement>('button[data-v]'))
+    b.setAttribute('aria-pressed', String(b.dataset.v === m));
+  document.documentElement.classList.toggle('walk', m === 'tpp' || m === 'fpp');
+}
+export function placeCamera(gx: number, gz: number, dt: number, now: number) {
+  const c = cams[G.view],
+    cp = Math.cos(c.pitch),
+    sp = Math.sin(c.pitch),
+    sx = Math.sin(G.yaw),
+    sz = Math.cos(G.yaw);
+  if (G.snapCam) {
+    tgt.set(gx, 0, gz);
+    G.snapCam = false;
+  } else {
+    const q = 1 - Math.exp(-dt * (over() ? 5 : 14));
+    tgt.x += (gx - tgt.x) * q;
+    tgt.z += (gz - tgt.z) * q;
+  }
+  standY += (Math.min(0.2, STAND[tAt(G.hx, G.hy)] || 0) - standY) * Math.min(1, dt * 8);
+  let fov = 42;
+  const tall = Math.max(1, Math.min(1.9, 0.95 / camera.aspect)); // ekran w pionie: szerszy kadr
+  if (G.view === 'fpp') {
+    const y = EYE + standY;
+    fov = Math.min(100, c.zoom * Math.min(1.25, tall));
+    camera.position.set(tgt.x, y, tgt.z);
+    look.set(tgt.x - sx * cp, y + sp, tgt.z - sz * cp);
+  } else {
+    let d = c.zoom * (G.view === 'tpp' ? 1 : tall);
+    const base = G.view === 'tpp' ? 0.75 + standY : 0.3;
+    if (G.view === 'tpp') fov = 55 * Math.min(1.4, tall);
+    if (G.view === 'tpp')
+      for (let q = 0.5; q < d; q += 0.1) {
+        const y = base + sp * q;
+        if (y < 1.12 && solid(Math.round(tgt.x + sx * cp * q), Math.round(tgt.z + sz * cp * q))) {
+          d = Math.max(0.6, q - 0.25);
+          break;
+        }
+      }
+    camera.position.set(tgt.x + sx * cp * d, (G.view === 'tpp' ? base : 0) + sp * d, tgt.z + sz * cp * d);
+    look.set(tgt.x, base, tgt.z);
+    if (G.view === 'tpp') look.set(tgt.x - sx * 0.8, base, tgt.z - sz * 0.8);
+  }
+  camera.lookAt(look);
+  if (G.trans) {
+    let q = (now - G.trans.t0) / 550;
+    if (q >= 1) G.trans = null;
+    else {
+      q = 1 - (1 - q) ** 3;
+      camera.position.lerpVectors(G.trans.p, camera.position.clone(), q);
+      camera.quaternion.slerpQuaternions(G.trans.q, camera.quaternion.clone(), q);
+      fov = G.trans.fov + (fov - G.trans.fov) * q;
+    }
+  }
+  if (Math.abs(camera.fov - fov) > 0.01) {
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  }
+}
+export const solid = (x: number, y: number) => {
+  const t = tAt(x, y);
+  return rocks.has(key(x, y)) || isWall(t) || t === 15 || t === 16;
+};
+export const STAND: Record<number, number> = { 25: 0.5, 29: 0.5, 33: 0.5, 35: 0.32, 42: 0.11, 43: 0.11 }; // na czym się stoi

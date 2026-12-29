@@ -32,7 +32,7 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 #acts{left:50%;bottom:16px;transform:translateX(-50%);display:flex;padding:5px;gap:2px;max-width:calc(100vw - 32px);overflow-x:auto}
 #acts button{background:none;border:0;border-radius:5px;padding:6px 10px;white-space:nowrap;font-size:13px}#acts button:hover{background:rgba(232,183,90,.16)}#acts kbd{color:var(--gold);margin-right:5px}
 #cam{left:50%;top:16px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}#views{display:flex;align-items:center;gap:2px;padding:4px}#views button{background:none;border:0;border-radius:5px;padding:5px 11px;font-size:13px}#views button:hover{background:rgba(232,183,90,.16)}#views button[aria-pressed=true]{background:var(--gold);color:#1c1508;font-weight:650}#views kbd{color:var(--dim);margin:0 7px}#compass{color:var(--dim);font-size:13px;text-shadow:0 1px 3px #000,0 0 8px #000;white-space:nowrap}
-#modal{position:fixed;inset:0;display:grid;place-items:center;background:rgba(5,6,10,.45);z-index:5}#modal.low{place-items:end center;padding-bottom:90px;background:none;pointer-events:none}#modal.low #box{pointer-events:auto}
+#modal{position:fixed;inset:0;display:grid;place-items:center;background:rgba(5,6,10,.45);z-index:9}#modal.low{place-items:end center;padding-bottom:90px;background:none;pointer-events:none}#modal.low #box{pointer-events:auto}
 #box{padding:18px 20px;max-width:min(860px,94vw);max-height:84vh;display:flex;flex-direction:column;gap:12px;background:rgba(17,20,29,.96)}#box h3{margin:0;font:600 18px/1.35 var(--serif)}
 #box pre{margin:0;overflow:auto;font:14px/1.4 ui-monospace,Consolas,monospace;white-space:pre-wrap}
 .items{overflow:auto;min-width:340px;scrollbar-width:thin}.items h4{margin:10px 8px 2px;color:var(--gold);font:600 14px var(--serif)}.items p{margin:1px 8px;white-space:pre-wrap;color:var(--dim)}.items .it{font-size:14px;padding:5px 8px;white-space:pre-wrap}.it.on{background:rgba(232,183,90,.24)}.it.cur{outline:1px solid var(--gold);outline-offset:-1px}
@@ -46,9 +46,9 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 #sf{width:min(560px,100%)}#sf h1{font:600 clamp(44px,6vw,68px)/1 var(--serif);margin:0;letter-spacing:-.02em}#sf h1 em{color:var(--gold);font-style:normal}.sub{color:var(--dim);margin:6px 0 22px}
 .name{display:block;color:var(--dim)}.name input{margin-top:5px;color:var(--ink);font-size:16px}#roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:6px;margin:16px 0}
 .ch{background:rgba(38,43,58,.7);border:1px solid transparent;border-radius:6px;padding:8px 10px;text-align:left}.ch:hover{border-color:var(--line)}.ch[aria-checked=true]{border-color:var(--gold);background:rgba(232,183,90,.17)}
-.og{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}.og>span{width:86px;color:var(--dim)}.og .ch{padding:5px 11px}.go{width:100%;padding:12px;margin-top:16px;font-size:16px}.hint{color:var(--dim);font-size:13px}#saves{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.og{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}.og>span{width:86px;color:var(--dim)}.og .ch{padding:5px 11px}.go{width:100%;padding:12px;margin-top:16px;font-size:16px}.hint{color:var(--dim);font-size:13px}#saves{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.save{display:flex;gap:8px}#saves .file{background:none;color:var(--dim)}#saves .file:hover{color:var(--gold)}#save-note{margin:8px 0 18px}#save-note.bad{color:#ff8a7a}
 #dpad,#tact{display:none}canvas#gl{touch-action:none}
-/* telefon: klasę m nadaje app.js (ekran dotykowy albo małe okno) */
+/* telefon: klasę m nadaje src/dom.ts (ekran dotykowy albo małe okno) */
 .m{--t:calc(8px + env(safe-area-inset-top));--b:calc(10px + env(safe-area-inset-bottom));--l:calc(8px + env(safe-area-inset-left));--r:calc(8px + env(safe-area-inset-right));--row:calc(var(--t) + var(--st,36px) + 6px)}
 .m body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}.m button{touch-action:manipulation}
 .m #snd-b,.m #inv,.m #acts,.m #compass,.m #views kbd{display:none}

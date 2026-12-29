@@ -1,5 +1,9 @@
 *
 !web
+!src
 !wasm
 !port
 !docker
+!package.json
+!package-lock.json
+!tsconfig.json

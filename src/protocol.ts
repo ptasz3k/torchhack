@@ -1,0 +1,215 @@
+import * as S from './sound.js';
+import * as A from './assets.js';
+import { G, cells, dirty, heard, key, queue, torches } from './state.js';
+import { modalKey, openReq } from './dialogs.js';
+import { closeModal } from './modal.js';
+import { clearMap, placeGlow, setCell } from './terrain.js';
+import { drawInv, msg, status } from './hud.js';
+import { heroEnt, sync } from './entities.js';
+import { $ } from './dom.js';
+import { drawMini } from './minimap.js';
+import { context } from './touch.js';
+import { endScreen, loadSaves, showcase } from './start.js';
+import { yaws } from './camera.js';
+import type { EngineMessage, Hero, Point } from './types.js';
+
+/** Odpowiedź na bieżące pytanie silnika. */
+export function reply(p: string) {
+  if (!G.req) return;
+  if (G.req.kind === 'yn') S.answer(G.req.q, p);
+  const id = G.req.id;
+  G.req = null;
+  closeModal();
+  fetch('/reply', { method: 'POST', body: id + ' ' + p });
+}
+/** Klawisze (kody) lub kliknięcia ("c<x> <y> 1") do wykonania po kolei. */
+export function push(...a: (number | string)[]) {
+  queue.push(...a);
+  pump();
+}
+function pump() {
+  const next = queue[0];
+  if (!G.req || next === undefined) return;
+  if (G.req.kind === 'key') {
+    queue.shift();
+    reply(typeof next === 'number' ? 'k' + next : next);
+  } else if ((G.req.kind === 'yn' || (G.req.kind === 'menu' && G.req.how)) && typeof next === 'number') {
+    queue.shift();
+    modalKey(String.fromCharCode(next));
+  } else if (G.req.kind !== 'menu' || G.req.how) queue.length = 0; // przy menu do czytania akcje czekają, aż się je zamknie
+}
+const es = new EventSource('/events');
+es.onmessage = ev => handle(JSON.parse(ev.data));
+export function handle(o: EngineMessage) {
+  switch (o.t) {
+    case 'hello':
+      resetAll();
+      setPlaying(o.running);
+      break;
+    case 'init':
+      G.ext = o.ext;
+      if (!G.playing) {
+        resetAll();
+        setPlaying(true);
+      }
+      break;
+    case 'g':
+      setCell(o);
+      break;
+    case 'clear':
+      clearMap();
+      break;
+    case 'vis':
+      G.vis = o.v;
+      G.terrDirty = true;
+      break;
+    case 'hero':
+      walk(o);
+      if (G.hx !== o.x || G.hy !== o.y) G.terrDirty = true;
+      if (o.lvl !== G.lvl) {
+        G.lvl = o.lvl;
+        G.snapCam = true;
+      }
+      G.hx = o.x;
+      G.hy = o.y;
+      if (G.theme !== o.theme) {
+        G.theme = o.theme;
+        G.terrDirty = true;
+      }
+      break;
+    case 'cur':
+      G.cur = o;
+      break;
+    case 'st':
+      status(o);
+      break;
+    case 'inv': {
+      G.inv = o.i;
+      drawInv();
+      const e = heroEnt(),
+        hk = e ? A.heroSpec(e.n, G.inv)?.key || '' : '';
+      if (hk !== G.heroKey) {
+        G.heroKey = hk;
+        dirty.add(key(G.hx, G.hy));
+      }
+      break;
+    }
+    case 'msg':
+    case 'raw':
+      msg(o.s, !!((o.a ?? 0) & 16));
+      if (o.t === 'msg') {
+        heard.push(o.s);
+        S.message(o.s);
+      }
+      if (heard.length > 12) heard.shift();
+      break;
+    case 'snd':
+      S.engine(o.s, o.v);
+      break;
+    case 'notes':
+      S.notes(o.i, o.s, o.v);
+      break;
+    case 'ach':
+      if (o.a) {
+        if (!o.v) S.play('achieve', { v: 0.8, ui: 1 });
+      } else if (o.w === 4) S.play('levelup', { ui: 1 });
+      else if (o.w === 5) S.play('leveldown', { ui: 1 });
+      break;
+    case 'bell':
+      S.play('bell', { v: 0.5, ui: 1 });
+      break;
+    case 'prevmsg':
+      $('log').classList.toggle('open');
+      $('log').scrollTop = 1e6;
+      break;
+    case 'delay':
+      sync(true);
+      break;
+    case 'req':
+      G.active = performance.now();
+      sync();
+      placeGlow();
+      drawMini();
+      context();
+      ambience();
+      G.req = o;
+      openReq();
+      pump();
+      break;
+    case 'end':
+      G.req = null;
+      queue.length = 0;
+      sync();
+      endScreen(o.why);
+      break;
+  }
+}
+es.onerror = () => {
+  if (es.readyState !== 1 && G.playing) msg('Connection to the server lost, retrying…', true);
+};
+export function resetAll() {
+  G.lvl = -1;
+  clearMap();
+  sync();
+  $('log').textContent = '';
+  G.inv = [];
+  drawInv();
+  G.req = null;
+  G.hpOld = null;
+  queue.length = 0;
+  closeModal();
+  G.snapCam = true;
+}
+let stepAt = 0;
+function walk(o: Hero) {
+  // kroki: silnik ich nie zgłasza
+  if (G.hpOld === null || G.lvl < 0) return;
+  const now = performance.now();
+  if (o.lvl !== G.lvl) {
+    for (let i = 0; i < 4; i++) S.play('step', { v: 0.4, wait: i * 0.16 });
+    stepAt = now + 500;
+    return;
+  }
+  const d = Math.hypot(o.x - G.hx, o.y - G.hy);
+  if (!d || now - stepAt < 120) return;
+  stepAt = now;
+  S.play('step', { v: 0.22 });
+  if (d > 2.9) S.play('step', { v: 0.18, wait: 0.17 });
+}
+function ambience() {
+  // co słychać w pobliżu bohatera
+  if (!G.playing) return S.setAmbience({});
+  S.listen(G.hx, G.hy, G.yawT);
+  let f = 99,
+    w = 99,
+    l = 99;
+  const d = (c: Point) => Math.hypot(c.x - G.hx, c.y - G.hy);
+  for (const c of torches) f = Math.min(f, d(c));
+  for (const c of cells.values()) {
+    if (c.t === 40) l = Math.min(l, d(c));
+    else if (c.t === 37 || c.t === 38 || c.t === 48) w = Math.min(w, d(c));
+  }
+  const v = (d: number, m: number) => (d > 9 ? 0 : m / (1 + (d * d) / 9)),
+    hell = G.theme === 'hell';
+  S.setAmbience({
+    cave: 0.55,
+    rate: hell ? 0.7 : G.theme === 'astral' ? 1.25 : G.theme === 'mines' ? 0.88 : 1,
+    fire: v(f, 0.8),
+    water: v(w, 0.7),
+    lava: v(l, 0.8),
+    heart: G.low ? 0.7 : 0,
+  });
+}
+export function setPlaying(p: boolean) {
+  G.playing = p;
+  if (!p) S.setAmbience({});
+  $('hud').hidden = !p;
+  $('start').hidden = p;
+  if (p) {
+    G.yaw = G.yawT = yaws.iso = yaws.walk = 0;
+    $('gl').focus();
+  } else {
+    showcase();
+    loadSaves();
+  }
+}

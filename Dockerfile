@@ -3,7 +3,16 @@
 #   docker build -t torchhack .            obraz z nginx (port 8080)
 #   ./build-wasm.sh                         same pliki strony w dist/
 
-# --- kompilacja; wynik nie zależy od architektury, więc zawsze na platformie budującego
+# --- interfejs: sprawdzenie typów i zamiana TypeScriptu na JavaScript
+FROM --platform=$BUILDPLATFORM node:24-slim AS js
+WORKDIR /ui
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY tsconfig.json ./
+COPY src/ src/
+RUN npx tsc
+
+# --- kompilacja silnika; wynik nie zależy od architektury, więc zawsze na platformie budującego
 FROM --platform=$BUILDPLATFORM emscripten/emsdk:7.0.5@sha256:b65cf3fb6a6737d45401458342164e1e5a1f20b5917bc4dc6c445bae6a0f10c1 AS build
 # NetHack-5.0.1_Release
 ARG NETHACK_COMMIT=08eef34d844507c0da7366bb3d06edfd60bedc28
@@ -14,9 +23,9 @@ COPY port/winweb3d.c /build/win/shim/
 COPY wasm/compile.sh port/patch-sound.sh /wasm/
 RUN bash /wasm/compile.sh
 COPY web/ /site/
-COPY wasm/local.js wasm/engine-worker.js wasm/store.js /site/
-RUN sed -i 's|^<script type="module"|<script type="module" src="local.js"></script>\n&|' /site/index.html \
- && grep -q local.js /site/index.html \
+COPY --from=js /ui/js/ /site/js/
+RUN sed -i 's|^<script type="module"|<script type="module" src="js/wasm/local.js"></script>\n&|' /site/index.html \
+ && grep -q wasm/local.js /site/index.html \
  && cp /build/targets/wasm/nethack.js /build/targets/wasm/nethack.wasm /site/ \
  && chmod -R a+rX,go-w /site && chmod 644 /site/nethack.wasm
 

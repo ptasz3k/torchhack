@@ -4,11 +4,13 @@ import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { readdirSync, existsSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { stripTypeScriptTypes } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(ROOT, 'web');
+const SRC = path.join(ROOT, 'src');
 const PLAY = path.join(ROOT, 'engine', 'playground');
 const PORT = Number(process.env.PORT || 5010);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json' };
@@ -107,10 +109,14 @@ const server = http.createServer(async (req, res) => {
       }
       res.writeHead(204).end(); return;
     }
-    const f = path.normalize(path.join(WEB, url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname)));
-    if (!f.startsWith(WEB + path.sep)) { res.writeHead(403).end(); return; }
-    const data = await readFile(f);
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'text/plain', 'Cache-Control': 'no-cache' }).end(data);
+    // /js/x.js powstaje w locie z src/x.ts: wystarczy usunąć typy
+    const js = /^\/js\/([\w-]+)\.js$/.exec(url.pathname);
+    const f = js ? path.join(SRC, js[1] + '.ts')
+      : path.normalize(path.join(WEB, url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname)));
+    if (!js && !f.startsWith(WEB + path.sep)) { res.writeHead(403).end(); return; }
+    let data = await readFile(f);
+    if (js) data = stripTypeScriptTypes(data.toString());
+    res.writeHead(200, { 'Content-Type': MIME[js ? '.js' : path.extname(f)] || 'text/plain', 'Cache-Control': 'no-cache' }).end(data);
   } catch (e) {
     if (!res.headersSent) res.writeHead(e.code === 'ENOENT' ? 404 : 400);
     res.end();
