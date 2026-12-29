@@ -8,6 +8,8 @@ import { dots, pass, pathKey } from './pointer.js';
 import { handle } from './protocol.js';
 import type { EngineMessage } from './types.js';
 import { dirKey } from './keyboard.js';
+import './nearby.js';
+import './settings.js';
 
 drawStart();
 requestAnimationFrame(frame);

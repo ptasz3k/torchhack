@@ -60,6 +60,17 @@ export const O = new THREE.Object3D();
 export const C = new THREE.Color();
 export const flash = new THREE.PointLight(0xffffff, 0, 9, 1.6);
 scene.add(flash);
+/** Oszczędzanie baterii: bez cieni, poświaty i dodatkowej rozdzielczości. */
+export let eco = false;
+export function setEco(on: boolean) {
+  eco = on;
+  level = on ? 3 : 0;
+  slow = 0;
+  renderer.setPixelRatio(on ? 1 : Math.min(devicePixelRatio, 1.5));
+  bloom.enabled = !on && !lite;
+  torch.castShadow = !on;
+  resize();
+}
 /* dopasowanie jakości do karty graficznej */
 let slow = 0;
 let level = 0;

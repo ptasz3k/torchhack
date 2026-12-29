@@ -6,6 +6,7 @@ import type {
   ExtCommand,
   Feature,
   InvItem,
+  Options,
   Point,
   Request,
   Transition,
@@ -23,6 +24,7 @@ interface State {
   req: Request | null;
   inv: InvItem[];
   ext: ExtCommand[];
+  opt: Options | null;
   /** punkty życia z poprzedniego stanu; null = jeszcze nieznane */
   hpOld: number | null;
   /** mało życia */
@@ -32,6 +34,7 @@ interface State {
   hx: number;
   hy: number;
   lvl: number;
+  depth: number;
   cur: Point | null;
   /** widoczne pola, po znaku '0' lub '1' na pole */
   vis: string;
@@ -70,11 +73,13 @@ export const G: State = {
   req: null,
   inv: [],
   ext: [],
+  opt: null,
   hpOld: null,
   low: false,
   hx: 40,
   hy: 10,
   lvl: -1,
+  depth: 0,
   cur: null,
   vis: '',
   theme: 'main',
@@ -114,6 +119,13 @@ export const heard: string[] = [];
 /** Klawisze i kliknięcia czekające na pytanie silnika. */
 export const queue: (number | string)[] = [];
 
+/* rzeczownik dla klas, których nazwy z silnika go nie mają: "effervescent", "identify" */
+const NOUN: Record<number, string> = { 4: 'ring', 5: 'amulet', 8: 'potion', 9: 'scroll', 10: 'spellbook', 11: 'wand', 13: 'stone' };
+/** Nazwa przedmiotu na mapie zrozumiała bez obrazka. */
+export const itemName = (c: { i: number; n: string }) => {
+  const w = NOUN[c.i];
+  return w && !c.n.toLowerCase().includes(w) ? `${c.n} (${w})` : c.n;
+};
 export const seen = (x: number, y: number) => G.vis[y * W + x] === '1';
 export const tAt = (x: number, y: number) => cells.get(key(x, y))?.t ?? -1;
 export const isWall = (t: number) => t >= 1 && t <= 11;

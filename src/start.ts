@@ -5,8 +5,6 @@ import { clearMap, placeGlow, setCell } from './terrain.js';
 import { sync } from './entities.js';
 import { exportButton, importButton } from './transfer.js';
 import { drawMini } from './minimap.js';
-import { btn, closeModal, open } from './modal.js';
-import { resetAll, setPlaying } from './protocol.js';
 
 // klasa: [nazwa, rasy, charaktery]; reguły z role.c
 const ROLES: Record<string, [string, string, string]> = {
@@ -148,27 +146,4 @@ export function showcase() {
   placeGlow();
   drawMini();
   $('hud').hidden = true;
-}
-export function endScreen(why: string) {
-  open(
-    false,
-    el('h3', { textContent: 'Session ended' }),
-    el('p', {
-      textContent: why ? 'The game engine stopped: ' + why : 'The game was saved or has ended.',
-      style: 'margin:0',
-    }),
-    el(
-      'div',
-      { className: 'btns' },
-      btn(
-        'Back to start screen',
-        () => {
-          closeModal();
-          resetAll();
-          setPlaying(false);
-        },
-        1,
-      ),
-    ),
-  );
 }

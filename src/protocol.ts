@@ -9,7 +9,11 @@ import { heroEnt, sync } from './entities.js';
 import { $ } from './dom.js';
 import { drawMini } from './minimap.js';
 import { context } from './touch.js';
-import { endScreen, loadSaves, showcase } from './start.js';
+import { loadSaves, showcase } from './start.js';
+import { died, endScreen, goodbye, resetEnd, scoreLine, summary } from './end.js';
+import { arrived, drawNearby } from './nearby.js';
+import { clearHint, hintMessage, hintStatus, updateHint } from './hints.js';
+import { sendSettings, startSettings } from './settings.js';
 import { yaws } from './camera.js';
 import type { EngineMessage, Hero, Point } from './types.js';
 
@@ -52,6 +56,7 @@ export function handle(o: EngineMessage) {
         resetAll();
         setPlaying(true);
       }
+      startSettings();
       break;
     case 'g':
       setCell(o);
@@ -70,6 +75,7 @@ export function handle(o: EngineMessage) {
         G.lvl = o.lvl;
         G.snapCam = true;
       }
+      G.depth = o.depth;
       G.hx = o.x;
       G.hy = o.y;
       if (G.theme !== o.theme) {
@@ -82,6 +88,7 @@ export function handle(o: EngineMessage) {
       break;
     case 'st':
       status(o);
+      hintStatus(o.v);
       break;
     case 'inv': {
       G.inv = o.i;
@@ -94,11 +101,22 @@ export function handle(o: EngineMessage) {
       }
       break;
     }
+    case 'opt':
+      G.opt = o;
+      break;
+    case 'dead':
+      died(o.s);
+      break;
+    case 'exit':
+      goodbye(o.s);
+      break;
     case 'msg':
     case 'raw':
+      if (o.t === 'raw' && scoreLine(o.s)) break;
       msg(o.s, !!((o.a ?? 0) & 16));
       if (o.t === 'msg') {
         heard.push(o.s);
+        hintMessage(o.s);
         S.message(o.s);
       }
       if (heard.length > 12) heard.shift();
@@ -133,7 +151,15 @@ export function handle(o: EngineMessage) {
       context();
       ambience();
       G.req = o;
+      if (o.kind === 'text' && summary(o.lines)) {
+        reply('t'); // pokaże to ekran końcowy, razem z wynikami
+        break;
+      }
+      if (sendSettings()) break;
+      drawNearby();
+      if (o.kind === 'key' && o.cmd) updateHint();
       openReq();
+      if (o.kind === 'key' && o.cmd && !queue.length) arrived();
       pump();
       break;
     case 'end':
@@ -156,6 +182,11 @@ export function resetAll() {
   drawInv();
   G.req = null;
   G.hpOld = null;
+  G.opt = null;
+  G.low = false;
+  resetEnd();
+  clearHint();
+  drawNearby();
   queue.length = 0;
   closeModal();
   G.snapCam = true;

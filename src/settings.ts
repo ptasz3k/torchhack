@@ -1,0 +1,163 @@
+import * as S from './sound.js';
+import { $, el } from './dom.js';
+import { G, queue } from './state.js';
+import { prefs, savePrefs } from './prefs.js';
+import { setEco } from './scene.js';
+import { afterHelp, btn, open } from './modal.js';
+import { closeHelp } from './dialogs.js';
+import { reply } from './protocol.js';
+import { clearHint, resetHints } from './hints.js';
+
+/* automatyczne podnoszenie ustawia silnik, więc zmiana czeka, aż zapyta o polecenie */
+const SMALL = '$?!/="+';
+let pending: string | null = null;
+export function startSettings() {
+  pending = prefs.pickup;
+}
+/** Wysyła czekającą zmianę; prawda, jeśli zajęła bieżące pytanie silnika. */
+export function sendSettings() {
+  if (pending === null || G.helpOpen || G.req?.kind !== 'key' || !G.req.cmd || queue.length) return false;
+  const p = pending;
+  pending = null;
+  reply(p ? 'o1 ' + (p === '*' ? '' : p) : 'o0');
+  return true;
+}
+afterHelp.f = sendSettings;
+
+const applyText = () => document.documentElement.style.setProperty('--ui', String(prefs.text));
+applyText();
+if (prefs.eco) setEco(true);
+
+type Option<T> = [string, T];
+function choice<T>(name: string, now: () => T, opts: Option<T>[], set: (v: T) => void, note = '') {
+  const bs = opts.map(([t, v]) => {
+    const b = el('button', {
+      type: 'button',
+      className: 'ch',
+      textContent: t,
+      onclick: () => {
+        set(v);
+        paint();
+      },
+    });
+    b.setAttribute('role', 'radio');
+    return b;
+  });
+  const paint = () => bs.forEach((b, i) => b.setAttribute('aria-checked', String(opts[i][1] === now())));
+  paint();
+  const g = el('div', { className: 'og' }, el('span', { textContent: name }), el('div', {}, ...bs));
+  g.setAttribute('role', 'radiogroup');
+  g.setAttribute('aria-label', name);
+  if (note) g.append(el('small', { textContent: note }));
+  return g;
+}
+const onOff: Option<boolean>[] = [
+  ['On', true],
+  ['Off', false],
+];
+function volume(n: string, k: 'fx' | 'amb') {
+  const i = el('input', { type: 'range', min: '0', max: '100', value: String(Math.round(S.prefs[k] * 100)) });
+  i.oninput = () => S.save({ [k]: +i.value / 100 });
+  if (k === 'fx') i.onchange = () => S.play('coins', { ui: 1 });
+  return el('label', { className: 'vol' }, n, i);
+}
+/** Co teraz podnosi gra; null = zestaw spoza naszej listy (ustawiony w opcjach NetHacka). */
+function pickup() {
+  if (pending !== null) return pending;
+  if (!G.playing || !G.opt) return prefs.pickup;
+  if (!G.opt.pickup) return '';
+  const t = [...G.opt.types].sort().join('');
+  return !t ? '*' : ['$', SMALL].find(s => [...s].sort().join('') === t) ?? null;
+}
+export function settingsPanel() {
+  const box = el(
+    'div',
+    { className: 'items set' },
+    el('h4', { textContent: 'Game' }),
+    choice(
+      'Pick up automatically',
+      pickup,
+      [
+        ['Nothing', ''],
+        ['Gold', '$'],
+        ['Gold and small magic items', SMALL],
+        ['Everything', '*'],
+      ],
+      v => {
+        savePrefs({ pickup: v });
+        pending = v;
+      },
+      'Small magic items are scrolls, potions, wands, rings, amulets and spellbooks.',
+    ),
+    choice('Tips for beginners', () => prefs.hints, onOff, v => {
+      savePrefs({ hints: v });
+      if (v) resetHints();
+      else clearHint();
+    }),
+    el('h4', { textContent: 'Display' }),
+    choice(
+      'Text size',
+      () => prefs.text,
+      [
+        ['Normal', 1],
+        ['Large', 1.15],
+        ['Largest', 1.3],
+      ],
+      v => {
+        savePrefs({ text: v });
+        applyText();
+      },
+    ),
+    choice(
+      'Camera speed',
+      () => prefs.cam,
+      [
+        ['Slow', 0.5],
+        ['Normal', 1],
+        ['Fast', 1.75],
+      ],
+      v => savePrefs({ cam: v }),
+    ),
+    choice(
+      'Battery saver',
+      () => prefs.eco,
+      onOff,
+      v => {
+        savePrefs({ eco: v });
+        setEco(v);
+      },
+      'Fewer frames, no shadows or glow.',
+    ),
+    el('h4', { textContent: 'Sound' }),
+    choice('Sound', () => S.prefs.on, onOff, v => {
+      S.save({ on: v });
+      paintSound();
+    }),
+    volume('Effects', 'fx'),
+    volume('Ambience', 'amb'),
+  );
+  box.onkeydown = e => {
+    if (e.key !== 'Escape') e.stopPropagation();
+  }; // strzałki ruszają suwakiem, nie bohaterem
+  open(
+    false,
+    el('h3', { textContent: 'Settings' }),
+    box,
+    el('div', { className: 'btns' }, btn('Close (Esc)', closeHelp, 1)),
+  );
+  G.helpOpen = true;
+}
+function paintSound() {
+  $('snd-b').setAttribute('aria-pressed', String(S.prefs.on));
+  $('snd-b').title = S.prefs.on ? 'Turn sound off' : 'Turn sound on';
+}
+$('snd-b').onclick = e => {
+  (e.currentTarget as HTMLElement).blur();
+  S.save({ on: !S.prefs.on });
+  paintSound();
+};
+$('set-b').onclick = e => {
+  (e.currentTarget as HTMLElement).blur();
+  settingsPanel();
+};
+paintSound();

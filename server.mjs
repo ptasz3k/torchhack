@@ -33,7 +33,7 @@ function record(s, o, line) {
     case 'g': s.cells.set(o.x + ',' + o.y, line); break;
     case 'msg': case 'raw': s.msgs.push(line); if (s.msgs.length > 80) s.msgs.shift(); break;
     case 'req': s.req = line; break;
-    case 'init': case 'st': case 'hero': case 'vis': case 'inv': case 'cur': s.last[o.t] = line; break;
+    case 'init': case 'st': case 'hero': case 'vis': case 'inv': case 'opt': case 'cur': s.last[o.t] = line; break;
   }
 }
 function replay(res) {
@@ -43,7 +43,7 @@ function replay(res) {
   if (last.init) send(res, last.init);
   for (const l of cells.values()) send(res, l);
   for (const m of msgs) send(res, m);
-  for (const k of ['st', 'hero', 'vis', 'inv', 'cur']) if (last[k]) send(res, last[k]);
+  for (const k of ['st', 'hero', 'vis', 'inv', 'opt', 'cur']) if (last[k]) send(res, last[k]);
   if (req) send(res, req);
 }
 

@@ -6,6 +6,7 @@ import { sync } from './entities.js';
 import { drawMini } from './minimap.js';
 import { read } from './hud.js';
 import { push } from './protocol.js';
+import { nearbyPanel } from './nearby.js';
 
 const awake = (e: Event) => {
   G.active = performance.now();
@@ -68,7 +69,14 @@ addEventListener('keydown', e => {
     toggleLabels();
     return;
   }
+  if (e.key === 'F4') {
+    e.preventDefault();
+    if (G.helpOpen) closeHelp();
+    else if (G.req?.kind === 'key') nearbyPanel();
+    return;
+  }
   if (G.helpOpen) {
+    if (e.key !== 'Escape' && $('box').contains(document.activeElement)) return; // przyciski w oknie
     if (['Escape', 'Enter', ' '].includes(e.key)) {
       e.preventDefault();
       closeHelp();

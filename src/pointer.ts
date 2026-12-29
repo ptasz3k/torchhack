@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { O, camera, scene } from './scene.js';
-import { G, H, W, cells, ents, key, tAt } from './state.js';
+import { G, H, W, cells, ents, itemName, key, tAt } from './state.js';
 import { CEIL, LIM, cams, over, solid } from './camera.js';
 import { $, phone } from './dom.js';
 import { push } from './protocol.js';
+import { prefs } from './prefs.js';
 import { pick } from './loop.js';
 import { sync } from './entities.js';
 import { read } from './hud.js';
@@ -171,9 +172,9 @@ cv.addEventListener('pointermove', e => {
     if (drag.m > drag.tol) {
       const c = cams[G.view],
         L = LIM[G.view];
-      G.yawT -= dx * 0.006;
+      G.yawT -= dx * 0.006 * prefs.cam;
       G.yaw = G.yawT;
-      c.pitch = Math.max(L[0], Math.min(L[1], c.pitch + dy * (G.view === 'fpp' ? -0.004 : 0.005)));
+      c.pitch = Math.max(L[0], Math.min(L[1], c.pitch + dy * prefs.cam * (G.view === 'fpp' ? -0.004 : 0.005)));
     }
   }
   if (e.pointerType === 'touch') {
@@ -195,7 +196,9 @@ cv.addEventListener('pointermove', e => {
               ? q.n + ' (tame)'
               : q.k === 'i'
                 ? 'unseen monster'
-                : q.n);
+                : q.k === 'o'
+                  ? itemName(q)
+                  : q.n);
   showPath(c);
   pick.visible = !!q;
   if (c) {
@@ -258,7 +261,7 @@ cv.addEventListener(
     e.preventDefault();
     const c = cams[G.view],
       L = LIM[G.view];
-    c.zoom = Math.max(L[2], Math.min(L[3], c.zoom * (1 + Math.sign(e.deltaY) * 0.1)));
+    c.zoom = Math.max(L[2], Math.min(L[3], c.zoom * (1 + Math.sign(e.deltaY) * 0.1 * prefs.cam)));
   },
   { passive: false },
 );

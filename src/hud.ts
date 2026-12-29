@@ -5,13 +5,34 @@ import { G } from './state.js';
 import { camera } from './scene.js';
 import { push } from './protocol.js';
 import { help, modalKey } from './dialogs.js';
-import type { Status } from './types.js';
+import { icon } from './icons.js';
+import type { InvItem, Status } from './types.js';
 
 let fresh: HTMLElement[] = [];
+/** Ton komunikatu: zły, ostrzeżenie, dobry, zdobycz. Pierwszy pasujący wygrywa. */
+const TONES: [string, RegExp][] = [
+  ['bad', /^You (die|starve|drown|burn to|choke|turn to stone)|^(?!You\b).*\b(hits|bites|stings|kicks|butts|claws|touches|slaps|whips|gores|crushes|engulfs|swallows|strikes|punches|clubs|slashes|stabs|thrusts|swings|shoots)( you\b.*)?!|^(You are|You're) (hit|struck|bitten|burned|poisoned|jolted|splashed)|(hits|misses its grip on|digs into|burns|freezes|drains|scalds) you\b/i],
+  ['warn', /\b(hungry|weak from hunger|faint|poison|stole|steals|trap ?door|explode|cursed|slowing down|limbs are|turning to|can't move|cannot move|paraly[sz]ed|blinded|can't see|confused|stunned|feverish|very sick|vomit|dizzy|door is locked|burdened|movements are|angry|shopkeeper|sense of loss|sad feeling)/i],
+  ['good', /^You (kill|destroy|finish)|\b(is|are) (killed|destroyed)|^Welcome to experience level|^You feel (better|much better|strong|healthy|wise|agile|smart|charismatic|tough|hopeful|a feeling of)|resist|^You (learn|succeed)/i],
+  ['loot', /^[A-Za-z$#] - |^You (see here|find|have a little trouble lifting)|^There (is|are) .* here/],
+];
+const tone = (s: string) => TONES.find(([, r]) => r.test(s))?.[0] ?? '';
 export function msg(s: string, urgent = false) {
   if (!s?.trim()) return;
-  const p = el('p', { textContent: s, className: 'new' + (urgent ? ' urgent' : '') });
-  const l = $('log');
+  const l = $('log'),
+    old = l.lastElementChild as HTMLElement | null;
+  if (old?.dataset.s === s) {
+    // powtórka: licznik zamiast kolejnego wiersza
+    const n = (Number(old.dataset.n) || 1) + 1;
+    old.dataset.n = String(n);
+    (old.querySelector('b') ?? old.appendChild(el('b'))).textContent = ' ×' + n;
+    if (!fresh.includes(old)) fresh.push(old);
+    old.classList.add('new');
+    l.scrollTop = 1e6;
+    return;
+  }
+  const p = el('p', { textContent: s, className: `new ${urgent ? 'urgent' : tone(s)}`.trim() });
+  p.dataset.s = s;
   l.append(p);
   fresh.push(p);
   while (l.children.length > 200) l.firstChild!.remove();
@@ -60,24 +81,57 @@ function float(s: string, col: string) {
   $('floats').append(b);
   setTimeout(() => b.remove(), 1100);
 }
-export function drawInv() {
-  $('inv-l').replaceChildren(
-    ...G.inv.map(i =>
-      el(
-        'button',
-        {
-          className: 'it' + (i.w ? ' w' : ''),
-          title: 'Show available actions',
-          onclick: () => {
-            if (G.req?.kind === 'key') push(105, i.l.charCodeAt(0));
-            else if (G.req) modalKey(i.l);
-          },
-        },
-        el('kbd', { textContent: i.l }),
-        i.n,
-      ),
-    ),
+/* klasy przedmiotów w kolejności wyświetlania; numery z objclass.h */
+const GROUPS: [string, number[]][] = [
+  ['Weapons', [2]],
+  ['Armor', [3]],
+  ['Jewelry', [4, 5]],
+  ['Tools', [6]],
+  ['Food', [7]],
+  ['Potions', [8]],
+  ['Scrolls and books', [9, 10]],
+  ['Wands', [11]],
+  ['Gold and gems', [12, 13]],
+];
+const BUC: Record<number, [string, string]> = { 2: ['blessed', 'Blessed'], 3: ['cursed', 'Cursed'] };
+/** Wiersz z rzeczą z ekwipunku, z obrazkiem. */
+export function invRow(i: InvItem, onclick: () => void) {
+  const e = el(
+    'button',
+    { className: 'it' + (i.w ? ' w' : ''), type: 'button', onclick },
+    el('kbd', { textContent: i.l }),
+    icon(i.c, i.m, i.k),
+    // bez przedimka i bez słowa, które powtarza plakietka obok
+    el('span', { textContent: i.n.replace(/^an? /, '').replace(BUC[i.b] ? /^(\d+ |the )?(blessed|cursed) / : /^$/, '$1') }),
   );
+  const b = BUC[i.b];
+  if (b) e.append(el('em', { className: b[0], textContent: b[1] }));
+  return e;
+}
+const use = (i: InvItem) => () => {
+  if (G.req?.kind === 'key') push(105, i.l.charCodeAt(0));
+  else if (G.req) modalKey(i.l);
+};
+export function drawInv() {
+  const left = new Set(G.inv),
+    out: HTMLElement[] = [];
+  const part = (t: string, l: InvItem[]) => {
+    if (!l.length) return;
+    out.push(el('h4', { textContent: t }));
+    for (const i of l) {
+      left.delete(i);
+      const e = invRow(i, use(i));
+      e.title = 'Show available actions';
+      out.push(e);
+    }
+  };
+  for (const [t, cs] of GROUPS)
+    part(
+      t,
+      G.inv.filter(i => cs.includes(i.c)),
+    );
+  part('Other', [...left]);
+  $('inv-l').replaceChildren(...out);
 }
 $('inv-t').onclick = () => {
   const m = $('inv').classList.toggle('min');

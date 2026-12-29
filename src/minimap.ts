@@ -20,10 +20,13 @@ const UNDER: Record<number, string> = {
   37: 'fountain',
 };
 let compassOld = '';
+let yawOld = '';
 export function drawCompass() {
   const i = ((-Math.round(G.yawT / Q) % 8) + 8) % 8,
     u = over() ? '' : UNDER[tAt(G.hx, G.hy)] || '',
+    r = G.yawT.toFixed(2),
     s = `Facing: ${SIDES[i]}${u ? ' · standing on: ' + u : ''}`;
+  if (r !== yawOld) $('hud').parentElement!.style.setProperty('--yaw', (yawOld = r) + 'rad'); // strzałki w spisie okolicy
   if (s !== compassOld) $('compass').textContent = compassOld = s;
 }
 /* minimapa */

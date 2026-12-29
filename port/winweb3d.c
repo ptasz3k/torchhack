@@ -161,6 +161,51 @@ send_vis(void)
     }
 }
 
+/* what the hero would call this type; never leaks the identity of something
+ * not yet discovered */
+static const char *
+typname(int otyp)
+{
+    if (otyp < 0 || otyp >= NUM_OBJECTS)
+        return "";
+    return (objects[otyp].oc_name_known || !OBJ_DESCR(objects[otyp]))
+               ? OBJ_NAME(objects[otyp]) : OBJ_DESCR(objects[otyp]);
+}
+
+/* autopickup setting, for the settings window */
+static void
+send_opt(void)
+{
+    static char last[MAXOCLASSES + 2];
+    char b[MAXOCLASSES + 2];
+    int i, n = 0;
+
+    b[n++] = flags.pickup ? '1' : '0';
+    for (i = 0; i < MAXOCLASSES && flags.pickup_types[i]; i++)
+        b[n++] = def_oc_syms[(int) flags.pickup_types[i]].sym;
+    b[n] = '\0';
+    if (strcmp(b, last)) {
+        Strcpy(last, b);
+        printf("{\"t\":\"opt\",\"pickup\":%c,\"types\":", b[0]);
+        js(b + 1);
+        puts("}");
+    }
+}
+
+/* "o1 $?!": autopickup on, only these classes (none = everything) */
+static void
+set_opt(const char *p)
+{
+    int n = 0, oc;
+
+    flags.pickup = (p[1] == '1');
+    for (p += 2; *p && n < MAXOCLASSES - 1; p++)
+        if (*p != ' ' && (oc = def_char_to_objclass(*p)) != MAXOCLASSES
+            && !memchr(flags.pickup_types, oc, n))
+            flags.pickup_types[n++] = (char) oc;
+    flags.pickup_types[n] = '\0';
+}
+
 static void
 send_inv(void)
 {
@@ -184,11 +229,15 @@ send_inv(void)
         }
         *q = '\0';
         len += (size_t) sprintf(b + len,
-                       "%s{\"l\":\"%s%c\",\"n\":\"%s\",\"c\":%d,\"w\":%d,\"k\":%d}",
+                       "%s{\"l\":\"%s%c\",\"n\":\"%s\",\"c\":%d,\"w\":%d,\"k\":%d,"
+                       "\"b\":%d,\"m\":\"%s\"}",
                        len ? "," : "",
                        (o->invlet == '"' || o->invlet == '\\') ? "\\" : "",
                        o->invlet ? o->invlet : '?', tmp, (int) o->oclass,
-                       o->owornmask ? 1 : 0, objects[o->otyp].oc_color);
+                       o->owornmask ? 1 : 0, objects[o->otyp].oc_color,
+                       (!o->bknown || o->oclass == COIN_CLASS) ? 0
+                       : o->blessed ? 2 : o->cursed ? 3 : 1,
+                       o->dknown ? typname(o->otyp) : "");
     }
     if (!lastinv || strcmp(b, lastinv)) {
         printf("{\"t\":\"inv\",\"i\":[%s]}\n", b);
@@ -208,6 +257,7 @@ sync_state(void)
                u.ux, u.uy, theme(), depth(&u.uz), ledger_no(&u.uz));
         send_vis();
         send_inv();
+        send_opt();
     }
     printf("{\"t\":\"cur\",\"x\":%d,\"y\":%d}\n", curx, cury);
 }
@@ -540,9 +590,19 @@ w3_select_menu(winid w, int how, MENU_ITEM_P **list)
         c[0] = i->gch;
         printf(",\"g\":");
         js(c);
-        printf(",\"sel\":%d,\"on\":%d,\"a\":%d,\"c\":%d}%s", i->id.a_void != 0,
-               !!(i->flags & MENU_ITEMFLAGS_SELECTED), i->attr, i->clr,
-               i->next ? "," : "");
+        printf(",\"sel\":%d,\"on\":%d,\"a\":%d,\"c\":%d", i->id.a_void != 0,
+               !!(i->flags & MENU_ITEMFLAGS_SELECTED), i->attr, i->clr);
+        if (i->glyph != NO_GLYPH && glyph_is_object(i->glyph)) {
+            int otyp = glyph_to_obj(i->glyph);
+
+            if (otyp >= 0 && otyp < NUM_OBJECTS) {
+                printf(",\"o\":[%d,%d,", (int) objects[otyp].oc_class,
+                       objects[otyp].oc_color);
+                js(typname(otyp));
+                putchar(']');
+            }
+        }
+        printf("}%s", i->next ? "," : "");
     }
     puts("]}");
     a = answer(id);
@@ -607,9 +667,7 @@ w3_print_glyph(winid w UNUSED, coordxy x, coordxy y, const glyph_info *g,
         k = 'o';
         id = glyph_to_obj(glyph);
         if (id >= 0 && id < NUM_OBJECTS) {
-            /* never leak the identity of something not yet discovered */
-            nm = (objects[id].oc_name_known || !OBJ_DESCR(objects[id]))
-                     ? OBJ_NAME(objects[id]) : OBJ_DESCR(objects[id]);
+            nm = typname(id);
             id = objects[id].oc_class;
         }
     } else if (glyph_is_invisible(glyph)) {
@@ -664,10 +722,17 @@ w3_poskey(coordxy *x, coordxy *y, int *mod)
         }
     }
 #endif
-    id = begin_req("key");
-    printf(",\"cmd\":%d}\n", (program_state.input_state == commandInp) ? 1 : 0);
-    if ((p = answer(id)) == 0)
-        return '\033';
+    for (;;) {
+        id = begin_req("key");
+        printf(",\"cmd\":%d}\n",
+               (program_state.input_state == commandInp) ? 1 : 0);
+        if ((p = answer(id)) == 0)
+            return '\033';
+        if (*p != 'o')
+            break;
+        set_opt(p); /* a setting, not a key: takes no time */
+        send_opt();
+    }
     if (*p == 'c' && x && sscanf(p + 1, "%d %d %d", &a, &b, &c) == 3
         && isok(a, b)) {
         *x = (coordxy) a;
@@ -788,6 +853,16 @@ w3_delay(void)
 #endif
 }
 
+/* the page draws its own ending; the summary and the scores follow as text */
+static void
+w3_outrip(winid w UNUSED, int how, time_t when UNUSED)
+{
+    char buf[BUFSZ];
+
+    formatkiller(buf, sizeof buf, how, TRUE);
+    simple("dead", buf);
+}
+
 static void
 w3_pref(const char *s UNUSED)
 {
@@ -881,7 +956,7 @@ struct window_procs web3d_procs = {
 #ifdef CHANGE_COLOR
     0, 0,
 #endif
-    genl_outrip, w3_pref, genl_getmsghistory, genl_putmsghistory,
+    w3_outrip, w3_pref, genl_getmsghistory, genl_putmsghistory,
     w3_status_init, w3_void, w3_status_enable, w3_status_update,
     w3_can_suspend, w3_update_inventory, w3_ctrl,
 };

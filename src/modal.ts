@@ -13,6 +13,8 @@ export function open(low: boolean, ...kids: Node[]) {
   $('modal').className = low ? 'low' : '';
   $('box').replaceChildren(...kids);
 }
+/** Co zrobić po zamknięciu okna interfejsu; prawda = pytanie silnika już obsłużone. */
+export const afterHelp: { f: () => boolean } = { f: () => false };
 export const btn = (t: string, f: () => void, pri?: 1) =>
   el('button', {
     textContent: phone() ? t.replace(/ \((Esc|Enter)\)$/, '') : t,

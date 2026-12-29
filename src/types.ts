@@ -32,7 +32,12 @@ export interface InvItem {
   n: string;
   c: number;
   w: number;
+  /** kolor */
   k: number;
+  /** 0 = nie wiadomo, 1 = zwykła, 2 = poświęcona, 3 = przeklęta */
+  b: number;
+  /** rodzaj, jak go zna bohater */
+  m: string;
 }
 
 export interface MenuItem {
@@ -46,6 +51,8 @@ export interface MenuItem {
   /** atrybut tekstu; niezerowy = nagłówek */
   a: number;
   c: number;
+  /** przedmiot: klasa, kolor, rodzaj */
+  o?: [number, number, string];
 }
 
 interface Req<K extends string> {
@@ -77,6 +84,12 @@ export interface Hero {
   depth: number;
   lvl: number;
 }
+/** Ustawienie automatycznego podnoszenia; puste types = wszystkie klasy. */
+export interface Options {
+  t: 'opt';
+  pickup: number;
+  types: string;
+}
 /** [nazwa, opis] */
 export type ExtCommand = [string, string];
 
@@ -90,6 +103,8 @@ export type EngineMessage =
   | { t: 'cur'; x: number; y: number }
   | Status
   | { t: 'inv'; i: InvItem[] }
+  | Options
+  | { t: 'dead' | 'exit'; s: string }
   | { t: 'msg' | 'raw'; s: string; a?: number }
   | { t: 'snd'; s: string; v: number }
   | { t: 'notes'; i: number; s: string; v: number }

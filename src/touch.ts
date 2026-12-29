@@ -4,12 +4,14 @@ import { sync } from './entities.js';
 import { drawMini } from './minimap.js';
 import { dirKey, toggleLabels } from './keyboard.js';
 import { read } from './hud.js';
-import { closeHelp, help, modalKey, soundPanel } from './dialogs.js';
+import { closeHelp, help, modalKey } from './dialogs.js';
+import { nearbyPanel, stairs, stairsLabel } from './nearby.js';
+import { settingsPanel } from './settings.js';
 import { btn, open } from './modal.js';
 import { push } from './protocol.js';
 import { $, el, phone } from './dom.js';
 
-function step(d: number, run: boolean) {
+export function step(d: number, run: boolean) {
   // d: 0 = góra ekranu, zgodnie z zegarem
   if ((d === 2 || d === 6) && !over() && (!G.req || G.req.kind === 'key')) {
     G.yawT = (Math.round(G.yawT / Q) + (d === 6 ? 1 : -1)) * Q;
@@ -25,7 +27,7 @@ function step(d: number, run: boolean) {
   if (G.req && G.req.kind !== 'key') modalKey(k);
   else if (queue.length < 2) push(k.charCodeAt(0));
 }
-const act = (...a: number[]) => {
+export const act = (...a: number[]) => {
   G.autoTurn = true;
   read();
   if (queue.length < 2) push(...a);
@@ -91,7 +93,7 @@ const SHEET: [string, number | string][] = [
   ['Go up', 60],
   ['Go down', 62],
 ];
-function sheet() {
+export function sheet() {
   const go = (c: number | string) => () => {
     closeHelp();
     if (typeof c === 'string') {
@@ -102,7 +104,20 @@ function sheet() {
   open(
     false,
     el('h3', { textContent: 'Actions' }),
-    el('div', { className: 'sheet' }, ...SHEET.map(([n, c]) => btn(n, go(c)))),
+    el(
+      'div',
+      { className: 'sheet' },
+      btn('Nearby', nearbyPanel),
+      ...(['down', 'up'] as const)
+        .filter(w => stairsLabel(w).known && stairsLabel(w).text.startsWith('Stairs'))
+        .map(w =>
+          btn('To ' + stairsLabel(w).text.toLowerCase(), () => {
+            closeHelp();
+            stairs(w);
+          }),
+        ),
+      ...SHEET.map(([n, c]) => btn(n, go(c))),
+    ),
     el(
       'div',
       { className: 'btns' },
@@ -116,7 +131,7 @@ function sheet() {
         toggleLabels();
         closeHelp();
       }),
-      btn('Sound', soundPanel),
+      btn('Settings', settingsPanel),
       btn('Help', help),
       btn('Save & quit', go(83)),
       btn('Close', closeHelp, 1),
@@ -140,7 +155,7 @@ $('tact').append(
 export function context() {
   // przycisk zależny od miejsca: schody albo drzwi
   const t = tAt(G.hx, G.hy),
-    up = [25, 27, 29, 31].includes(t),
+    up = [25, 27, 29, 31].includes(t) && G.depth > 1, // na pierwszym poziomie to wyjście z gry
     down = [26, 28, 30, 32].includes(t);
   ctxCode = up ? 60 : down ? 62 : 111;
   ctx.textContent = up ? 'Go up' : down ? 'Go down' : 'Open';

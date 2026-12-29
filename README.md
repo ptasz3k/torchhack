@@ -8,7 +8,8 @@ I made it by prompting Claude. It's not an official NetHack release.
 
 ## Playing
 
-- Press F1 in the game for the controls.
+- Press F1 in the game for the controls. Keyboard, mouse, touch and gamepad all work.
+- Autopickup, text size, camera speed, battery saver, tips and sound are in Settings (top bar, or More on a phone).
 - The game is saved in your browser after every turn, so you can close the tab and come back later.
 - Saves stay in that browser. To move a game to another device, or just to keep a copy, use "Save to file" and "Load from file" on the start screen.
 - Only one tab at a time.

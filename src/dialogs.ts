@@ -1,7 +1,9 @@
-import * as S from './sound.js';
-import { $, el, phone } from './dom.js';
+import { el, phone } from './dom.js';
 import { G, queue } from './state.js';
-import { btn, closeModal, open } from './modal.js';
+import { afterHelp, btn, closeModal, open } from './modal.js';
+import { icon } from './icons.js';
+import { invRow } from './hud.js';
+import { PAD_HELP } from './gamepad.js';
 import { reply } from './protocol.js';
 import type { ExtCommand, MenuReq, YnReq } from './types.js';
 
@@ -122,7 +124,7 @@ function openYn(req: YnReq) {
   }
   const its = G.inv
     .filter(i => lets.has(i.l))
-    .map(i => el('button', { className: 'it', onclick: () => send(i.l) }, el('kbd', { textContent: i.l }), i.n));
+    .map(i => invRow(i, () => send(i.l)));
   const b = el('div', { className: 'btns' });
   if (lets.has('-')) b.append(btn('Nothing / hands (-)', () => send('-')));
   if (m && m[1].includes('*')) b.append(btn('Show all (*)', () => send('*')));
@@ -130,8 +132,40 @@ function openYn(req: YnReq) {
   open(true, h, ...(its.length ? [el('div', { className: 'items' }, ...its)] : []), b);
 }
 function askCount() {
-  const n = prompt('How many?');
-  if (n && /^\d+$/.test(n)) reply('35 ' + n);
+  // zostaje to samo pytanie silnika, więc anulowanie do niego wraca
+  const i = el('input', { type: 'number', min: '1', max: '99999', value: '1', inputMode: 'numeric' }),
+    add = (d: number) => {
+      i.value = String(Math.max(1, Math.min(99999, (Math.floor(+i.value) || 0) + d)));
+      i.focus(); // Enter i Esc obsługuje to pole
+    },
+    ok = () => {
+      const n = Math.floor(+i.value);
+      if (n > 0 && n < 1e5) reply('35 ' + n);
+      else i.select();
+    };
+  i.setAttribute('aria-label', 'How many');
+  i.onkeydown = e => {
+    e.stopPropagation();
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      ok();
+    } else if (e.key === 'Escape') openReq();
+  };
+  open(
+    true,
+    el('h3', { textContent: 'How many?' }),
+    el(
+      'div',
+      { className: 'count' },
+      btn('−10', () => add(-10)),
+      btn('−1', () => add(-1)),
+      i,
+      btn('+1', () => add(1)),
+      btn('+10', () => add(10)),
+    ),
+    el('div', { className: 'btns' }, btn('Confirm (Enter)', ok, 1), btn('Back (Esc)', openReq)),
+  );
+  i.select();
 }
 function openMenu(req: MenuReq) {
   const auto = [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'],
@@ -150,7 +184,9 @@ function openMenu(req: MenuReq) {
         'button',
         { className: 'it', type: 'button', onclick: () => choose(r) },
         el('kbd', { textContent: ch }),
-        it.s,
+        ...(it.o ? [icon(it.o[0], it.o[2], it.o[1])] : []),
+        el('span', { textContent: it.s }),
+        el('b', { className: 'n' }),
       ),
       r: Row = { idx, ch, g: it.g, e };
     if (it.on) sel.set(idx, -1);
@@ -175,7 +211,9 @@ function openMenu(req: MenuReq) {
 function paint() {
   if (!menu) return;
   for (const r of menu.rows) {
+    const n = menu.sel.get(r.idx) ?? -1;
     r.e.classList.toggle('on', menu.sel.has(r.idx));
+    r.e.querySelector('.n')!.textContent = n >= 0 ? '×' + n : '';
     r.e.classList.toggle('cur', menu.rows[menu.cur] === r);
   }
 }
@@ -241,7 +279,7 @@ function openExt() {
   draw();
   if (!phone()) i.focus();
 }
-const TOUCH_HELP = `Walk            the arrow pad; hold an arrow to run
+const touchHelp = () => `Walk            the arrow pad; hold an arrow to run
 Attack          walk into an enemy or tap it
 Travel          tap a square, or tap the minimap twice
 Look at square  touch and hold it
@@ -252,13 +290,15 @@ Items           tap an item to see what you can do with it
 Character       tap the health bar for details
 Everything else More
 
-In TPP and FPP the left and right arrows turn you in place, which takes no time.`;
+In TPP and FPP the left and right arrows turn you in place, which takes no time.
+
+${PAD_HELP}`;
 export function help() {
   if (phone()) {
     open(
       false,
       el('h3', { textContent: 'Controls' }),
-      el('pre', { textContent: TOUCH_HELP }),
+      el('pre', { textContent: touchHelp() }),
       el(
         'div',
         { className: 'btns' },
@@ -280,6 +320,7 @@ Travel          left-click a square or the minimap
 Look at square  right-click
 View            F2 cycles: isometric, top-down, third person (TPP), first person (FPP)
 Labels          F3 shows or hides monster names
+Nearby          F4 lists what you know about; click an item to go and pick it up
 Rotate camera   drag with the mouse; Home resets the view
 Zoom            mouse wheel
 In TPP and FPP  ← → turn, ↑ forward, ↓ back, Shift+← → sidestep
@@ -290,7 +331,9 @@ f fire          t throw         z zap wand     Z cast       r read
 o open          c close         s search       _ travel     ; what is it?
 < > stairs      # commands      Ctrl+P log     S save       Ctrl+D kick
 
-Arrow keys follow the camera. The letters hjkl always count from north.`,
+Arrow keys follow the camera. The letters hjkl always count from north.
+
+${PAD_HELP}`,
     }),
     el(
       'div',
@@ -303,6 +346,7 @@ Arrow keys follow the camera. The letters hjkl always count from north.`,
 }
 export function closeHelp() {
   closeModal();
+  if (afterHelp.f()) return;
   if (G.req) openReq();
 }
 /** Klawisz, gdy silnik czeka na odpowiedź w oknie. */
@@ -361,39 +405,3 @@ export function modalKey(k: string) {
     }
   }
 }
-export function soundPanel() {
-  const row = (n: string, k: 'fx' | 'amb', demo = false) => {
-    const i = el('input', { type: 'range', min: '0', max: '100', value: String(Math.round(S.prefs[k] * 100)) });
-    i.oninput = () => S.save({ [k]: +i.value / 100 });
-    if (demo) i.onchange = () => S.play('coins', { ui: 1 });
-    return el('label', { className: 'vol' }, n, i);
-  };
-  const t = btn('', () => {
-    S.save({ on: !S.prefs.on });
-    paintSound();
-    t.textContent = S.prefs.on ? 'Turn sound off' : 'Turn sound on';
-  });
-  t.textContent = S.prefs.on ? 'Turn sound off' : 'Turn sound on';
-  const box = el(
-    'div',
-    {},
-    el('h3', { textContent: 'Sound' }),
-    row('Effects', 'fx', true),
-    row('Ambience', 'amb'),
-    el('div', { className: 'btns' }, t, btn('Close', closeHelp, 1)),
-  );
-  box.onkeydown = e => {
-    if (e.key !== 'Escape') e.stopPropagation();
-  }; // strzałki ruszają suwakiem, nie bohaterem
-  open(false, box);
-  G.helpOpen = true;
-}
-function paintSound() {
-  $('snd-b').setAttribute('aria-pressed', String(S.prefs.on));
-  $('snd-b').title = S.prefs.on ? 'Sound' : 'Sound (off)';
-}
-$('snd-b').onclick = e => {
-  (e.currentTarget as HTMLElement).blur();
-  soundPanel();
-};
-paintSound();

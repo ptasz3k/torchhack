@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import * as A from './assets.js';
-import { camera, composer, flash, fog, renderer, scene, torch, tune, world } from './scene.js';
+import { camera, composer, eco, flash, fog, renderer, scene, torch, tune, world } from './scene.js';
 import { G, ents, feats, fx, key, queue, tAt } from './state.js';
 import { $, calm, el, lite } from './dom.js';
 import { STAND, cams, placeCamera, setView, tgt } from './camera.js';
 import { drawCompass } from './minimap.js';
 import { B, T } from './textures.js';
+import { pollPad } from './gamepad.js';
 
 let tick = 0;
 /* znacznik kursora */
@@ -24,10 +25,12 @@ scene.add(pick);
 let last = performance.now();
 export function frame(now: number) {
   requestAnimationFrame(frame);
+  pollPad(now);
   // cisza i bateria: pełna szybkość tylko w ruchu, potem 30 i 20 kl./s, a gdy okno nie jest aktywne, ok. 8
   const rest = now - G.active,
     idle = !document.hasFocus() || !G.playing || (rest > 2500 && !G.trans && !fx.length);
-  if (now - last < (!document.hasFocus() ? 115 : !idle ? (lite ? 15 : 11) : lite || rest > 15000 ? 45 : 30)) return;
+  const wait = !document.hasFocus() ? 115 : !idle ? (lite ? 15 : 11) : lite || rest > 15000 ? 45 : 30;
+  if (now - last < (eco ? Math.max(30, wait * 2) : wait)) return;
   if (++tick % (idle || lite ? 3 : 1) === 0) renderer.shadowMap.needsUpdate = true;
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
