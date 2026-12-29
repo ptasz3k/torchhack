@@ -12,7 +12,7 @@ function play(files, waits) {
     let m, req, sound = false, turn = 0, left = waits, recovered = false;
     createNetHack({
       arguments: ['-wweb3d'], printErr: s => console.error(s),
-      preRun: [x => { m = x; m.ENV.NETHACKOPTIONS = 'name:Tester,role:Valkyrie,race:human,gender:female,align:neutral,time,checkpoint'; }],
+      preRun: [x => { m = x; m.ENV.NETHACKOPTIONS = 'name:Tester,role:Valkyrie,race:human,gender:female,align:neutral,time,checkpoint,!safe_wait'; }],
       onRuntimeInitialized: () => { m.FS.chdir(DIR); m.FS.mkdir(DIR + '/save'); for (const [n, d] of files) m.FS.writeFile(`${DIR}/${n}`, d); },
       print: line => { if (!line.startsWith('{')) return; const o = JSON.parse(line); if (o.t === 'req') req = o; else if (o.t === 'ach') sound = true; else if (o.t === 'st') turn = Number(o.v[16]); },
       web3dRead: async () => {
