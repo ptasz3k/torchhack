@@ -9,6 +9,10 @@ I made it by prompting Claude. It's not an official NetHack release.
 ## Playing
 
 - Press F1 in the game for the controls. Keyboard, mouse, touch and gamepad all work.
+- New to NetHack? Start with "Tutorial" on the start screen. "Play now" gives you a Valkyrie right away.
+- Explore (F6) walks to unexplored places and stops when something happens. The original game doesn't have it; you can turn it off in Settings.
+- F7 shows the levels you know, with maps. Hold the mouse over an item to see what it is.
+- "Past heroes" on the start screen lists your finished games.
 - Autopickup, text size, camera speed, battery saver, tips and sound are in Settings (top bar, or More on a phone).
 - The game is saved in your browser after every turn, so you can close the tab and come back later.
 - Saves stay in that browser. To move a game to another device, or just to keep a copy, use "Save to file" and "Load from file" on the start screen.

@@ -5,6 +5,8 @@ import { clearMap, placeGlow, setCell } from './terrain.js';
 import { sync } from './entities.js';
 import { exportButton, importButton } from './transfer.js';
 import { drawMini } from './minimap.js';
+import { historyPanel, loadHistory } from './history.js';
+import { closeModal } from './modal.js';
 
 // klasa: [nazwa, rasy, charaktery]; reguły z role.c
 const ROLES: Record<string, [string, string, string]> = {
@@ -99,9 +101,50 @@ $('sf').onsubmit = e => {
   remember('nh3d-name', name);
   begin({ name, role: pickd.role, race: RACES[pickd.race][0], gender: pickd.gender, align: AL[pickd.align][0] });
 };
+/* szybki start */
+let taken: string[] = [];
+const NAMES = 'Astrid Bram Cora Doran Edda Finn Greta Halvar Ingrid Joren Kara Leif Mira Nils Orla Perrin Runa Sten Tilda Ulf'.split(' ');
+/** Imię z pola, a gdy taki bohater już gra, inne, żeby nie wczytać tamtej gry. */
+function freeName() {
+  const own = /^[A-Za-z]{1,20}$/.test(nameBox.value) ? nameBox.value : 'Hero';
+  if (!taken.includes(own)) return own;
+  const free = NAMES.filter(n => !taken.includes(n));
+  if (free.length) return any(free);
+  let n = own.slice(0, 15);
+  while (taken.includes(n)) n = own.slice(0, 15) + Array.from({ length: 5 }, () => any([...'abcdefghijklmnopqrstuvwxyz'])).join('');
+  return n;
+}
+const any = <T>(l: T[]) => l[Math.floor(Math.random() * l.length)];
+const EASY = { role: 'Valkyrie', race: 'human', gender: 'female', align: 'neutral' };
+function randomHero() {
+  const role = any(Object.keys(ROLES)),
+    [, races, aligns] = ROLES[role],
+    race = any([...races]),
+    align = any([...aligns].filter(a => RACES[race][2].includes(a)));
+  return { role, race: RACES[race][0], gender: role === 'Valkyrie' ? 'female' : any(Object.keys(GE)), align: AL[align][0] };
+}
+async function quick(o: Omit<StartOptions, 'name'>) {
+  try {
+    taken = await (await fetch('/saves')).json(); // mogło przybyć zapisów z innej karty
+  } catch {}
+  begin({ name: freeName(), ...o });
+}
+$('q-play').onclick = () => quick(EASY);
+$('q-rand').onclick = () => quick(randomHero());
+$('q-tut').onclick = () => quick({ ...EASY, tutorial: true });
+$('q-hist').onclick = () => {
+  historyPanel(() => {
+    closeModal();
+    $('q-hist').focus();
+  });
+};
 export async function loadSaves() {
+  loadHistory().then(l => {
+    $('q-hist').hidden = !l.length;
+  });
   try {
     const s: string[] = await (await fetch('/saves')).json();
+    taken = s;
     $('saves').replaceChildren(
       ...s.map(n =>
         el(

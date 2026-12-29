@@ -1,5 +1,5 @@
 import { $, el } from './dom.js';
-import { G, cells, itemName, tAt } from './state.js';
+import { G, cells, itemName, key, tAt } from './state.js';
 import { icon } from './icons.js';
 import { btn, open } from './modal.js';
 import { closeHelp } from './dialogs.js';
@@ -8,7 +8,7 @@ import { read } from './hud.js';
 import type { Cell, Point } from './types.js';
 
 /** Miejsca warte pokazania: [nazwa, znak]. */
-const PLACES: Record<number, [string, string]> = {
+export const PLACES: Record<number, [string, string]> = {
   25: ['stairs up', '▲'],
   26: ['stairs down', '▼'],
   27: ['ladder up', '▲'],
@@ -39,7 +39,7 @@ function scan() {
     places: Spot[] = [];
   for (const c of cells.values()) {
     const s = (n: string): Spot => ({ x: c.x, y: c.y, n, d: dist(c), a: Math.atan2(c.x - G.hx, G.hy - c.y), c });
-    if (c.k === 'm' && !(c.f & 1)) beings.push(s(c.n));
+    if (c.k === 'm' && !(c.f & 1)) beings.push(s(c.n + (G.peace.has(key(c.x, c.y)) ? ' (peaceful)' : '')));
     else if (c.k === 'p' && !(c.f & 1)) beings.push(s(c.n + ' (tame)'));
     else if (c.k === 'i') beings.push(s('unseen monster'));
     else if (c.k === 'w') beings.push(s('something dangerous'));
@@ -76,7 +76,7 @@ function row(s: Spot, kind: 'being' | 'item' | 'place', after: () => void) {
       kind === 'item' && c.k === 'o'
         ? icon(c.i, c.n, c.c)
         : el('i', {
-            className: 'sign ' + (kind === 'being' ? (c.k === 'p' ? 'pet' : 'foe') : ''),
+            className: 'sign ' + (kind === 'being' ? (c.k === 'p' ? 'pet' : G.peace.has(key(c.x, c.y)) ? 'calm' : 'foe') : ''),
             textContent: kind === 'being' ? '●' : kind === 'place' ? PLACES[c.t][1] : '✕',
           }),
     arrow = el('i', { className: 'arrow', textContent: s.d ? '↑' : '•' });

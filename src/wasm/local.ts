@@ -2,6 +2,7 @@
 // Dzięki temu reszta interfejsu jest identyczna w obu wersjach.
 import { host } from '../host.js';
 import { api, heroes } from './saves.js';
+import { one } from './store.js';
 import type { StartOptions } from '../types.js';
 
 type Listener = (e: { data: string }) => void;
@@ -65,6 +66,7 @@ const localFetch: typeof fetch = async (url, opt) => {
     return new Response(null, { status: 204 });
   }
   if (url === '/saves') return Response.json(await heroes());
+  if (url === '/history') return new Response(((await one('xlogfile')) ?? '') as BodyInit);
   return net(url, opt);
 };
 Object.assign(window, { EventSource: LocalEvents, fetch: localFetch });

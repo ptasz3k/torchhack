@@ -28,7 +28,7 @@ export const remember = (k: string, v: string) => {
 
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* telefon: osobny układ (klasa m) i lżejsza grafika (lite) */
-const small = matchMedia('(pointer: coarse), (max-width: 700px), (max-height: 480px)');
+export const small = matchMedia('(pointer: coarse), (max-width: 700px), (max-height: 480px)');
 export const lite = matchMedia('(pointer: coarse)').matches;
 export const phone = () => document.documentElement.classList.contains('m');
 const setSmall = () => document.documentElement.classList.toggle('m', small.matches);

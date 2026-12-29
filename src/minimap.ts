@@ -1,4 +1,4 @@
-import { G, cells, isWall, seen, tAt } from './state.js';
+import { G, cells, isWall, key, seen, tAt } from './state.js';
 import { Q, over } from './camera.js';
 import { $ } from './dom.js';
 
@@ -31,29 +31,30 @@ export function drawCompass() {
 }
 /* minimapa */
 const mc = $<HTMLCanvasElement>('mini').getContext('2d')!;
+export const terrainColor = (t: number, lit: boolean) =>
+  isWall(t)
+    ? '#7d8494'
+    : t >= 13 && t <= 16
+      ? '#b07a42'
+      : t >= 25 && t <= 32
+        ? '#7fe0ff'
+        : t === 38 || t === 48
+          ? '#3568b8'
+          : t === 40
+            ? '#e0602a'
+            : t >= 33 && t <= 37
+              ? '#e8b75a'
+              : lit
+                ? '#4a4c58'
+                : '#2b2d38';
 export function drawMini() {
   mc.clearRect(0, 0, 320, 84);
   for (const c of cells.values()) {
     if (c.t <= 0 && c.k !== 'z') continue;
-    const t = c.t;
-    mc.fillStyle = isWall(t)
-      ? '#7d8494'
-      : t >= 13 && t <= 16
-        ? '#b07a42'
-        : t >= 25 && t <= 32
-          ? '#7fe0ff'
-          : t === 38 || t === 48
-            ? '#3568b8'
-            : t === 40
-              ? '#e0602a'
-              : t >= 33 && t <= 37
-                ? '#e8b75a'
-                : seen(c.x, c.y)
-                  ? '#4a4c58'
-                  : '#2b2d38';
+    mc.fillStyle = terrainColor(c.t, seen(c.x, c.y));
     mc.fillRect(c.x * 4, c.y * 4, 4, 4);
     if (c.k === 'm' && !(c.f & 1)) {
-      mc.fillStyle = '#ff5a4a';
+      mc.fillStyle = G.peace.has(key(c.x, c.y)) ? '#e8d25a' : '#ff5a4a';
       mc.fillRect(c.x * 4, c.y * 4, 4, 4);
     } else if (c.k === 'p') {
       mc.fillStyle = '#58e08a';

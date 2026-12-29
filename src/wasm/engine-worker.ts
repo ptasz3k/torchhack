@@ -10,6 +10,8 @@ let mod: NetHackModule,
   wake: (() => void) | null = null,
   req: Request | null = null,
   recovering = false,
+  /** samouczka nie da się zapisać: po odświeżeniu strony zaczyna się go od nowa */
+  tutorial = false,
   ended = false;
 /** odpowiedzi gracza; pliki w bazie w ostatnio zapisanej postaci; pliki należące do silnika */
 const inbox: string[] = [],
@@ -18,6 +20,7 @@ const inbox: string[] = [],
 const post = (line: string) => postMessage(line);
 
 function print(line: string) {
+  if (line.startsWith('{"t":"hero"')) tutorial = line.includes('"tut":1');
   if (line.startsWith('{"t":"req"')) {
     const r: Request = JSON.parse(line);
     req = r;
@@ -68,7 +71,7 @@ function persist() {
   return queue;
 }
 async function web3dRead() {
-  if (req?.kind === 'key') persist();
+  if (req?.kind === 'key' && !tutorial) persist();
   if (!inbox.length)
     await new Promise<void>(r => {
       wake = r;
@@ -90,7 +93,8 @@ async function finish(why: string) {
           mod.FS.rename(`${DIR}/${n}`, `${DIR}/broken/${n}`);
         }
     }
-    if (mod) await persist();
+    // awaria w samouczku: jego plików nie da się wczytać
+    if (mod && !(tutorial && why)) await persist();
   } finally {
     post(JSON.stringify({ t: 'end', why }));
   }
@@ -118,6 +122,7 @@ async function run(o: StartOptions) {
     'mouse_support',
     'number_pad:0',
     'checkpoint',
+    o.tutorial === true ? 'tutorial' : '!tutorial',
   ];
   for (const k of ['role', 'race', 'gender', 'align'] as const)
     opt.push(`${k}:${clean(o[k], /^[A-Za-z]{2,12}$/, 'random')}`);

@@ -34,7 +34,7 @@ function record(s, o, line) {
     case 'g': s.cells.set(o.x + ',' + o.y, line); break;
     case 'msg': case 'raw': s.msgs.push(line); if (s.msgs.length > 80) s.msgs.shift(); break;
     case 'req': s.req = line; break;
-    case 'init': case 'st': case 'hero': case 'vis': case 'inv': case 'opt': case 'cur': s.last[o.t] = line; break;
+    case 'init': case 'st': case 'hero': case 'vis': case 'inv': case 'peace': case 'opt': case 'cur': s.last[o.t] = line; break;
   }
 }
 function replay(res) {
@@ -44,7 +44,7 @@ function replay(res) {
   if (last.init) send(res, last.init);
   for (const l of cells.values()) send(res, l);
   for (const m of msgs) send(res, m);
-  for (const k of ['st', 'hero', 'vis', 'inv', 'opt', 'cur']) if (last[k]) send(res, last[k]);
+  for (const k of ['st', 'hero', 'vis', 'inv', 'peace', 'opt', 'cur']) if (last[k]) send(res, last[k]);
   if (req) send(res, req);
 }
 
@@ -52,7 +52,7 @@ const clean = (v, re, d) => (typeof v === 'string' && re.test(v) ? v : d);
 function start(o) {
   if (game) return;
   const name = clean(o.name, /^[A-Za-z]{1,20}$/, 'Adventurer');
-  const opt = [`name:${name}`, 'time', 'showexp', 'color', 'mouse_support', 'number_pad:0'];
+  const opt = [`name:${name}`, 'time', 'showexp', 'color', 'mouse_support', 'number_pad:0', o.tutorial === true ? 'tutorial' : '!tutorial'];
   for (const k of ['role', 'race', 'gender', 'align']) opt.push(`${k}:${clean(o[k], /^[A-Za-z]{2,12}$/, 'random')}`);
   const proc = spawn(path.join(PLAY, 'nethack'), ['-wweb3d'], {
     cwd: PLAY, env: { ...process.env, NETHACKOPTIONS: opt.join(',') }, stdio: ['pipe', 'pipe', 'pipe'],
@@ -100,6 +100,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/saves') {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(saves())); return;
+    }
+    if (url.pathname === '/history') {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(await readFile(path.join(PLAY, 'xlogfile')).catch(() => '')); return;
     }
     if (req.method === 'POST') {
       const b = await body(req);

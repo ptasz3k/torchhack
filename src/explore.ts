@@ -1,0 +1,255 @@
+import { $, el } from './dom.js';
+import { G, H, W, cells, key, queue, tAt } from './state.js';
+import { pass } from './pointer.js';
+import { prefs } from './prefs.js';
+import { reply } from './protocol.js';
+import { msg, read } from './hud.js';
+import { stairsLabel } from './nearby.js';
+import { context } from './touch.js';
+import type { Cell, Point } from './types.js';
+
+/*
+ * Zwiedzanie: idzie krok po kroku do najbliższego pola, z którego widać coś nowego.
+ * Korzysta tylko z tego, co bohater już zna, i staje, gdy cokolwiek się wydarzy.
+ */
+let on = false,
+  lvl = -1,
+  hp = 0,
+  hunger = '',
+  cond = '',
+  /** pole, z którego ostatnio wyszedł krok, i dokąd */
+  from = '',
+  to = '',
+  stuck = 0,
+  goal = '',
+  /** zacięte drzwi albo dół: trzeba spróbować jeszcze raz */
+  jammed = false,
+  /** ktoś stoi na drodze, ale może się przesunąć */
+  busy = false,
+  /** przejście za ciasne: szukaj innego */
+  tight = false,
+  timer = 0,
+  why = '',
+  foes = new Map<string, number>();
+/** Dla poziomu: pola już odwiedzone, drzwi już próbowane i przejścia, które się nie udały. */
+interface Memory {
+  been: Set<string>;
+  doors: Set<string>;
+  walls: Set<string>;
+}
+let memory = new Map<string, Memory>();
+const mem = () => {
+  const k = G.born + ':' + G.lvl;
+  let m = memory.get(k);
+  if (!m) memory.set(k, (m = { been: new Set(), doors: new Set(), walls: new Set() }));
+  return m;
+};
+export const exploring = () => on;
+const near = (p: Point) => Math.max(Math.abs(p.x - G.hx), Math.abs(p.y - G.hy));
+/** Wrogowie na mapie; spokojne potwory i zwierzaki nie przerywają. */
+const hostile = () =>
+  [...cells.values()].filter(
+    c => ((c.k === 'm' && !(c.f & 1)) || c.k === 'i' || c.k === 'w') && !G.peace.has(key(c.x, c.y)),
+  );
+const label = (c: Cell) =>
+  c.k === 'i'
+    ? 'an unseen monster'
+    : c.k === 'w'
+      ? 'something dangerous'
+      : /^[A-Z]/.test(c.n)
+        ? c.n
+        : (/^[aeiou]/.test(c.n) ? 'an ' : 'a ') + c.n;
+const CLOSE = 5;
+/** Komunikaty, które nie przerywają drogi. */
+const DULL =
+  /^(You (see|feel) (here|no objects)|There (is|are) |[a-zA-Z$] - |You hear |You swap places|You stop\.|The door (opens|resists)|You have a little trouble|Something is (written|engraved)|You are still in a pit|You (crawl|climb|ride) to the edge)|You see here|^(Your|The) .* (eats|devours|picks up|drops) /;
+export function overheard(s: string) {
+  if (/^You succeed in (unlocking|picking)|door unlocks/.test(s)) mem().doors.clear(); // te drzwi już się otworzą
+  if (!on) return;
+  if (/^You stop\. /.test(s)) busy = true;
+  if (/cannot pass that way|carrying too much to get through|too large to fit through/.test(s)) tight = true;
+  else if (/^The door resists|^You are still in a pit/.test(s)) jammed = true;
+  if (!why && !tight && !DULL.test(s)) why = 'said';
+}
+const BAD = /^(Blind|Conf|Stun|Hallu|Slime|Stone|Strngl|FoodPois|TermIll|Held|Grab|InLava|Submrg|Parlyz|Zzz|Trap)/;
+const ailments = () => G.cond.filter(c => BAD.test(c)).join();
+
+type XY = [number, number];
+const STEPS: [number, number, string][] = [
+  [0, -1, 'k'],
+  [1, 0, 'l'],
+  [0, 1, 'j'],
+  [-1, 0, 'h'],
+  [1, -1, 'u'],
+  [1, 1, 'n'],
+  [-1, 1, 'b'],
+  [-1, -1, 'y'],
+];
+const door = (t: number) => t >= 13 && t <= 16;
+/** Można tam wejść bez ryzyka: bez znanych pułapek, posągów i niewidocznych potworów. */
+const safe = (x: number, y: number, crowd: boolean) => {
+  const c = cells.get(key(x, y));
+  return !!c && (pass(x, y) || (crowd && c.k === 'm' && G.peace.has(key(x, y)) && c.t >= 12)) && !'siw'.includes(c.k) && !(c.t >= 49 && c.t <= 70);
+};
+const unknown = (x: number, y: number) => x > 0 && x < W && y >= 0 && y < H && tAt(x, y) < 0;
+const frontier = (x: number, y: number) => STEPS.some(([dx, dy]) => unknown(x + dx, y + dy));
+/** Droga do celu: pierwszy krok i cel. Zamknięte drzwi też są celem, ale tylko na wprost. */
+function route(crowd = false) {
+  const { been, doors, walls } = mem(),
+    prev = new Map<string, XY | null>([[key(G.hx, G.hy), null]]),
+    q: XY[] = [[G.hx, G.hy]];
+  let hit = '';
+  for (let i = 0; i < q.length; i++) {
+    const [x, y] = q[i],
+      here = key(x, y);
+    // trzymaj się poprzedniego celu, żeby nie zawracać między dwoma równie bliskimi
+    if (i && !been.has(here) && frontier(x, y)) {
+      if (here === goal) {
+        hit = here;
+        break;
+      }
+      hit ||= here;
+    }
+    for (const [dx, dy] of STEPS) {
+      const nx = x + dx,
+        ny = y + dy,
+        k = key(nx, ny),
+        t = tAt(nx, ny),
+        shut = t === 15 || t === 16;
+      if (prev.has(k) || walls.has(here + '>' + k)) continue;
+      if (dx && dy && (door(tAt(x, y)) || door(t))) continue;
+      if (shut) {
+        if (doors.has(k) || cells.get(k)?.k !== 'c') continue;
+        prev.set(k, [x, y]);
+        if (k === goal || !hit) hit = k;
+        continue;
+      }
+      if (!safe(nx, ny, crowd)) continue;
+      prev.set(k, [x, y]);
+      q.push([nx, ny]);
+    }
+    if (hit && hit === goal) break;
+  }
+  if (!hit) return null;
+  let k = hit;
+  for (let p = prev.get(k); p && (p[0] !== G.hx || p[1] !== G.hy); p = prev.get(k)) k = key(...p);
+  const [x, y] = k.split(',').map(Number);
+  return { goal: hit, k, dir: STEPS.find(([dx, dy]) => G.hx + dx === x && G.hy + dy === y)![2] };
+}
+function finished() {
+  const { doors } = mem(),
+    left = [...doors].some(k => [15, 16].includes(cells.get(k)?.t ?? -1)),
+    down = stairsLabel('down').known;
+  return (
+    'Nothing more to explore here that you can reach safely.' +
+    (left ? ' A closed door is left: if it is locked, you can kick it open.' : '') +
+    (down
+      ? ' You know the stairs down.'
+      : left
+        ? ''
+        : ' No stairs down yet: search (s) for hidden doors at dead ends and walls.')
+  );
+}
+function count() {
+  const m = new Map<string, number>();
+  for (const c of hostile()) m.set(label(c), (m.get(label(c)) ?? 0) + 1);
+  return m;
+}
+/** Powód, żeby stanąć: tekst dla gracza, pusty = stań bez słowa, null = idź dalej. */
+function trouble(): string | null {
+  if (G.lvl !== lvl || G.helpOpen || queue.length) return '';
+  const l = hostile().sort((a, b) => near(a) - near(b)),
+    close = l.find(c => near(c) <= CLOSE);
+  if (close) return `You stop exploring: ${label(close)} is near.`;
+  for (const [n, c] of count()) if (c > (foes.get(n) ?? 0)) return `You stop exploring: ${n} comes into view.`;
+  if ((G.hpOld ?? hp) < hp || ailments() !== cond || G.hunger !== hunger) return 'You stop exploring.';
+  if (why) return ''; // powód jest w dzienniku
+  return null;
+}
+export function stopExplore(s = '') {
+  if (!on) return;
+  on = false;
+  clearTimeout(timer);
+  if (s) msg(s);
+  drawExplore();
+}
+const ready = () => G.req?.kind === 'key' && !!G.req.cmd && !G.helpOpen && !queue.length;
+export function explore() {
+  if (on) return stopExplore();
+  if (!prefs.explore || !ready()) return;
+  read();
+  if (G.low) return msg('Your health is very low. Heal or rest before you explore.');
+  const sick = ailments();
+  if (sick) return msg(`You cannot explore now: ${sick}.`);
+  const foe = hostile()
+    .sort((a, b) => near(a) - near(b))
+    .find(c => near(c) <= CLOSE);
+  if (foe) return msg(`You cannot explore while ${label(foe)} is near.`);
+  on = true;
+  G.autoTurn = true;
+  lvl = G.lvl;
+  hp = G.hpOld ?? 0;
+  hunger = G.hunger;
+  cond = sick;
+  why = from = to = goal = '';
+  jammed = busy = tight = false;
+  stuck = 0;
+  foes = count();
+  drawExplore();
+  step();
+}
+function step() {
+  if (!on) return;
+  if (!ready()) return stopExplore();
+  const m = mem();
+  m.been.add(key(G.hx, G.hy));
+  // spokojny potwór zamieni się miejscami, ale tylko gdy nie ma innej drogi
+  const r = route() ?? route(true);
+  if (!r) return stopExplore(finished());
+  goal = r.goal;
+  from = key(G.hx, G.hy);
+  to = r.k;
+  if ([15, 16].includes(tAt(...(r.k.split(',').map(Number) as XY)))) m.doors.add(r.k);
+  reply('k' + r.dir.charCodeAt(0));
+}
+/** Silnik czeka na polecenie albo o coś pyta. */
+export function exploreNext() {
+  if (!on) return;
+  if (G.req?.kind !== 'key' || !G.req.cmd) return stopExplore();
+  const t = trouble();
+  if (t !== null) return stopExplore(t);
+  const trapped = tAt(G.hx, G.hy) >= 49 && tAt(G.hx, G.hy) <= 70;
+  if (from === key(G.hx, G.hy) && jammed) mem().doors.delete(to);
+  else if (from === key(G.hx, G.hy)) {
+    // krok się nie udał (albo tylko otworzył drzwi): następnym razem inaczej
+    const [x, y] = to.split(',').map(Number);
+    // wychodzenie z pułapki trwa kilka tur, a zwierzak zaraz się odsunie: to nie są zamknięte przejścia
+    if (![13, 14].includes(tAt(x, y)) && !busy && !trapped) mem().walls.add(from + '>' + to);
+    if (++stuck > (trapped ? 12 : 3)) return stopExplore('You stop exploring: something is in the way.');
+  } else stuck = 0;
+  jammed = busy = tight = false;
+  hp = G.hpOld ?? hp;
+  foes = count();
+  timer = setTimeout(step, 60);
+}
+export function resetExplore() {
+  stopExplore();
+  memory = new Map();
+}
+
+const b = el('button', {
+  type: 'button',
+  onclick: () => {
+    b.blur();
+    explore();
+  },
+});
+$('go').prepend(b);
+export function drawExplore() {
+  b.hidden = !prefs.explore;
+  b.classList.toggle('on', on);
+  b.textContent = on ? '■ Stop' : '➤ Explore';
+  context();
+  b.title = on ? 'Stop exploring (any key)' : 'Walk to the nearest unexplored place (F6). Stops when something happens.';
+}
+b.textContent = '➤ Explore'; // reszta po wczytaniu wszystkich modułów

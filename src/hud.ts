@@ -6,6 +6,8 @@ import { camera } from './scene.js';
 import { push } from './protocol.js';
 import { help, modalKey } from './dialogs.js';
 import { icon } from './icons.js';
+import { picked } from './info.js';
+import { hideTip, itemTip } from './tip.js';
 import type { InvItem, Status } from './types.js';
 
 let fresh: HTMLElement[] = [];
@@ -65,6 +67,8 @@ export function status({ v, cond }: Status) {
   $('s-cond').replaceChildren(
     ...[v[17], v[9], ...cond].filter(s => s?.trim()).map(s => el('span', { textContent: s.trim() })),
   );
+  G.hunger = v[17].trim();
+  G.cond = cond;
   G.low = hp > 0 && mx > 0 && (hp < 6 || hp < mx / 7);
   S.setDeaf(cond.some(c => /^Deaf/.test(c)));
   if (G.hpOld !== null && hp !== G.hpOld && v[19]) {
@@ -109,6 +113,7 @@ export function invRow(i: InvItem, onclick: () => void) {
   return e;
 }
 const use = (i: InvItem) => () => {
+  picked.l = G.req?.kind === 'key' ? i.l : '';
   if (G.req?.kind === 'key') push(105, i.l.charCodeAt(0));
   else if (G.req) modalKey(i.l);
 };
@@ -121,7 +126,7 @@ export function drawInv() {
     for (const i of l) {
       left.delete(i);
       const e = invRow(i, use(i));
-      e.title = 'Show available actions';
+      itemTip(e, i);
       out.push(e);
     }
   };
@@ -131,6 +136,7 @@ export function drawInv() {
       G.inv.filter(i => cs.includes(i.c)),
     );
   part('Other', [...left]);
+  hideTip(); // wiersz pod kursorem właśnie zniknął
   $('inv-l').replaceChildren(...out);
 }
 $('inv-t').onclick = () => {

@@ -61,6 +61,15 @@ const HINTS: Hint[] = [
     ],
   },
   {
+    id: 'tutorial',
+    max: 3,
+    when: () => G.tut && (+v[16] <= 2 || heard(/welcome back/)),
+    text: [
+      'This is the tutorial. Read the writing on the floor by walking onto it, and follow the way it shows. The arrow keys and the mouse work too. The tutorial is not saved.',
+      'This is the tutorial. Walk onto the writing on the floor to read it. It names keyboard keys; on a phone the same actions are under More. The tutorial is not saved.',
+    ],
+  },
+  {
     id: 'start',
     max: 1,
     when: () => +v[16] === 1,
@@ -98,6 +107,15 @@ const HINTS: Hint[] = [
     max: 3,
     when: () => heard(/^You see here|^There are (several|many) objects here/),
     text: ['Press , (comma) to pick things up.', 'Choose Pick up to take things from the floor.'],
+  },
+  {
+    id: 'explore',
+    max: 1,
+    when: () => prefs.explore && +v[16] > 25 && G.depth === 1,
+    text: [
+      'Explore (F6) walks to places you have not seen yet and stops when something happens.',
+      'Explore walks to places you have not seen yet and stops when something happens.',
+    ],
   },
 ];
 const count: Record<string, number> = {};

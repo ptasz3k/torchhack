@@ -248,13 +248,62 @@ send_inv(void)
         free((genericptr_t) b);
 }
 
+/* where the visible peaceful monsters are; ';' tells the player the same */
+static void
+send_peace(void)
+{
+    static char last[BUFLINE];
+    char b[BUFLINE];
+    struct monst *m;
+    int g, n = 0;
+
+    b[0] = '\0';
+    if (!Hallucination && !u.uswallow)
+        for (m = fmon; m && n < BUFLINE - 24; m = m->nmon) {
+            if (DEADMONSTER(m) || !m->mpeaceful || m->mtame || !canspotmon(m))
+                continue;
+            g = glyph_at(m->mx, m->my); /* a mimic may pass for an object */
+            if (glyph_is_monster(g) && glyph_to_mon(g) == monsndx(m->data))
+                n += sprintf(b + n, "%s\"%d,%d\"", n ? "," : "", m->mx, m->my);
+        }
+    if (strcmp(b, last)) {
+        Strcpy(last, b);
+        printf("{\"t\":\"peace\",\"a\":[%s]}\n", b);
+    }
+}
+
+/* the same number for the whole game, also after a restore (ubirthday can
+ * shift with daylight saving time): the hero's name and this game's
+ * shuffled object descriptions; it says nothing about either */
+static long
+game_id(void)
+{
+    static long id = 0L;
+    unsigned long h = 5381UL;
+    const char *p;
+    int i;
+
+    if (!id) {
+        for (p = svp.plname; *p; p++)
+            h = (h * 33UL + (uchar) *p) & 0x7fffffffUL;
+        for (i = 0; i < NUM_OBJECTS; i++)
+            h = (h * 33UL + (unsigned) objects[i].oc_descr_idx) & 0x7fffffffUL;
+        id = (long) h + 1L;
+        if (id <= 0L)
+            id = 1L;
+    }
+    return id;
+}
+
 static void
 sync_state(void)
 {
     if (program_state.in_moveloop && !program_state.gameover) {
         printf("{\"t\":\"hero\",\"x\":%d,\"y\":%d,\"theme\":\"%s\","
-               "\"depth\":%d,\"lvl\":%d}\n",
-               u.ux, u.uy, theme(), depth(&u.uz), ledger_no(&u.uz));
+               "\"depth\":%d,\"lvl\":%d,\"born\":%ld,\"tut\":%d}\n",
+               u.ux, u.uy, theme(), depth(&u.uz), ledger_no(&u.uz),
+               game_id(), In_tutorial(&u.uz) ? 1 : 0);
+        send_peace();
         send_vis();
         send_inv();
         send_opt();
@@ -566,6 +615,26 @@ w3_end_menu(winid w, const char *prompt)
         wins3[w].prompt = dupstr(prompt);
 }
 
+/* "v": send the text of #overview, with level numbers, instead of a menu */
+static boolean overview = FALSE;
+
+static int
+send_overview(struct w3win *w)
+{
+    struct w3item *i;
+
+    printf("{\"t\":\"levels\",\"items\":[");
+    for (i = w->head; i; i = i->next) {
+        printf("{\"s\":");
+        js(i->str);
+        /* a level: ledger number + 1; a dungeon: heading; the rest: details */
+        printf(",\"lvl\":%d,\"a\":%d}%s", i->id.a_int - 1, i->attr,
+               i->next ? "," : "");
+    }
+    puts("]}");
+    return 0;
+}
+
 static int
 w3_select_menu(winid w, int how, MENU_ITEM_P **list)
 {
@@ -576,6 +645,8 @@ w3_select_menu(winid w, int how, MENU_ITEM_P **list)
     *list = (MENU_ITEM_P *) 0;
     if (!WOK(w))
         return -1;
+    if (overview)
+        return send_overview(&wins3[w]);
     c[1] = '\0';
     id = begin_req("menu");
     printf(",\"how\":%d,\"prompt\":", how);
@@ -712,11 +783,13 @@ w3_poskey(coordxy *x, coordxy *y, int *mod)
     sync_state();
 #if defined(__EMSCRIPTEN__) && defined(INSURANCE)
     {
-        /* a tab can vanish without notice: checkpoint after every turn */
+        /* a tab can vanish without notice: checkpoint after every turn;
+           not in the tutorial: what it puts aside for the hero (inventory,
+           attributes) is not part of a save file */
         static long chkmoves = -1L;
 
         if (program_state.input_state == commandInp && svm.moves != chkmoves
-            && !program_state.gameover) {
+            && !program_state.gameover && !In_tutorial(&u.uz)) {
             chkmoves = svm.moves;
             save_currentstate();
         }
@@ -728,10 +801,18 @@ w3_poskey(coordxy *x, coordxy *y, int *mod)
                (program_state.input_state == commandInp) ? 1 : 0);
         if ((p = answer(id)) == 0)
             return '\033';
-        if (*p != 'o')
+        /* neither of these is a key: they take no time */
+        if (*p == 'o') {
+            set_opt(p);
+            send_opt();
+        } else if (*p == 'v') {
+            if (program_state.input_state == commandInp) {
+                overview = TRUE;
+                show_overview(-1, 0);
+                overview = FALSE;
+            }
+        } else
             break;
-        set_opt(p); /* a setting, not a key: takes no time */
-        send_opt();
     }
     if (*p == 'c' && x && sscanf(p + 1, "%d %d %d", &a, &b, &c) == 3
         && isok(a, b)) {

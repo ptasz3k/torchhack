@@ -3,6 +3,7 @@ import { G } from './state.js';
 import { btn, closeModal, open } from './modal.js';
 import { resetAll, setPlaying } from './protocol.js';
 import { clearHint } from './hints.js';
+import { historyPanel } from './history.js';
 
 /* Koniec gry: silnik podaje przyczynę śmierci, potem podsumowanie i tabelę wyników zwykłym tekstem. */
 let by = '',
@@ -65,6 +66,11 @@ function result(l: string[]) {
     ...(rows.length ? [el('h4', { textContent: 'High scores' }), el('pre', { textContent: rows.join('\n') })] : []),
   ];
 }
+const leave = () => {
+  closeModal();
+  resetAll();
+  setPlaying(false);
+};
 export function endScreen(why: string) {
   clearHint();
   const saved = /^Be seeing you/.test(bye),
@@ -88,13 +94,10 @@ export function endScreen(why: string) {
       { className: 'btns' },
       btn(
         'Back to start screen',
-        () => {
-          closeModal();
-          resetAll();
-          setPlaying(false);
-        },
+        leave,
         1,
       ),
+      ...(sum ? [btn('Past heroes', () => historyPanel(leave))] : []),
     ),
   );
   G.helpOpen = false;

@@ -11,6 +11,8 @@ import { drawMini } from './minimap.js';
 import { context } from './touch.js';
 import { loadSaves, showcase } from './start.js';
 import { died, endScreen, goodbye, resetEnd, scoreLine, summary } from './end.js';
+import { exploreNext, overheard, resetExplore, stopExplore } from './explore.js';
+import { gotLevels, greeted, recordLevel, resetLevels, showLevels } from './levels.js';
 import { arrived, drawNearby } from './nearby.js';
 import { clearHint, hintMessage, hintStatus, updateHint } from './hints.js';
 import { sendSettings, startSettings } from './settings.js';
@@ -28,6 +30,7 @@ export function reply(p: string) {
 }
 /** Klawisze (kody) lub kliknięcia ("c<x> <y> 1") do wykonania po kolei. */
 export function push(...a: (number | string)[]) {
+  stopExplore();
   queue.push(...a);
   pump();
 }
@@ -76,12 +79,20 @@ export function handle(o: EngineMessage) {
         G.snapCam = true;
       }
       G.depth = o.depth;
+      G.born = o.born;
+      G.tut = o.tut === 1;
       G.hx = o.x;
       G.hy = o.y;
       if (G.theme !== o.theme) {
         G.theme = o.theme;
         G.terrDirty = true;
       }
+      break;
+    case 'peace':
+      G.peace = new Set(o.a);
+      break;
+    case 'levels':
+      gotLevels(o.items);
       break;
     case 'cur':
       G.cur = o;
@@ -117,6 +128,8 @@ export function handle(o: EngineMessage) {
       if (o.t === 'msg') {
         heard.push(o.s);
         hintMessage(o.s);
+        overheard(o.s);
+        greeted(o.s);
         S.message(o.s);
       }
       if (heard.length > 12) heard.shift();
@@ -157,14 +170,20 @@ export function handle(o: EngineMessage) {
       }
       if (sendSettings()) break;
       drawNearby();
-      if (o.kind === 'key' && o.cmd) updateHint();
+      if (o.kind === 'key' && o.cmd) {
+        updateHint();
+        recordLevel();
+      }
       openReq();
       if (o.kind === 'key' && o.cmd && !queue.length) arrived();
       pump();
+      if (o.kind === 'key' && o.cmd) showLevels();
+      exploreNext();
       break;
     case 'end':
       G.req = null;
       queue.length = 0;
+      stopExplore();
       sync();
       endScreen(o.why);
       break;
@@ -184,6 +203,13 @@ export function resetAll() {
   G.hpOld = null;
   G.opt = null;
   G.low = false;
+  G.born = 0;
+  G.tut = false;
+  G.hunger = '';
+  G.cond = [];
+  G.peace = new Set();
+  resetExplore();
+  resetLevels();
   resetEnd();
   clearHint();
   drawNearby();

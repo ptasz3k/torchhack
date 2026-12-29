@@ -16,6 +16,7 @@ const done = <T>(r: IDBRequest<T>) =>
   });
 const files = async () => (await get()).transaction('files').objectStore('files');
 export const names = async () => (await done((await files()).getAllKeys())) as string[];
+export const one = async (name: string) => done<Uint8Array | undefined>((await files()).get(name));
 /** Wszystkie pliki z jednej chwili. */
 export async function all(): Promise<GameFile[]> {
   const s = await files();

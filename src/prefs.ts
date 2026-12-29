@@ -9,6 +9,8 @@ export const prefs = {
   /** szybkość kamery */
   cam: 1,
   hints: true,
+  /** przycisk Explore */
+  explore: true,
   /** automatyczne podnoszenie: klasy przedmiotów, '*' = wszystko, '' = nic, null = jak w grze */
   pickup: null as string | null,
 };
@@ -17,6 +19,7 @@ try {
   if ([1, 1.15, 1.3].includes(o.text)) prefs.text = o.text;
   if ([0.5, 1, 1.75].includes(o.cam)) prefs.cam = o.cam;
   if (typeof o.eco === 'boolean') prefs.eco = o.eco;
+  if (typeof o.explore === 'boolean') prefs.explore = o.explore;
   if (typeof o.hints === 'boolean') prefs.hints = o.hints;
   if (typeof o.pickup === 'string') prefs.pickup = o.pickup;
 } catch {}

@@ -29,12 +29,21 @@ interface State {
   hpOld: number | null;
   /** mało życia */
   low: boolean;
+  /** głód i stany z paska: "Hungry", "Conf" */
+  hunger: string;
+  cond: string[];
 
   /** pole bohatera, numer poziomu i kursor silnika */
   hx: number;
   hy: number;
   lvl: number;
   depth: number;
+  /** stały numer tej gry */
+  born: number;
+  /** trwa samouczek */
+  tut: boolean;
+  /** pola spokojnych potworów */
+  peace: Set<string>;
   cur: Point | null;
   /** widoczne pola, po znaku '0' lub '1' na pole */
   vis: string;
@@ -76,10 +85,15 @@ export const G: State = {
   opt: null,
   hpOld: null,
   low: false,
+  hunger: '',
+  cond: [],
   hx: 40,
   hy: 10,
   lvl: -1,
   depth: 0,
+  born: 0,
+  tut: false,
+  peace: new Set(),
   cur: null,
   vis: '',
   theme: 'main',

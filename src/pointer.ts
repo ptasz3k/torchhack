@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { O, camera, scene } from './scene.js';
 import { G, H, W, cells, ents, itemName, key, tAt } from './state.js';
 import { CEIL, LIM, cams, over, solid } from './camera.js';
-import { $, phone } from './dom.js';
+import { $, el, phone } from './dom.js';
+import { about } from './info.js';
+import { hideTip, showTip } from './tip.js';
 import { push } from './protocol.js';
 import { prefs } from './prefs.js';
 import { pick } from './loop.js';
@@ -220,19 +222,25 @@ cv.addEventListener('pointermove', e => {
                 ? 'unseen monster'
                 : q.k === 'o'
                   ? itemName(q)
-                  : q.n);
+                  : q.k === 'm' && G.peace.has(key(q.x, q.y))
+                    ? q.n + ' (peaceful)'
+                    : q.n);
   showPath(c);
   pick.visible = !!q;
   if (c) {
     pick.position.x = c.x;
     pick.position.z = c.y;
   }
-  $('tip').hidden = !n;
-  if (n) {
-    $('tip').textContent = n;
-    $('tip').style.left = e.clientX + 16 + 'px';
-    $('tip').style.top = e.clientY + 14 + 'px';
-  }
+  if (!q || !n) return hideTip();
+  if (q.k !== 'o') return showTip(e.clientX, e.clientY, n);
+  const here = q.x === G.hx && q.y === G.hy;
+  showTip(
+    e.clientX,
+    e.clientY,
+    n + (q.f & 0x80 ? ' and more' : ''),
+    about(q.i, q.n),
+    q.i === 14 ? [] : [here ? '' : 'Click to go there. ', el('kbd', { textContent: ',' }), ' picks it up'],
+  );
 });
 cv.addEventListener('pointerleave', () => {
   dropAim();

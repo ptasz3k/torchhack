@@ -24,7 +24,7 @@
   <section id="log" aria-live="polite" aria-label="Messages"></section>
   <section id="side">
     <canvas id="mini" class="glass" width="320" height="84" title="Minimap: click to travel there"></canvas>
-    <div id="go" role="group" aria-label="Travel to stairs"></div>
+    <div id="go" role="group" aria-label="Explore and travel"></div>
     <div id="near" class="glass"><h2>Nearby <button id="near-t" title="Collapse or expand">–</button></h2><div id="near-l"></div></div>
     <div id="inv" class="glass"><h2>Inventory <button id="inv-t" title="Collapse or expand">–</button></h2><div id="inv-l"></div></div>
   </section>
@@ -43,6 +43,14 @@
     <p class="sub">NetHack 5.0.1 in 3D</p>
     <div id="saves"></div>
     <p id="save-note" class="hint" role="status"></p>
+    <div id="quick">
+      <button type="button" class="go" id="q-play">Play now</button>
+      <button type="button" id="q-rand">Random hero</button>
+      <button type="button" id="q-tut">Tutorial</button>
+      <button type="button" id="q-hist" hidden>Past heroes</button>
+    </div>
+    <p class="hint">Play now starts as a Valkyrie, the easiest hero for a new player. The tutorial teaches the basics, then the real game begins.</p>
+    <h2>Or make your own hero</h2>
     <label class="name">Character name <input id="f-name" maxlength="20" pattern="[A-Za-z]{1,20}" title="Letters A–Z only" required autocomplete="off" spellcheck="false"></label>
     <div id="roles" role="radiogroup" aria-label="Role"></div>
     <div id="opts"></div>

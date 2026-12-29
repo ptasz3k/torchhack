@@ -2,6 +2,7 @@ import { el, phone } from './dom.js';
 import { G, queue } from './state.js';
 import { afterHelp, btn, closeModal, open } from './modal.js';
 import { icon } from './icons.js';
+import { menuNote } from './info.js';
 import { invRow } from './hud.js';
 import { PAD_HELP } from './gamepad.js';
 import { reply } from './protocol.js';
@@ -173,7 +174,8 @@ function openMenu(req: MenuReq) {
   const free = auto.filter(c => !used.has(c));
   const sel = new Map<number, number>(),
     rows: Row[] = [];
-  const list = el('div', { className: 'items' });
+  const list = el('div', { className: 'items' }),
+    note = req.prompt ? menuNote(req.prompt) : '';
   req.items.forEach((it, idx) => {
     if (!it.sel || req.how === 0) {
       list.append(el(it.a ? 'h4' : 'p', { textContent: it.s || ' ' }));
@@ -196,6 +198,7 @@ function openMenu(req: MenuReq) {
   open(
     false,
     ...(req.prompt ? [el('h3', { textContent: req.prompt })] : []),
+    ...(note ? [el('p', { className: 'note', textContent: note })] : []),
     list,
     el(
       'div',
@@ -288,7 +291,8 @@ Zoom            pinch with two fingers
 Views           Iso, Top, TPP and FPP buttons
 Items           tap an item to see what you can do with it
 Character       tap the health bar for details
-Everything else More
+Explore         walks to unexplored places; also under More
+Everything else More (Nearby, Level map, all actions)
 
 In TPP and FPP the left and right arrows turn you in place, which takes no time.
 
@@ -321,6 +325,9 @@ Look at square  right-click
 View            F2 cycles: isometric, top-down, third person (TPP), first person (FPP)
 Labels          F3 shows or hides monster names
 Nearby          F4 lists what you know about; click an item to go and pick it up
+Explore         F6 walks to unexplored places until something happens; any key stops it
+Level map       F7 shows the levels you know, with shops, altars and fountains
+Item info       hold the mouse over an item
 Rotate camera   drag with the mouse; Home resets the view
 Zoom            mouse wheel
 In TPP and FPP  ← → turn, ↑ forward, ↓ back, Shift+← → sidestep

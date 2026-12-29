@@ -8,6 +8,9 @@ import { closeHelp, help, modalKey } from './dialogs.js';
 import { nearbyPanel, stairs, stairsLabel } from './nearby.js';
 import { settingsPanel } from './settings.js';
 import { btn, open } from './modal.js';
+import { explore, exploring } from './explore.js';
+import { askLevels } from './levels.js';
+import { prefs } from './prefs.js';
 import { push } from './protocol.js';
 import { $, el, phone } from './dom.js';
 
@@ -101,6 +104,10 @@ export function sheet() {
       act(35);
     } else act(c);
   };
+  const then = (f: () => void) => () => {
+    closeHelp();
+    f();
+  };
   open(
     false,
     el('h3', { textContent: 'Actions' }),
@@ -108,6 +115,8 @@ export function sheet() {
       'div',
       { className: 'sheet' },
       btn('Nearby', nearbyPanel),
+      ...(prefs.explore ? [btn('Explore', then(explore))] : []),
+      btn('Level map', then(askLevels)),
       ...(['down', 'up'] as const)
         .filter(w => stairsLabel(w).known && stairsLabel(w).text.startsWith('Stairs'))
         .map(w =>
@@ -143,7 +152,7 @@ const idleReq = (f: () => void) => () => {
   if (G.req?.kind === 'key') f();
 };
 let ctxCode = 111;
-const ctx = btn('Open', () => act(ctxCode));
+const ctx = btn('Open', () => (ctxCode ? act(ctxCode) : explore()));
 $('tact').append(
   btn('Pick up', () => act(44)),
   btn('Items', () => act(105)),
@@ -157,8 +166,10 @@ export function context() {
   const t = tAt(G.hx, G.hy),
     up = [25, 27, 29, 31].includes(t) && G.depth > 1, // na pierwszym poziomie to wyjście z gry
     down = [26, 28, 30, 32].includes(t);
-  ctxCode = up ? 60 : down ? 62 : 111;
-  ctx.textContent = up ? 'Go up' : down ? 'Go down' : 'Open';
+  const shut = [15, 16].some(d => [tAt(G.hx - 1, G.hy), tAt(G.hx + 1, G.hy), tAt(G.hx, G.hy - 1), tAt(G.hx, G.hy + 1)].includes(d));
+  // zamknięte drzwi obok: otwórz; poza tym zwiedzaj dalej
+  ctxCode = up ? 60 : down ? 62 : shut || !prefs.explore ? 111 : 0;
+  ctx.textContent = exploring() && !ctxCode ? 'Stop' : up ? 'Go up' : down ? 'Go down' : ctxCode ? 'Open' : 'Explore';
   ctx.classList.toggle('hot', up || down);
 }
 $('stat').onclick = () => {

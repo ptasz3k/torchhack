@@ -114,3 +114,23 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 #views #set-b{display:flex;align-items:center;padding:5px 9px}.gp :focus{outline:3px solid var(--gold);outline-offset:1px}.gp canvas#gl:focus{outline:0}
 .m #go,.m #near,.m #views #set-b{display:none}.m #hint{left:var(--l);right:var(--r);top:auto;bottom:calc(var(--b) + 176px);transform:none;max-width:none;font-size:calc(13.5px * var(--ui))}
 @media(min-aspect-ratio:1/1){.m #hint{left:calc(var(--l) + 176px);right:calc(var(--r) + 240px);bottom:var(--b)}}
+/* szybki start */
+#quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 8px}#quick .go{grid-column:1/-1;margin:0}#quick button:not(.go){background:#262b3a;border:1px solid var(--line);border-radius:6px;padding:9px 10px}#quick button:not(.go):hover{background:#343b50}#sf h2{font:600 18px var(--serif);margin:26px 0 10px}
+.m #quick button{min-height:46px}
+/* przyciski nad okolicą */
+#side #go{display:grid;grid-template-columns:1fr 1fr}#go button.on{background:var(--gold);color:#1c1508;font-weight:650}.sign.calm{color:#e8d25a}.m #side #go{display:none}
+/* dymek z opisem */
+#tip{z-index:10}#tip.rich{background:rgba(17,20,29,.97);max-width:300px;padding:8px 12px}#tip p{margin:3px 0 5px;color:var(--ink)}#tip b{color:var(--gold)}#tip small{color:var(--dim);font-size:12px;white-space:pre-wrap}#tip kbd{color:var(--gold)}
+#box .note{margin:-6px 0 0;color:var(--dim);max-width:520px}
+/* poprzedni bohaterowie */
+.hist{min-width:min(560px,80vw)}.hist .stats{margin:4px 8px 14px}.hero{display:grid;grid-template-columns:auto 1fr auto;gap:0 10px;padding:9px 8px;border-top:1px solid var(--line);align-items:baseline}.hero>span{color:var(--dim)}.hero .pts{font-variant-numeric:tabular-nums}.hero p{grid-column:1/-1;margin:1px 0;color:var(--ink)}.hero small{grid-column:1/-1;color:var(--dim)}.hero.top .pts,.hero.top>span{color:var(--gold)}
+/* mapa poziomów */
+.levels{display:grid;grid-template-columns:minmax(220px,280px) 1fr;gap:18px;min-height:0;overflow:hidden}.levels .items{min-width:0;max-height:56vh}.levels small{display:block;color:var(--dim);font-weight:400;font-size:12.5px}.levels .it em{margin-left:8px;color:var(--gold);font-weight:400}
+.lmap{min-width:0}.lmap h4{margin:4px 0 8px;font:600 15px var(--serif);color:var(--gold)}.lmap canvas{width:100%;background:#07090e;border:1px solid var(--line);border-radius:6px;display:block}.key{display:flex;flex-wrap:wrap;gap:3px 16px;margin:8px 0 0;color:var(--dim);font-size:13px}.key b{color:#7fe0ff}
+.m .levels{display:flex;flex-direction:column-reverse;gap:8px;overflow:auto}.m .levels .items{max-height:none;overflow:visible;flex:none}
+/* wąskie okno: pasek widoków pod stanem bohatera */
+.nar #cam{left:16px;top:calc((28px + var(--st,190px)) * var(--ui));transform:none;align-items:flex-start}.nar #views kbd{display:none}.nar #views button[data-v]{font-size:0;padding:5px 9px}.nar #views button[data-v]::before{content:attr(data-s);font-size:13px}
+.nar #hint{left:322px;right:354px;top:16px;transform:none;max-width:none}
+.slim #hint{left:16px;right:auto;top:calc((28px + var(--st,190px)) + 80px / var(--ui));max-width:290px}
+.slim:has(#hint:not([hidden])) #log:not(.open){max-height:max(48px,min(calc(32vh / var(--ui)),calc(100vh / var(--ui) - var(--st,190px) - 370px)))}
+.panel{display:flex;flex-direction:column;gap:12px;min-height:0}

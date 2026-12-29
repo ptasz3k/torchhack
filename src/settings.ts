@@ -1,5 +1,5 @@
 import * as S from './sound.js';
-import { $, el } from './dom.js';
+import { $, el, small } from './dom.js';
 import { G, queue } from './state.js';
 import { prefs, savePrefs } from './prefs.js';
 import { setEco } from './scene.js';
@@ -7,6 +7,8 @@ import { afterHelp, btn, open } from './modal.js';
 import { closeHelp } from './dialogs.js';
 import { reply } from './protocol.js';
 import { clearHint, resetHints } from './hints.js';
+import { drawExplore, stopExplore } from './explore.js';
+import { context } from './touch.js';
 
 /* automatyczne podnoszenie ustawia silnik, więc zmiana czeka, aż zapyta o polecenie */
 const SMALL = '$?!/="+';
@@ -24,7 +26,19 @@ export function sendSettings() {
 }
 afterHelp.f = sendSettings;
 
-const applyText = () => document.documentElement.style.setProperty('--ui', String(prefs.text));
+/** Za wąsko na trzy panele obok siebie: pasek widoków przechodzi pod stan bohatera. */
+function fit() {
+  const c = document.documentElement.classList,
+    nar = !small.matches && innerWidth < 660 * prefs.text + 480;
+  c.toggle('nar', nar);
+  // bardzo wąsko: na podpowiedź nie ma miejsca między panelami
+  c.toggle('slim', nar && innerWidth < 660 * prefs.text + 200 * prefs.text);
+}
+addEventListener('resize', fit);
+const applyText = () => {
+  document.documentElement.style.setProperty('--ui', String(prefs.text));
+  fit();
+};
 applyText();
 if (prefs.eco) setEco(true);
 
@@ -88,6 +102,18 @@ export function settingsPanel() {
         pending = v;
       },
       'Small magic items are scrolls, potions, wands, rings, amulets and spellbooks.',
+    ),
+    choice(
+      'Explore button',
+      () => prefs.explore,
+      onOff,
+      v => {
+        savePrefs({ explore: v });
+        stopExplore();
+        drawExplore();
+        context();
+      },
+      'Walks to unexplored places for you. The original game has no such help.',
     ),
     choice('Tips for beginners', () => prefs.hints, onOff, v => {
       savePrefs({ hints: v });

@@ -83,6 +83,16 @@ export interface Hero {
   theme: string;
   depth: number;
   lvl: number;
+  /** stały numer gry; odróżnia bohaterów o tym samym imieniu */
+  born: number;
+  /** 1 = samouczek */
+  tut: number;
+}
+/** Wiersz przeglądu poziomów; lvl = numer poziomu albo -1 (nagłówek lub szczegóły). */
+export interface LevelLine {
+  s: string;
+  lvl: number;
+  a: number;
 }
 /** Ustawienie automatycznego podnoszenia; puste types = wszystkie klasy. */
 export interface Options {
@@ -100,6 +110,9 @@ export type EngineMessage =
   | { t: 'clear' }
   | { t: 'vis'; v: string }
   | Hero
+  /** pola widocznych spokojnych potworów */
+  | { t: 'peace'; a: string[] }
+  | { t: 'levels'; items: LevelLine[] }
   | { t: 'cur'; x: number; y: number }
   | Status
   | { t: 'inv'; i: InvItem[] }
@@ -120,6 +133,8 @@ export interface StartOptions {
   race?: string;
   gender?: string;
   align?: string;
+  /** zacznij od samouczka */
+  tutorial?: boolean;
 }
 
 /* Stan po stronie interfejsu. */

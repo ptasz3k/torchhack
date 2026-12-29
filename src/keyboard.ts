@@ -7,6 +7,8 @@ import { drawMini } from './minimap.js';
 import { read } from './hud.js';
 import { push } from './protocol.js';
 import { nearbyPanel } from './nearby.js';
+import { explore, exploring, stopExplore } from './explore.js';
+import { askLevels } from './levels.js';
 
 const awake = (e: Event) => {
   G.active = performance.now();
@@ -74,6 +76,21 @@ addEventListener('keydown', e => {
     if (G.helpOpen) closeHelp();
     else if (G.req?.kind === 'key') nearbyPanel();
     return;
+  }
+  if (e.key === 'F6') {
+    e.preventDefault();
+    if (!e.repeat) explore();
+    return;
+  }
+  if (e.key === 'F7') {
+    e.preventDefault();
+    if (G.helpOpen) closeHelp();
+    else askLevels();
+    return;
+  }
+  if (exploring()) {
+    e.preventDefault();
+    return stopExplore();
   }
   if (G.helpOpen) {
     if (e.key !== 'Escape' && $('box').contains(document.activeElement)) return; // przyciski w oknie
