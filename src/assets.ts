@@ -1,4 +1,5 @@
 // Gotowe modele CC0 (KayKit, Quaternius): wczytywanie na żądanie i dobór do nazw z NetHacka.
+import { shape } from './shapes.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
@@ -651,7 +652,8 @@ const ROLE: Record<string, Spec> = {
 const WEAPON: [RegExp, string | ((n: string) => string)][] = [
   [/bow|yumi/, x => (/cross/.test(x) ? 'k_crossbow_1handed' : 'w_bow_wooden')],
   [/two-handed|tsurugi|claymore/, 'k_sword_2handed'],
-  [/battle-axe|dwarvish mattock|broad pick/, 'k_axe_2handed'],
+  [/battle-axe|double-headed|dwarvish mattock|broad pick/, 'k_axe_2handed'],
+  [/poleaxe|pole /, 'w_spear'],
   [/axe|pick/, 'k_axe_1handed'],
   [/hammer|mace|morning|flail|club|aklys|Mjollnir|horn$/, 'w_hammer_small'],
   [
@@ -730,60 +732,72 @@ type ItemOpts = Paint & { flat?: 1; liquid?: 1 };
 function itemSpec(cls: number, n: string, c: number): [string, number, ItemOpts] | null {
   switch (cls) {
     case 2:
-      if (/arrow|ya$|bolt/.test(n)) return ['k_arrow_bundle', 0.62, { flat: 1 }];
-      if (/dart|shuriken/.test(n)) return ['i_dart', 0.4, { flat: 1 }];
       {
         const w = weaponFor(n);
         if (!w) return null;
         return [w, /2handed|spear|staff|bow/.test(w) ? 0.9 : 0.68, { flat: 1 }];
       }
     case 3:
-      if (/shield/.test(n)) return ['k_shield_round', 0.6, { flat: 1 }];
-      if (/glove|gaunt/.test(n)) return ['i_glove', 0.4, {}];
-      if (/leather|jacket|studded/.test(n)) return ['i_armor_leather', 0.6, {}];
-      if (/mail|armor|dragon scale/.test(n))
+      if (/round/.test(n)) return ['k_shield_round', 0.6, { flat: 1 }];
+      if (/large shield/.test(n)) return ['w_shield_heater', 0.66, { flat: 1 }];
+      if (/shield/.test(n)) return ['w_shield_round', 0.54, { flat: 1 }];
+      if (/of power/.test(n)) return ['i_glove', 0.42, { t: 0xc8d0dc, ta: 0.9, metal: true }];
+      if (/glove|gaunt/.test(n)) return ['i_glove', 0.4, /padded|fumbling/.test(n) ? { t: 0xc8b088, ta: 0.7 } : {}];
+      if (/jacket/.test(n)) return ['i_armor_leather', 0.6, { t: 0x30303a, ta: 0.85 }];
+      if (/leather|studded/.test(n)) return ['i_armor_leather', 0.6, {}];
+      if (/mail|armor|dragon scale|mithril/.test(n))
         return [
-          /gold|bronze|crystal/.test(n) ? 'i_armor_metal2' : 'i_armor_metal',
+          /plate/.test(n) ? 'i_armor_metal2' : 'i_armor_metal',
           0.62,
-          /dragon|crystal/.test(n) ? { t: c } : {},
+          /dragon|crystal/.test(n)
+            ? { t: c }
+            : /bronze/.test(n)
+              ? { t: 0xc08038, ta: 0.8 }
+              : /orcish|crude/.test(n)
+                ? { t: 0x3c4038, ta: 0.7 }
+                : /mithril/.test(n)
+                  ? { t: 0xc4e4ff, ta: 0.8 }
+                  : {},
         ];
       return null;
-    case 4:
-      return ['i_ring' + pick(n, 7), 0.36, {}];
-    case 5:
-      return ['i_necklace' + pick(n, 3), 0.5, {}];
     case 6:
       if (/chest|safe/.test(n)) return ['d_chest', 0.72, {}];
-      if (/large box|ice box/.test(n)) return ['d_trunk_small_a', 0.7, {}];
-      if (/bag|sack/.test(n)) return ['i_bag', 0.52, { t: c, ta: 0.4 }];
-      if (/candle|lamp|lantern/.test(n)) return ['d_candle_lit', 0.5, {}];
-      if (/key|pick|card/.test(n) && !/pick-axe/.test(n)) return ['d_key', 0.5, { flat: 1 }];
-      if (/pick-axe|mattock/.test(n)) return ['k_axe_1handed', 0.7, { flat: 1 }];
+      if (/bag|sack/.test(n)) return ['i_pouch', 0.5, { t: 0xb08a58, ta: 0.6 }];
+      if (/candle/.test(n)) return ['d_candle_lit', 0.5, {}];
+      if (/key/.test(n)) return ['d_key', 0.5, { flat: 1 }];
       return null;
     case 7:
-      return /ration|cram|lembas|tin|pancake|cookie|wafer|pie/.test(n)
+      return /ration/.test(n)
         ? ['d_plate_food_a', 0.6, {}]
-        : /tripe|meat|corpse|stick/.test(n)
+        : /corpse/.test(n)
           ? ['i_chickenleg', 0.5, { flat: 1 }]
           : null;
     case 8:
-      return [`i_potion${pick(n, 11)}_filled`, 0.5, { t: c, ta: 0.8, liquid: 1 }];
+      // kształt zależy od koloru, a nie nazwy, żeby butelka nie zmieniała się po rozpoznaniu
+      return [
+        `i_potion${pick(String(c), 11)}_filled`,
+        0.5,
+        { t: /clear|water/.test(n) ? 0xd8f4ff : c, ta: 0.8, liquid: 1 },
+      ];
     case 9:
-      return [n.length % 2 ? 'i_scroll' : 'i_parchment', 0.52, {}];
-    case 10:
-      return [`i_book${pick(n, 4)}_closed`, 0.52, { t: c, ta: 0.6, flat: 1 }];
-    case 11:
-      return ['k_wand', 0.7, { t: c, ta: 0.5, flat: 1 }];
+      return [/unlabeled|blank/.test(n) ? 'i_parchment' : 'i_scroll', 0.52, {}];
     case 12:
       return ['d_coin_stack_medium', 0.6, {}];
-    case 13:
-      return /gray stone|flint|rock/.test(n)
-        ? ['i_mineral', 0.36, {}]
-        : ['i_crystal' + pick(n, 5), 0.42, { t: c, ta: 0.8 }];
   }
   return null;
 }
+const ready3d = new Map<string, THREE.Object3D>();
+/** Gotowy przedmiot: własna bryła z shapes.ts albo model z paczki. */
 export function itemModel(cls: number, name: string, color: number) {
+  const k = [cls, name, color].join('|'),
+    old = ready3d.get(k);
+  if (old) return old.clone();
+  const own = shape(cls, name, color),
+    g = own ? fit(own[0], own[1]) : kitItem(cls, name, color);
+  if (g) ready3d.set(k, g);
+  return g && g.clone();
+}
+function kitItem(cls: number, name: string, color: number) {
   const sp = items && itemSpec(cls, name, PAL[color & 15]),
     src = sp && items?.get(sp[0]);
   if (!sp || !src) return null;
@@ -805,6 +819,12 @@ export function itemModel(cls: number, name: string, color: number) {
     t.add(s);
     g.add(t);
   } else g.add(s);
+  return fit(g, size);
+}
+/** Skaluje do zadanego rozmiaru, środek na środku pola, spód na podłodze. */
+function fit(o: THREE.Object3D, size: number) {
+  const g = new THREE.Group();
+  g.add(o);
   g.updateMatrixWorld(true);
   box.setFromObject(g);
   const z = box.getSize(new THREE.Vector3()),
