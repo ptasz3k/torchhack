@@ -1,0 +1,841 @@
+/* winweb3d.c - NetHack 5.0 window port speaking JSON lines over stdio.
+ * NetHack may be freely redistributed.  See license for details.
+ *
+ * Output: one JSON object per line on stdout.  Requests carry an "id" and
+ * block until a line "<id> <payload>" with the same id arrives on stdin.
+ * In the WebAssembly build Module.web3dRead() supplies that line instead. */
+
+#include "hack.h"
+#include "func_tab.h"
+#include "dlb.h"
+
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+/* suspends the engine (Asyncify) until the page has an answer */
+EM_ASYNC_JS(int, web3d_read, (char *buf, int len), {
+    const s = await Module.web3dRead();
+    const n = Math.min(s.length, len - 1);
+    for (let i = 0; i < n; i++)
+        HEAPU8[buf + i] = s.charCodeAt(i) & 255;
+    HEAPU8[buf + n] = 0;
+    return 1;
+});
+#define READLINE(b) web3d_read(b, (int) sizeof b)
+#else
+#define READLINE(b) (fgets(b, (int) sizeof b, stdin) != 0)
+#endif
+
+#define MAXWIN 64
+#define BUFLINE 4096
+
+struct w3item {
+    anything id;
+    char ch, gch;
+    int attr, clr, glyph;
+    unsigned flags;
+    char *str;
+    struct w3item *next;
+};
+struct w3win {
+    int type; /* 0 = free */
+    boolean menu;
+    char *prompt;
+    struct w3item *head, *tail;
+};
+
+static struct w3win wins3[MAXWIN];
+static int reqid = 0, curx = -1, cury = -1;
+static char stvals[MAXBLSTATS][BUFSZ];
+static boolean stenabled[MAXBLSTATS];
+static long stcond = 0L;
+static char lastvis[COLNO * ROWNO + 1];
+static char *lastinv = 0;
+
+struct window_procs web3d_procs;
+
+/* ---- output helpers ---- */
+static void
+js(const char *s)
+{
+    const unsigned char *p = (const unsigned char *) (s ? s : "");
+
+    putchar('"');
+    for (; *p; p++) {
+        if (*p == '"' || *p == '\\')
+            printf("\\%c", *p);
+        else if (*p < 32 || *p > 126)
+            printf("\\u%04x", *p);
+        else
+            putchar(*p);
+    }
+    putchar('"');
+}
+
+static void
+simple(const char *type, const char *str)
+{
+    printf("{\"t\":\"%s\",\"s\":", type);
+    js(str);
+    puts("}");
+}
+
+/* wait for "<id> payload"; returns payload or NULL on hangup */
+static char *
+answer(int id)
+{
+    static char buf[BUFLINE];
+    char *p;
+
+    fflush(stdout);
+    while (READLINE(buf)) {
+        if ((p = strchr(buf, '\n')) != 0)
+            *p = '\0';
+        if (atoi(buf) != id || (p = strchr(buf, ' ')) == 0)
+            continue;
+        return p + 1;
+    }
+#ifdef HANGUPHANDLING
+    hangup(0); /* server is gone: save the game and leave */
+#endif
+    return (char *) 0;
+}
+
+static int
+begin_req(const char *kind)
+{
+    printf("{\"t\":\"req\",\"id\":%d,\"kind\":\"%s\"", ++reqid, kind);
+    return reqid;
+}
+
+/* ---- world snapshots ---- */
+static int
+cmap_of(const glyph_info *gp_)
+{
+    int s = gp_->gm.sym.symidx - SYM_OFF_P;
+
+    return (s >= 0 && s < MAXPCHARS) ? s : -1;
+}
+
+/* what the hero knows to be underneath whatever is displayed at x,y */
+static int
+terrain_at(coordxy x, coordxy y)
+{
+    struct trap *t;
+    glyph_info ginf;
+
+    if (!isok(x, y) || !levl[x][y].seenv || u.uswallow)
+        return -1;
+    if ((t = t_at(x, y)) != 0 && t->tseen)
+        map_glyphinfo(x, y, trap_to_glyph(t), 0, &ginf);
+    else
+        map_glyphinfo(x, y, back_to_glyph(x, y), 0, &ginf);
+    return cmap_of(&ginf);
+}
+
+static const char *
+theme(void)
+{
+    return Is_rogue_level(&u.uz) ? "rogue"
+           : In_sokoban(&u.uz) ? "sokoban"
+             : In_mines(&u.uz) ? "mines"
+               : Is_knox(&u.uz) ? "knox"
+                 : In_endgame(&u.uz) ? "astral"
+                   : In_quest(&u.uz) ? "quest"
+                     : In_hell(&u.uz) ? "hell"
+                       : "main";
+}
+
+static void
+send_vis(void)
+{
+    char v[COLNO * ROWNO + 1];
+    int x, y, n = 0;
+
+    for (y = 0; y < ROWNO; y++)
+        for (x = 0; x < COLNO; x++)
+            v[n++] = (x > 0 && cansee(x, y)) ? '1' : '0';
+    v[n] = '\0';
+    if (strcmp(v, lastvis)) {
+        Strcpy(lastvis, v);
+        printf("{\"t\":\"vis\",\"v\":\"%s\"}\n", v);
+    }
+}
+
+static void
+send_inv(void)
+{
+    struct obj *o;
+    char tmp[BUFSZ];
+    size_t cap = 256, len = 0;
+    char *b, *nm;
+
+    for (o = gi.invent; o; o = o->nobj)
+        cap += 2 * BUFSZ;
+    b = (char *) alloc((unsigned) cap);
+    b[0] = '\0';
+    for (o = gi.invent; o; o = o->nobj) {
+        char *q = tmp;
+
+        nm = doname(o);
+        for (; *nm && q < tmp + BUFSZ - 3; nm++) {
+            if (*nm == '"' || *nm == '\\')
+                *q++ = '\\';
+            *q++ = ((uchar) *nm < 32 || (uchar) *nm > 126) ? '?' : *nm;
+        }
+        *q = '\0';
+        len += (size_t) sprintf(b + len,
+                       "%s{\"l\":\"%s%c\",\"n\":\"%s\",\"c\":%d,\"w\":%d,\"k\":%d}",
+                       len ? "," : "",
+                       (o->invlet == '"' || o->invlet == '\\') ? "\\" : "",
+                       o->invlet ? o->invlet : '?', tmp, (int) o->oclass,
+                       o->owornmask ? 1 : 0, objects[o->otyp].oc_color);
+    }
+    if (!lastinv || strcmp(b, lastinv)) {
+        printf("{\"t\":\"inv\",\"i\":[%s]}\n", b);
+        if (lastinv)
+            free((genericptr_t) lastinv);
+        lastinv = b;
+    } else
+        free((genericptr_t) b);
+}
+
+static void
+sync_state(void)
+{
+    if (program_state.in_moveloop && !program_state.gameover) {
+        printf("{\"t\":\"hero\",\"x\":%d,\"y\":%d,\"theme\":\"%s\","
+               "\"depth\":%d,\"lvl\":%d}\n",
+               u.ux, u.uy, theme(), depth(&u.uz), ledger_no(&u.uz));
+        send_vis();
+        send_inv();
+    }
+    printf("{\"t\":\"cur\",\"x\":%d,\"y\":%d}\n", curx, cury);
+}
+
+/* ---- window procs ---- */
+static void
+w3_init_nhwindows(int *argcp UNUSED, char **argv UNUSED)
+{
+    int i;
+
+    setvbuf(stdout, (char *) 0, _IOFBF, 1 << 16);
+    iflags.window_inited = TRUE;
+    printf("{\"t\":\"init\",\"ext\":[");
+    for (i = 0; extcmdlist[i].ef_txt; i++) {
+        if (extcmdlist[i].flags & (INTERNALCMD | WIZMODECMD | CMD_NOT_AVAILABLE))
+            continue;
+        printf("%s[", i ? "," : "");
+        js(extcmdlist[i].ef_txt);
+        putchar(',');
+        js(extcmdlist[i].ef_desc);
+        putchar(']');
+    }
+    puts("]}");
+    fflush(stdout);
+}
+
+static void
+w3_player_selection(void)
+{
+    if (!genl_player_setup(0)) {
+        clearlocks();
+        exit_nhwindows((char *) 0);
+        nh_terminate(EXIT_SUCCESS);
+    }
+}
+
+static void w3_getlin(const char *, char *);
+
+static void
+w3_askname(void)
+{
+    char buf[BUFSZ];
+    int tries = 0;
+
+    do {
+        w3_getlin("Who are you?", buf);
+    } while ((!*buf || *buf == '\033') && ++tries < 5);
+    if (!*buf || *buf == '\033')
+        Strcpy(buf, "Adventurer");
+    (void) strncpy(svp.plname, buf, PL_NSIZ - 1);
+    svp.plname[PL_NSIZ - 1] = '\0';
+}
+
+static void
+w3_void(void)
+{
+}
+
+static void
+w3_exit_nhwindows(const char *s)
+{
+    simple("exit", s);
+    fflush(stdout);
+    iflags.window_inited = FALSE;
+}
+
+static void
+w3_suspend(const char *s UNUSED)
+{
+}
+
+static void
+freeitems(struct w3win *w)
+{
+    struct w3item *i, *n;
+
+    for (i = w->head; i; i = n) {
+        n = i->next;
+        free((genericptr_t) i->str);
+        free((genericptr_t) i);
+    }
+    w->head = w->tail = 0;
+    if (w->prompt)
+        free((genericptr_t) w->prompt);
+    w->prompt = 0;
+    w->menu = FALSE;
+}
+
+static struct w3item *
+additem(struct w3win *w, const char *s)
+{
+    struct w3item *i = (struct w3item *) alloc(sizeof *i);
+
+    (void) memset((genericptr_t) i, 0, sizeof *i);
+    i->str = dupstr(s ? s : "");
+    i->glyph = NO_GLYPH;
+    if (w->tail)
+        w->tail->next = i;
+    else
+        w->head = i;
+    w->tail = i;
+    return i;
+}
+
+#define WOK(w) ((w) >= 0 && (w) < MAXWIN && wins3[w].type)
+
+static winid
+w3_create(int type)
+{
+    winid i;
+
+    for (i = 1; i < MAXWIN; i++)
+        if (!wins3[i].type) {
+            wins3[i].type = type;
+            return i;
+        }
+    panic("web3d: out of windows");
+    /*NOTREACHED*/
+    return WIN_ERR;
+}
+
+static void
+w3_clear(winid w)
+{
+    if (!WOK(w))
+        return;
+    if (wins3[w].type == NHW_MAP) {
+        puts("{\"t\":\"clear\"}");
+        lastvis[0] = '\0';
+    }
+    freeitems(&wins3[w]);
+}
+
+static void
+textreq(struct w3win *w)
+{
+    struct w3item *i;
+    int id = begin_req("text");
+
+    printf(",\"lines\":[");
+    for (i = w->head; i; i = i->next) {
+        js(i->str);
+        if (i->next)
+            putchar(',');
+    }
+    puts("]}");
+    (void) answer(id);
+}
+
+static void
+w3_display(winid w, boolean blocking)
+{
+    if (!WOK(w))
+        return;
+    switch (wins3[w].type) {
+    case NHW_MENU:
+    case NHW_TEXT:
+        if (wins3[w].head)
+            textreq(&wins3[w]);
+        break;
+    case NHW_MAP:
+        if (blocking) {
+            int id;
+
+            sync_state();
+            id = begin_req("more");
+            puts("}");
+            (void) answer(id);
+        } else
+            fflush(stdout);
+        break;
+    default:
+        fflush(stdout);
+        break;
+    }
+}
+
+static void
+w3_destroy(winid w)
+{
+    if (WOK(w)) {
+        freeitems(&wins3[w]);
+        wins3[w].type = 0;
+    }
+}
+
+static void
+w3_curs(winid w, int x, int y)
+{
+    if (WOK(w) && wins3[w].type == NHW_MAP)
+        curx = x, cury = y;
+}
+
+static void
+w3_putstr(winid w, int attr, const char *s)
+{
+    if (!WOK(w) || wins3[w].type == NHW_MESSAGE) {
+        printf("{\"t\":\"msg\",\"a\":%d,\"s\":", attr);
+        js(s);
+        puts("}");
+    } else if (wins3[w].type == NHW_MENU || wins3[w].type == NHW_TEXT)
+        additem(&wins3[w], s)->attr = attr;
+}
+
+static void
+w3_display_file(const char *name, boolean complain)
+{
+    dlb *f = dlb_fopen(name, "r");
+    char buf[BUFSZ];
+    winid w;
+
+    if (!f) {
+        if (complain)
+            pline("Cannot open \"%s\".", name);
+        return;
+    }
+    w = w3_create(NHW_TEXT);
+    while (dlb_fgets(buf, BUFSZ, f)) {
+        (void) strip_newline(buf);
+        (void) tabexpand(buf);
+        additem(&wins3[w], buf);
+    }
+    (void) dlb_fclose(f);
+    w3_display(w, TRUE);
+    w3_destroy(w);
+}
+
+static void
+w3_start_menu(winid w, unsigned long behavior UNUSED)
+{
+    if (WOK(w)) {
+        freeitems(&wins3[w]);
+        wins3[w].menu = TRUE;
+    }
+}
+
+static void
+w3_add_menu(winid w, const glyph_info *g, const ANY_P *id, char ch, char gch,
+            int attr, int clr, const char *str, unsigned int itemflags)
+{
+    struct w3item *i;
+
+    if (!WOK(w))
+        return;
+    i = additem(&wins3[w], str);
+    i->id = *id;
+    i->ch = ch;
+    i->gch = gch;
+    i->attr = attr;
+    i->clr = clr;
+    i->flags = itemflags;
+    if (g)
+        i->glyph = g->glyph;
+}
+
+static void
+w3_end_menu(winid w, const char *prompt)
+{
+    if (WOK(w) && prompt)
+        wins3[w].prompt = dupstr(prompt);
+}
+
+static int
+w3_select_menu(winid w, int how, MENU_ITEM_P **list)
+{
+    struct w3item *i;
+    char c[2], *a;
+    int id, n = 0, idx, k, cap = 0;
+
+    *list = (MENU_ITEM_P *) 0;
+    if (!WOK(w))
+        return -1;
+    c[1] = '\0';
+    id = begin_req("menu");
+    printf(",\"how\":%d,\"prompt\":", how);
+    js(wins3[w].prompt);
+    printf(",\"items\":[");
+    for (i = wins3[w].head; i; i = i->next, cap++) {
+        printf("{\"s\":");
+        js(i->str);
+        c[0] = i->ch;
+        printf(",\"ch\":");
+        js(c);
+        c[0] = i->gch;
+        printf(",\"g\":");
+        js(c);
+        printf(",\"sel\":%d,\"on\":%d,\"a\":%d,\"c\":%d}%s", i->id.a_void != 0,
+               !!(i->flags & MENU_ITEMFLAGS_SELECTED), i->attr, i->clr,
+               i->next ? "," : "");
+    }
+    puts("]}");
+    a = answer(id);
+    if (!a || *a != 'm') /* "m idx:count ..." or "x" */
+        return -1;
+    if (how == PICK_NONE || !cap)
+        return 0;
+    *list = (MENU_ITEM_P *) alloc((unsigned) cap * sizeof (MENU_ITEM_P));
+    for (a = strtok(a + 1, " "); a && n < cap; a = strtok((char *) 0, " ")) {
+        long cnt = -1L;
+        char *p = strchr(a, ':');
+
+        if (p)
+            cnt = atol(p + 1);
+        idx = atoi(a);
+        for (k = 0, i = wins3[w].head; i && k < idx; k++)
+            i = i->next;
+        if (idx < 0 || !i || !i->id.a_void)
+            continue;
+        (*list)[n].item = i->id;
+        (*list)[n].count = cnt;
+        (*list)[n].itemflags = 0;
+        n++;
+        if (how == PICK_ONE)
+            break;
+    }
+    if (!n) {
+        free((genericptr_t) *list);
+        *list = (MENU_ITEM_P *) 0;
+    }
+    return n;
+}
+
+static void
+w3_cliparound(int x UNUSED, int y UNUSED)
+{
+}
+
+/* kinds: m monster, p pet, o object, b body, s statue, c cmap, i invisible,
+ * w warning, z swallow, n nothing/unexplored */
+static void
+w3_print_glyph(winid w UNUSED, coordxy x, coordxy y, const glyph_info *g,
+               const glyph_info *bk UNUSED)
+{
+    int glyph = g->glyph, id = 0;
+    char k = 'n';
+    const char *nm = "";
+
+    if (glyph_is_monster(glyph)) {
+        k = glyph_is_pet(glyph) ? 'p' : 'm';
+        id = glyph_to_mon(glyph);
+        nm = mons[id].pmnames[NEUTRAL];
+    } else if (glyph_is_statue(glyph)) {
+        k = 's';
+        id = glyph_to_statue_corpsenm(glyph);
+        nm = mons[id].pmnames[NEUTRAL];
+    } else if (glyph_is_body(glyph)) {
+        k = 'b';
+        id = glyph_to_body_corpsenm(glyph);
+        nm = mons[id].pmnames[NEUTRAL];
+    } else if (glyph_is_object(glyph)) {
+        k = 'o';
+        id = glyph_to_obj(glyph);
+        if (id >= 0 && id < NUM_OBJECTS) {
+            /* never leak the identity of something not yet discovered */
+            nm = (objects[id].oc_name_known || !OBJ_DESCR(objects[id]))
+                     ? OBJ_NAME(objects[id]) : OBJ_DESCR(objects[id]);
+            id = objects[id].oc_class;
+        }
+    } else if (glyph_is_invisible(glyph)) {
+        k = 'i';
+    } else if (glyph_is_warning(glyph)) {
+        k = 'w';
+        id = glyph_to_warning(glyph);
+    } else if (glyph_is_swallow(glyph)) {
+        k = 'z';
+        id = cmap_of(g);
+    } else if (!glyph_is_unexplored(glyph) && !glyph_is_nothing(glyph)) {
+        id = cmap_of(g);
+        k = (id >= 0) ? 'c' : 'n';
+        if (id >= 0)
+            nm = defsyms[id].explanation;
+    }
+    printf("{\"t\":\"g\",\"x\":%d,\"y\":%d,\"k\":\"%c\",\"i\":%d,\"ch\":%d,"
+           "\"c\":%d,\"f\":%u,\"u\":%d,\"n\":",
+           x, y, k, id,
+           /* the class letter picks the 3D model, so ignore symset changes */
+           (k == 'm' || k == 'p' || k == 's' || k == 'b')
+               ? def_monsyms[(int) mons[id].mlet].sym : g->ttychar,
+           g->gm.sym.color, g->gm.glyphflags,
+           (k == 'c') ? id : (k == 'n' || k == 'z') ? -1 : terrain_at(x, y));
+    js(nm);
+    puts("}");
+}
+
+static void
+w3_raw_print(const char *s)
+{
+    simple("raw", s);
+    fflush(stdout);
+}
+
+static int
+w3_poskey(coordxy *x, coordxy *y, int *mod)
+{
+    int id, a, b, c;
+    char *p;
+
+    sync_state();
+#if defined(__EMSCRIPTEN__) && defined(INSURANCE)
+    {
+        /* a tab can vanish without notice: checkpoint after every turn */
+        static long chkmoves = -1L;
+
+        if (program_state.input_state == commandInp && svm.moves != chkmoves
+            && !program_state.gameover) {
+            chkmoves = svm.moves;
+            save_currentstate();
+        }
+    }
+#endif
+    id = begin_req("key");
+    printf(",\"cmd\":%d}\n", (program_state.input_state == commandInp) ? 1 : 0);
+    if ((p = answer(id)) == 0)
+        return '\033';
+    if (*p == 'c' && x && sscanf(p + 1, "%d %d %d", &a, &b, &c) == 3
+        && isok(a, b)) {
+        *x = (coordxy) a;
+        *y = (coordxy) b;
+        *mod = (c == 2) ? CLICK_2 : CLICK_1;
+        return 0;
+    }
+    if (*p == 'k' && (a = atoi(p + 1)) > 0 && a < 256)
+        return a;
+    return '\033';
+}
+
+static int
+w3_nhgetch(void)
+{
+    return w3_poskey((coordxy *) 0, (coordxy *) 0, (int *) 0);
+}
+
+static void
+w3_nhbell(void)
+{
+    puts("{\"t\":\"bell\"}");
+}
+
+static int
+w3_doprev(void)
+{
+    puts("{\"t\":\"prevmsg\"}");
+    return 0;
+}
+
+static char
+w3_yn(const char *q, const char *resp, char def)
+{
+    char *p, d[2], esc;
+    int id, ch;
+
+    d[0] = def;
+    d[1] = '\0';
+    sync_state();
+    id = begin_req("yn");
+    printf(",\"q\":");
+    js(q);
+    if (resp) {
+        printf(",\"r\":");
+        js(resp);
+    }
+    printf(",\"d\":");
+    js(d);
+    puts("}");
+    esc = !resp ? '\033'
+          : strchr(resp, 'q') ? 'q' : strchr(resp, 'n') ? 'n' : def;
+    if ((p = answer(id)) == 0)
+        return esc;
+    ch = atoi(p); /* "<charcode> [count]" */
+    if (ch <= 0 || ch > 255 || ch == '\033')
+        return esc;
+    if (!resp)
+        return (char) ch;
+    if (ch == '#' && strchr(resp, '#')) {
+        yn_number = (p = strchr(p, ' ')) != 0 ? atol(p + 1) : 0L;
+        return '#';
+    }
+    return strchr(resp, ch) ? (char) ch : def;
+}
+
+static void
+w3_getlin(const char *q, char *buf)
+{
+    char *p;
+    int id;
+
+    sync_state();
+    id = begin_req("line");
+    printf(",\"q\":");
+    js(q);
+    puts("}");
+    p = answer(id);
+    if (!p || *p != 't') {
+        Strcpy(buf, "\033");
+        return;
+    }
+    (void) strncpy(buf, p + 1, BUFSZ - 1);
+    buf[BUFSZ - 1] = '\0';
+}
+
+static int
+w3_ext_cmd(void)
+{
+    char *p;
+    int i, id = begin_req("ext");
+
+    puts("}");
+    if ((p = answer(id)) == 0 || *p != 't' || !p[1])
+        return -1;
+    for (i = 0; extcmdlist[i].ef_txt; i++)
+        if (!strcmpi(p + 1, extcmdlist[i].ef_txt))
+            return i;
+    pline("%s: unknown extended command.", p + 1);
+    return -1;
+}
+
+static void
+w3_number_pad(int n)
+{
+    printf("{\"t\":\"numpad\",\"v\":%d}\n", n);
+}
+
+static void
+w3_delay(void)
+{
+    puts("{\"t\":\"delay\"}");
+    fflush(stdout);
+#ifdef __EMSCRIPTEN__
+    emscripten_sleep(45);
+#else
+    msleep(45);
+#endif
+}
+
+static void
+w3_pref(const char *s UNUSED)
+{
+}
+
+static void
+w3_status_init(void)
+{
+}
+
+static void
+w3_status_enable(int idx, const char *nm UNUSED, const char *fmt UNUSED,
+                 boolean on)
+{
+    if (idx >= 0 && idx < MAXBLSTATS) {
+        stenabled[idx] = on;
+        if (!on)
+            stvals[idx][0] = '\0';
+    }
+}
+
+static void
+w3_status_update(int idx, genericptr_t ptr, int chg UNUSED, int pct UNUSED,
+                 int color UNUSED, unsigned long *masks UNUSED)
+{
+    int i, first = 1;
+
+    if (idx == BL_CONDITION) {
+        stcond = ptr ? *(long *) ptr : 0L;
+    } else if (idx >= 0 && idx < MAXBLSTATS) {
+        if (idx == BL_GOLD)
+            (void) decode_mixed(stvals[idx], ptr ? (char *) ptr : "");
+        else
+            Strcpy(stvals[idx], ptr ? (char *) ptr : "");
+    } else if (idx == BL_FLUSH || idx == BL_RESET) {
+        printf("{\"t\":\"st\",\"v\":[");
+        for (i = 0; i < MAXBLSTATS; i++) {
+            js(stenabled[i] ? stvals[i] : "");
+            if (i < MAXBLSTATS - 1)
+                putchar(',');
+        }
+        printf("],\"cond\":[");
+        for (i = 0; i < CONDITION_COUNT; i++)
+            if (stcond & conditions[i].mask) {
+                if (!first)
+                    putchar(',');
+                first = 0;
+                js(conditions[i].text[0]);
+            }
+        puts("]}");
+    }
+}
+
+static boolean
+w3_can_suspend(void)
+{
+    return FALSE;
+}
+
+static void
+w3_update_inventory(int arg UNUSED)
+{
+}
+
+static win_request_info *
+w3_ctrl(winid w UNUSED, int request UNUSED, win_request_info *wri UNUSED)
+{
+    return (win_request_info *) 0;
+}
+
+struct window_procs web3d_procs = {
+    "web3d", wp_shim,
+    (WC_COLOR | WC_HILITE_PET | WC_MOUSE_SUPPORT | WC_PLAYER_SELECTION),
+    (WC2_FLUSH_STATUS | WC2_RESET_STATUS | WC2_HILITE_STATUS
+     | WC2_SUPPRESS_HIST),
+    { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 },
+    w3_init_nhwindows, w3_player_selection, w3_askname, w3_void,
+    w3_exit_nhwindows, w3_suspend, w3_void, w3_create, w3_clear, w3_display,
+    w3_destroy, w3_curs, w3_putstr, genl_putmixed, w3_display_file,
+    w3_start_menu, w3_add_menu, w3_end_menu, w3_select_menu,
+    genl_message_menu, w3_void, w3_void,
+#ifdef CLIPPING
+    w3_cliparound,
+#endif
+#ifdef POSITIONBAR
+    0,
+#endif
+    w3_print_glyph, w3_raw_print, w3_raw_print, w3_nhgetch, w3_poskey,
+    w3_nhbell, w3_doprev, w3_yn, w3_getlin, w3_ext_cmd, w3_number_pad,
+    w3_delay,
+#ifdef CHANGE_COLOR
+    0, 0,
+#endif
+    genl_outrip, w3_pref, genl_getmsghistory, genl_putmsghistory,
+    w3_status_init, w3_void, w3_status_enable, w3_status_update,
+    w3_can_suspend, w3_update_inventory, w3_ctrl,
+};

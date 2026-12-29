@@ -1,0 +1,182 @@
+// Gotowe modele CC0 (KayKit, Quaternius): wczytywanie na żądanie i dobór do nazw z NetHacka.
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
+import { clone as skClone } from './vendor/addons/utils/SkeletonUtils.js';
+import { PAL } from './models.js';
+
+const loader = new GLTFLoader(), temps = new Map(), failed = new Set();
+const listeners = new Set(); export const onLoad = f => listeners.add(f);
+const load = n => loader.loadAsync(`./models/${n}.glb`);
+let items = null, kit = null;
+const index = g => { const m = new Map(); g.scene.updateMatrixWorld(true); for (const c of g.scene.children) m.set(c.name, c); return m; };
+export const ready = Promise.allSettled([load('items').then(g => { items = index(g); }), load('dungeon').then(g => { kit = index(g); })]).then(r => { for (const x of r) if (x.reason) console.warn('Modele:', x.reason.message); });
+export const kitPart = n => kit?.get(n);
+export const itemNames = () => items ? [...items.keys()] : [];
+
+const box = new THREE.Box3(), v = new THREE.Vector3();
+export function template(n) { // null, dopóki się wczytuje
+  const t = temps.get(n); if (t !== undefined) return t; temps.set(n, null);
+  load(n).then(g => {
+    const s = g.scene, rm = []; s.traverse(o => { if (o.isLight || o.isCamera) rm.push(o); if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; for (const m of [o.material].flat()) { m.metalness = Math.min(m.metalness, .2); m.roughness = Math.max(.55, m.roughness); m.side = THREE.FrontSide; } } });
+    rm.forEach(o => o.removeFromParent());
+    const clips = {}; for (const c of g.animations) clips[c.name.replace(/_\d+$/, '')] ??= c;
+    if (clips.idle) { const mx = new THREE.AnimationMixer(s); mx.clipAction(clips.idle).play(); mx.update(.01); }
+    s.traverse(o => { if (GEAR.test(o.name)) o.visible = false; }); s.updateMatrixWorld(true);
+    box.makeEmpty(); s.traverseVisible(o => { if (o.isMesh) box.expandByObject(o, true); });
+    temps.set(n, { s, clips, box: box.clone() }); for (const f of listeners) f(n);
+  }).catch(e => { failed.add(n); console.warn('Model', n, e.message); });
+  return null;
+}
+// broń wbudowana w postaci KayKit: chowamy, w ręce trafia to, co trzeba
+const GEAR = /^(1H_|2H_|Knife|Throwable|Mug|Spellbook|Badge_Shield|Rectangle_Shield|Round_Shield|Spike_Shield|Barbarian_Round)/;
+
+/* ---- barwienie ---- */
+const matCache = new Map();
+function recolor(map, skin, cloth, amt, all) { // skóra i strój przebarwiane osobno; oczy, zęby i metal zostają
+  const k = ['rc', map.uuid, skin, cloth, amt, all].join(); if (matCache.has(k)) return matCache.get(k);
+  const im = map.image, c = document.createElement('canvas'); c.width = Math.min(512, im.width); c.height = Math.min(512, im.height); const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data, lin = h => { const q = new THREE.Color(h); return [q.r, q.g, q.b].map(u => Math.sqrt(u) * 255); };
+  const sk = skin !== undefined && lin(skin), cl = cloth !== undefined && lin(cloth);
+  for (let i = 0; i < p.length; i += 4) {
+    const R = p[i], G = p[i + 1], B = p[i + 2], mx = Math.max(R, G, B), mn = Math.min(R, G, B), l = (mx + mn) / 510, sat = mx ? (mx - mn) / mx : 0;
+    const isSkin = R > 170 && R > G && G > B && G / R > .6 && G / R < .88 && B / R > .4 && B / R < .8;
+    const to = isSkin ? sk : cl && l > .09 && (all || sat > .22) ? cl : null; if (!to) continue; const a = isSkin ? 1 : amt, f = isSkin ? l / .74 : .35 + l * 1.25;
+    for (let q = 0; q < 3; q++) p[i + q] = Math.min(255, p[i + q] * (1 - a) + to[q] * f * a);
+  }
+  x.putImageData(d, 0, 0); const nt = new THREE.CanvasTexture(c); nt.colorSpace = map.colorSpace; nt.flipY = map.flipY; nt.wrapS = map.wrapS; nt.wrapT = map.wrapT; nt.channel = map.channel; matCache.set(k, nt); return nt;
+}
+function dye(m, o) {
+  const k = m.uuid + [o.t, o.ta, o.skin, o.op, o.metal, o.glow, o.all]; if (matCache.has(k)) return matCache.get(k);
+  const n = m.clone(), a = o.ta ?? .75;
+  if (o.t !== undefined) { const t = new THREE.Color(o.t); if (!n.map) { const l = .2126 * n.color.r + .7152 * n.color.g + .0722 * n.color.b; n.color.lerp(t.multiplyScalar(.35 + l * 1.7), a); } }
+  if (n.map && (o.skin !== undefined || o.t !== undefined)) n.map = recolor(n.map, o.skin, o.t, a, o.all);
+  if (o.metal) { n.metalness = .6; n.roughness = .38; } if (o.op) { n.transparent = true; n.opacity = o.op; } if (o.glow) { n.emissive = new THREE.Color(o.t ?? 0xffffff); n.emissiveIntensity = o.glow; }
+  matCache.set(k, n); return n;
+}
+const paint = (g, o) => { if (o.t !== undefined || o.skin !== undefined || o.op || o.metal || o.glow) g.traverse(x => { if (x.isMesh) x.material = Array.isArray(x.material) ? x.material.map(m => dye(m, o)) : dye(x.material, o); }); };
+
+/* ---- postacie ---- */
+export function creature(o) { // { m, h, wide, t, ta, skin, op, metal, off, r, l, fly, extra }
+  const T = template(o.m); if (!T) return null;
+  const s = skClone(T.s), g = new THREE.Group(), sz = T.box.getSize(v).clone(), k = o.len ? o.len / Math.max(sz.x, sz.z) : o.h / sz.y;
+  s.traverse(x => { if (o.off?.test(x.name)) x.visible = false; }); paint(s, o);
+  s.scale.multiply(new THREE.Vector3(o.wide || 1, 1, o.wide || 1)); const hold = new THREE.Group(); hold.scale.setScalar(k); hold.position.y = -T.box.min.y * k + (o.fly || 0); hold.add(s); g.add(hold);
+  for (const [side, it] of [['handslotr', o.r], ['handslotl', o.l]]) { const b = it && s.getObjectByName(side), w = b && held(it); if (w) b.add(w); }
+  const mixer = new THREE.AnimationMixer(s), act = {}; for (const c in T.clips) act[c] = mixer.clipAction(T.clips[c]);
+  if (act.idle) { act.idle.play(); act.idle.time = Math.random() * 2; }
+  for (const c of ['attack', 'hit', 'death', 'cast', 'shoot']) if (act[c]) { act[c].setLoop(THREE.LoopOnce); act[c].clampWhenFinished = c === 'death'; }
+  mixer.update(.01); g.userData.rig = { mixer, act, cur: 'idle' }; g.userData.top = sz.y * k + (o.fly || 0); o.extra?.(g, s); return g;
+}
+export function play(g, name, len) { // klip jednorazowy, potem powrót do bezczynności
+  const r = g.userData.rig, a = r?.act[name]; if (!a) return false;
+  a.reset(); a.timeScale = len ? a.getClip().duration / len : 1; a.setEffectiveWeight(1).fadeIn(.06).play(); r.one = a; r.until = performance.now() + (len || a.getClip().duration) * 1000; return true;
+}
+export function animate(g, dt, moving, now) {
+  const r = g.userData.rig; if (!r) return;
+  if (r.one && now > r.until && r.one !== r.act.death) { r.one.fadeOut(.12); r.one = null; }
+  const want = moving && r.act.walk ? 'walk' : 'idle';
+  if (want !== r.cur && r.act[want]) { r.act[want].reset().fadeIn(.1).play(); r.act[r.cur]?.fadeOut(.14); r.cur = want; }
+  r.mixer.update(dt);
+}
+
+const FORE = { w_spear: .45, w_scythe: .45, w_bow_wooden: .5, w_bow_golden: .5 };
+function held(n) {
+  const src = items?.get(n); if (!src) return null; const g = src.clone();
+  if (n.startsWith('k_')) return g;
+  box.setFromObject(src); const s = box.getSize(new THREE.Vector3()), L = Math.max(s.x, s.y, s.z), w = new THREE.Group(), want = /spear|scythe/.test(n) ? 2.1 : /bow/.test(n) ? 1.5 : /shield/.test(n) ? .95 : 1.15;
+  if (s.y < L) { if (s.x === L) g.rotation.z = Math.PI / 2; else g.rotation.x = -Math.PI / 2; } w.add(g); w.updateMatrixWorld(true); box.setFromObject(w);
+  const c = box.getCenter(new THREE.Vector3()); g.position.set(-c.x, -box.min.y - L * (FORE[n] ?? (/shield/.test(n) ? .5 : .16)), -c.z); w.scale.setScalar(want / L); return w;
+}
+
+const ALLHATS = /_(Hat|Helmet|Hood)$/, CAPE = /_(Cape|Cloak)$/, BARE = /_(Hat|Helmet|Cape)$/, S = 0xe0ac86;
+const horn = c => g => { const m = new THREE.Mesh(new THREE.ConeGeometry(.03, .3, 8), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .5 })); m.position.set(0, .98, .38); m.rotation.x = .6; g.add(m); };
+const wings = g => { const mt = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2c0, emissiveIntensity: .35, side: THREE.DoubleSide }); for (const sx of [1, -1]) { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(.35, .45, .62, .38); sh.quadraticCurveTo(.5, .05, .42, -.1); sh.quadraticCurveTo(.2, -.02, 0, -.16); const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), mt); m.scale.x = sx; m.position.set(.04 * sx, .62, -.16); m.rotation.y = .35 * sx; m.castShadow = true; g.add(m); } const h = new THREE.Mesh(new THREE.TorusGeometry(.13, .018, 8, 24), new THREE.MeshStandardMaterial({ color: 0xffe070, emissive: 0xffd040, emissiveIntensity: 2 })); h.rotation.x = Math.PI / 2; h.position.y = 1.2; g.add(h); };
+
+// [wzorzec nazwy, przepis]; c = kolor potwora z NetHacka. Pierwsze trafienie wygrywa, brak = model proceduralny
+const R = {
+  d: [[/jackal/, () => ({ m: 'fox', h: .42, t: 0xb08a50, ta: .5 })], [/fox/, () => ({ m: 'fox', h: .46 })], [/coyote/, () => ({ m: 'wolf', h: .48, t: 0xa88a60, ta: .6 })], [/little dog|dingo/, () => ({ m: 'shibainu', h: .46 })], [/large dog/, () => ({ m: 'husky', h: .72 })], [/dog$/, () => ({ m: 'husky', h: .58 })], [/winter wolf/, c => ({ m: 'wolf', h: /cub/.test(c.n) ? .45 : .72, t: 0xd8f0ff, ta: .8 })], [/warg/, () => ({ m: 'wolf', h: .82, t: 0x4a3a30, ta: .6 })], [/hell/, () => ({ m: 'wolf', h: .75, t: 0xd83018, ta: .75 })], [/./, () => ({ m: 'wolf', h: .6 })]],
+  u: [[/unicorn/, c => ({ m: 'horse_white', h: .95, t: /black/.test(c.n) ? 0x25252e : /gray/.test(c.n) ? 0x8a8f9a : 0xffffff, ta: .75, extra: horn(0xffe9a8) })], [/pony/, () => ({ m: 'donkey', h: .68, t: 0x9a6a3c, ta: .5 })], [/warhorse/, () => ({ m: 'horse', h: 1.08, t: 0x3c3036, ta: .5 })], [/./, () => ({ m: 'horse', h: .95 })]],
+  q: [[/mumak|titanothere|baluchi|mastodon/, c => ({ m: 'triceratops', len: 1.35, t: c.c, ta: .7 })], [/leocrotta|gnu/, c => ({ m: 'stag', h: .95, t: c.c, ta: .5 })], [/./, c => ({ m: 'bull', len: 1.1, t: c.c, ta: .5 })]],
+  r: [[/giant|were|wood/, c => ({ m: 'rat', len: .95, t: c.c, ta: .45 })], [/./, c => ({ m: 'rat', len: .72, t: c.c, ta: .4 })]],
+  s: [[/scorpion/, () => ({ m: 'c_crab', h: .5, t: 0xb03028, ta: .6 })], [/cave/, () => ({ m: 'spider', len: .5 })], [/giant/, () => ({ m: 'spider', len: 1.1, t: 0x8a3a9a, ta: .5 })], [/./, c => ({ m: 'spider', len: .72, t: c.c, ta: .5 })]],
+  a: [[/bee/, c => ({ m: 'wasp', h: /queen/.test(c.n) ? .7 : .48, fly: .22 })]],
+  S: [[/cobra/, () => ({ m: 'snake_angry', h: .72, t: 0x3a6ac0, ta: .5 })], [/python|pit/, c => ({ m: 'snake', h: .75, t: c.c, ta: .6 })], [/./, c => ({ m: 'snake', h: .5, t: c.c, ta: .6 })]],
+  N: [[/./, c => ({ m: 'snake_angry', h: /hatch/.test(c.n) ? .6 : 1.1, t: c.c, ta: .75 })]],
+  F: [[/./, c => ({ m: 'c_mushroom', h: .72, t: c.c, ta: .8 })]],
+  b: [[/cube/, () => null], [/./, c => ({ m: 'o_slime', h: .42, t: c.c, ta: .9, op: .85 })]], j: [[/./, c => ({ m: 'o_slime', h: .62, t: c.c, ta: .9, op: .8 })]], P: [[/./, c => ({ m: 'o_slime', h: .75, t: c.c, ta: .9 })]],
+  B: [[/./, c => ({ m: 'c_bat', h: /giant|vampire/.test(c.n) ? .72 : .52, t: c.c, ta: .5, fly: .3 })]],
+  D: [[/./, c => ({ m: 'o_dragon', h: /baby/.test(c.n) ? .75 : 1.45, t: c.c, ta: .85 })]], J: [[/./, c => ({ m: 'trex', h: 1.35, t: c.c, ta: .6 })]],
+  Y: [[/./, c => ({ m: 'c_yeti', h: /owlbear|sasq|yeti/.test(c.n) ? 1.2 : .95, t: c.c, ta: /yeti/.test(c.n) ? 0 : .7 })]], z: [[/./, () => ({ m: 'c_yeti', h: 1.35, t: 0x7a5038, ta: .8 })]],
+  ' ': [[/./, c => ({ m: 'c_ghost', h: .85, op: .6, fly: .12 })]],
+  i: [[/./, c => ({ m: 'c_greendemon', h: .6, t: c.c, ta: .75 })]], g: [[/gremlin/, c => ({ m: 'c_greendemon', h: .62 })], [/./, () => ({ m: 'c_demon', h: 1, t: 0x8a8c94, ta: .95, all: 1 })]],
+  '&': [[/djinn/, () => ({ m: 'mage', h: 1.15, off: BARE, skin: 0xe0b030, t: 0xf0c050, ta: .4 })], [/succubus|incubus|erinys/, () => ({ m: 'c_demon', h: 1, t: 0xc04a70, ta: .6 })], [/./, c => ({ m: 'c_demon', h: /balrog|pit fiend|Orcus|Demogorgon|Asmodeus|Baal|Juiblex|Yeen|Geryon|Dispater/.test(c.n) ? 1.45 : 1.15, t: c.c, ta: .7 })]],
+  H: [[/minotaur/, () => ({ m: 'barbarian', h: 1.4, wide: 1.1, skin: 0x8a5a38, off: CAPE, r: 'k_axe_2handed' })], [/./, c => ({ m: 'c_cyclops', h: 1.45, t: c.c, ta: .55 })]],
+  h: [[/flayer/, () => ({ m: 'c_cthulhu', h: 1.05, t: 0xa050c0, ta: .5 })], [/dwarf/, c => ({ m: 'barbarian', h: .78, wide: 1.2, t: c.c, ta: .4, r: /king/.test(c.n) ? 'k_axe_2handed' : 'k_axe_1handed', l: 'k_shield_round' })], [/hobbit|homunc/, () => ({ m: 'rogue', h: .62, off: CAPE, t: 0x8ac070, ta: .3, r: 'k_dagger' })], [/bugbear/, () => ({ m: 'c_yeti', h: .85, t: 0x9a6a3c, ta: .8 })], [/./, c => ({ m: 'barbarian', h: .75, t: c.c, ta: .4, off: BARE })]],
+  k: [[/./, c => ({ m: 'rogue_hooded', h: /large|lord/.test(c.n) ? .74 : .62, skin: mixc(c.c, 0xc06030, .4), t: c.c, ta: .35, off: CAPE, r: 'k_dagger' })]],
+  l: [[/./, () => ({ m: 'mage', h: .62, t: 0x40c060, ta: .65, off: CAPE })]], n: [[/./, c => ({ m: 'mage', h: .9, t: mixc(c.c, 0xffffff, .3), ta: .75, off: BARE })]],
+  o: [[/shaman/, () => ({ m: 'mage', h: .88, skin: 0x6fae4a, off: /_Hat$/, t: 0x7a6a9a, ta: .5, r: 'k_staff' })], [/captain|Uruk/, () => ({ m: 'barbarian', h: 1, wide: 1.08, skin: 0x4a6a3a, r: 'k_axe_2handed', t: 0x8a8a9a, ta: .3 })], [/Mordor/, () => ({ m: 'barbarian', h: .92, skin: 0x5a78a8, off: BARE, r: 'k_sword_1handed', l: 'k_shield_spikes' })], [/hill/, () => ({ m: 'barbarian', h: .92, skin: 0xa8a840, off: BARE, r: 'k_axe_1handed' })], [/./, c => ({ m: 'barbarian', h: .86, skin: 0x6fae4a, off: BARE, r: 'k_axe_1handed' })]],
+  O: [[/./, c => ({ m: 'barbarian', h: 1.3, wide: 1.15, skin: 0xb08a5a, off: BARE, t: c.c, ta: .3, r: 'w_hammer_double' })]],
+  T: [[/./, c => ({ m: 'barbarian', h: 1.4, wide: 1.1, skin: mixc(c.c, 0x6a8a5a, .35), off: BARE, t: c.c, ta: .3, r: 'k_axe_2handed' })]],
+  G: [[/./, c => ({ m: 'mage', h: /king|lord/.test(c.n) ? .72 : .64, t: c.c, ta: .6, off: CAPE, r: /wizard/.test(c.n) ? 'k_wand' : 'k_dagger' })]],
+  K: [[/./, () => ({ m: 'knight', h: .85, t: 0x4a70e0, ta: .7, off: BARE, r: 'w_hammer_small' })]],
+  L: [[/./, c => ({ m: 'skel_mage', h: 1.05, t: mixc(c.c, 0xffffff, .35), ta: .6, r: 'k_staff' })]],
+  M: [[/./, c => ({ m: 'skel_minion', h: /giant|ettin/.test(c.n) ? 1.3 : /kobold|gnome|dwarf/.test(c.n) ? .68 : .92, t: 0xe8d8a8, ta: .85, all: 1, off: CAPE })]],
+  Z: [[/ghoul/, () => ({ m: 'skel_minion', h: .88, t: 0x707060, ta: .6 })], [/skeleton/, () => ({ m: 'skel_warrior', h: 1, r: 'k_sword_1handed', l: 'k_shield_round' })], [/./, c => ({ m: /orc|giant|ettin/.test(c.n) ? 'barbarian' : 'rogue', h: /giant|ettin/.test(c.n) ? 1.3 : /kobold|gnome/.test(c.n) ? .62 : /dwarf/.test(c.n) ? .75 : .92, skin: 0x8fae78, t: 0x8a917c, ta: .6, off: BARE })]],
+  V: [[/./, () => ({ m: 'rogue', h: 1, skin: 0xe6dfe2, t: 0x8a2030, ta: .55 })]],
+  W: [[/Nazg/, () => ({ m: 'skel_rogue', h: 1.1, t: 0x2a2438, ta: .8, all: 1, r: 'k_sword_2handed' })], [/./, () => ({ m: 'rogue_hooded', h: .98, t: 0x34344e, ta: .85, op: .8, fly: .12, skin: 0x303048 })]],
+  Q: [[/./, () => ({ m: 'mage', h: .92, t: 0x50d8e0, ta: .7, off: BARE })]], E: [[/stalker/, () => ({ m: 'barbarian', h: 1, t: 0xffffff, op: .4, off: BARE })]],
+  A: [[/./, c => ({ m: 'knight', h: 1.1, t: 0xfff6dc, ta: .6, all: 1, off: BARE, r: 'k_sword_2handed', extra: wings })]],
+  "'": [[/./, c => ({ m: 'barbarian', h: /straw|paper|rope/.test(c.n) ? .9 : 1.2, wide: 1.15, skin: c.c, t: c.c, ta: .85, all: 1, metal: /iron|gold|glass|steel/.test(c.n), off: BARE })]],
+  ';': [[/shark/, () => ({ m: 'shark', len: 1.1, fly: .1 })], [/piranha/, () => ({ m: 'piranha', len: .6, fly: .2 })], [/kraken/, () => ({ m: 'c_cthulhu', h: 1.3, t: 0xb03a30, ta: .6 })], [/eel/, c => ({ m: 'snake', h: .7, t: c.c, ta: .7 })], [/jelly/, () => ({ m: 'o_slime', h: .5, t: 0x5a8aff, op: .7 })], [/./, () => ({ m: 'piranha', len: .8, t: 0x60a060, ta: .5 })]],
+  ':': [[/crocodile/, c => ({ m: 'velociraptor', len: 1.2, t: 0x5a7a3a, ta: .7 })], [/lizard$|chameleon/, c => ({ m: 'velociraptor', len: .72, t: c.c, ta: .7 })]],
+  '@': [[/elf|elven|Elv|Grey|Woodland|Green-/, c => ({ m: 'rogue_hooded', h: .98, t: 0x68c078, ta: .45, r: 'k_sword_1handed', l: 'w_bow_wooden' })], [/watch|soldier|sergeant|lieutenant|captain/, c => ({ m: 'knight', h: /captain/.test(c.n) ? 1.02 : .94, t: /watch/.test(c.n) ? 0x70b878 : 0x9a9aac, ta: .5, off: CAPE, r: 'k_sword_1handed', l: 'k_shield_badge_color' })], [/shopkeeper/, () => ({ m: 'mage', h: .95, off: BARE, t: 0xc89858, ta: .45 })], [/Wizard of Yendor/, () => ({ m: 'mage', h: 1.08, t: 0x7038c0, ta: .7, r: 'k_staff' })], [/priest|Oracle|nurse|guide|abbot|acolyte|student|apprentice|attendant/, c => ({ m: 'mage', h: .95, off: /_Hat$/, t: 0xf4ecd8, ta: .5 })], [/guard/, () => ({ m: 'knight', h: .98, t: 0x6080d0, ta: .5, r: 'k_sword_1handed' })], [/were/, () => ({ m: 'rogue', h: .92, off: CAPE, t: 0xb07040, ta: .4 })]],
+};
+const mixc = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
+export function monsterSpec(ch, color, name) {
+  const rules = R[String.fromCharCode(ch)], c = { c: PAL[color & 15], n: name };
+  if (rules) for (const [re, f] of rules) if (re.test(name)) return f(c);
+  return null;
+}
+
+/* ---- bohaterowie i ekwipunek ---- */
+const ROLE = {
+  archeologist: { m: 'rogue', t: 0xe0b070, ta: .45, off: CAPE }, barbarian: { m: 'barbarian' }, caveman: { m: 'barbarian', t: 0xc09060, ta: .5, off: BARE }, cavewoman: { m: 'barbarian', t: 0xc09060, ta: .5, off: BARE }, healer: { m: 'mage', t: 0xf6fff4, ta: .55, off: BARE },
+  knight: { m: 'knight' }, monk: { m: 'mage', t: 0xf09040, ta: .65, off: BARE }, priest: { m: 'mage', t: 0xfff2d0, ta: .55, off: /_Hat$/ }, priestess: { m: 'mage', t: 0xfff2d0, ta: .55, off: /_Hat$/ }, rogue: { m: 'rogue_hooded' }, ranger: { m: 'rogue_hooded', t: 0x70c070, ta: .5 },
+  samurai: { m: 'knight', t: 0xd86050, ta: .55, all: 1, off: BARE }, tourist: { m: 'rogue', t: 0xffb070, ta: .5, off: CAPE }, valkyrie: { m: 'knight', t: 0xffe0a0, ta: .25 }, wizard: { m: 'mage' },
+};
+const WEAPON = [[/bow|yumi/, x => /cross/.test(x) ? 'k_crossbow_1handed' : 'w_bow_wooden'], [/two-handed|tsurugi|claymore/, 'k_sword_2handed'], [/battle-axe|dwarvish mattock|broad pick/, 'k_axe_2handed'], [/axe|pick/, 'k_axe_1handed'], [/hammer|mace|morning|flail|club|aklys|Mjollnir|horn$/, 'w_hammer_small'], [/spear|lance|javelin|trident|halberd|partisan|glaive|pike|naginata|ranseur|spetum|voulge|fauchard|guisarme|bardiche|hook|corbin|angled poleaxe|polearm/, 'w_spear'], [/staff|quarterstaff/, 'k_staff'], [/wand/, 'k_wand'], [/dagger|knife|athame|scalpel|stiletto|shito|dart|shuriken|crysknife/, 'k_dagger'], [/sword|katana|scimitar|saber|blade|Excalibur|Stormbringer|wakizashi|brand/, 'k_sword_1handed']];
+export const weaponFor = n => { for (const [re, w] of WEAPON) if (re.test(n)) return typeof w === 'function' ? w(n) : w; return null; };
+export function heroSpec(role, inv) {
+  const b = ROLE[role.toLowerCase()]; if (!b) return null; const o = { ...b, h: .98 }; if (!inv) return o;
+  const has = re => inv.find(i => i.w && re.test(i.n)), wielded = has(/\((weapon|wielded)|(weapon|wielded) in|weapon in hand/), worn = re => inv.find(i => /being worn/.test(i.n) && re.test(i.n));
+  if (wielded && !/alternate weapon/.test(wielded.n)) o.r = weaponFor(wielded.n);
+  const sh = worn(/shield/); if (sh) o.l = /small|elven|orcish/.test(sh.n) ? 'k_shield_round' : /large|dwarvish|reflect|silver/.test(sh.n) ? 'k_shield_badge_color' : 'k_shield_square';
+  const helm = worn(/helm|hat|cap|cornuthaum|pot\b|fedora|coif/), cloak = worn(/cloak|robe|cape|smock|apron/); // to, co widać na postaci = to, co naprawdę nosi
+  const hide = []; if (!helm) hide.push('Hat', 'Helmet'); if (!cloak && o.m !== 'rogue_hooded') hide.push('Cape', 'Cloak'); if (o.m === 'mage' && role === 'wizard') hide.splice(0, 9);
+  o.off = hide.length ? new RegExp(`_(${hide.join('|')})$`) : null;
+  const ar = worn(/mail|armor|jacket|dragon scale/); // kolor pancerza
+  if (ar) { const n = ar.n, k = Object.entries({ gray: 0x9a9aa8, silver: 0xe8f0ff, red: 0xe04030, white: 0xffffff, orange: 0xff9030, black: 0x40404c, blue: 0x4070f0, green: 0x40b050, yellow: 0xf0d840 }).find(([q]) => n.includes(q + ' dragon')); if (k) { o.t = k[1]; o.ta = .65; o.all = 1; } else if (/crystal|mithril/.test(n)) { o.t = 0xbfe8ff; o.ta = .5; o.all = 1; o.metal = 1; } else if (/plate|splint|banded/.test(n)) o.metal = 1; }
+  o.key = [o.m, o.t, o.r, o.l, o.off, o.metal].join('|'); return o;
+}
+
+/* ---- przedmioty ---- */
+const pick = (n, k) => { let h = 7; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % k + 1; };
+function itemSpec(cls, n, c) {
+  switch (cls) {
+    case 2: if (/arrow|ya$|bolt/.test(n)) return ['k_arrow_bundle', .62, { flat: 1 }]; if (/dart|shuriken/.test(n)) return ['i_dart', .4, { flat: 1 }]; { const w = weaponFor(n); return w && [w, /2handed|spear|staff|bow/.test(w) ? .9 : .68, { flat: 1 }]; }
+    case 3: if (/shield/.test(n)) return ['k_shield_round', .6, { flat: 1 }]; if (/glove|gaunt/.test(n)) return ['i_glove', .4, {}]; if (/leather|jacket|studded/.test(n)) return ['i_armor_leather', .6, {}]; if (/mail|armor|dragon scale/.test(n)) return [/gold|bronze|crystal/.test(n) ? 'i_armor_metal2' : 'i_armor_metal', .62, /dragon|crystal/.test(n) ? { t: c } : {}]; return null;
+    case 4: return ['i_ring' + pick(n, 7), .36, {}]; case 5: return ['i_necklace' + pick(n, 3), .5, {}];
+    case 6: if (/chest|safe/.test(n)) return ['d_chest', .72, {}]; if (/large box|ice box/.test(n)) return ['d_trunk_small_a', .7, {}]; if (/bag|sack/.test(n)) return ['i_bag', .52, { t: c, ta: .4 }]; if (/candle|lamp|lantern/.test(n)) return ['d_candle_lit', .5, {}]; if (/key|pick|card/.test(n) && !/pick-axe/.test(n)) return ['d_key', .5, { flat: 1 }]; if (/pick-axe|mattock/.test(n)) return ['k_axe_1handed', .7, { flat: 1 }]; return null;
+    case 7: return /ration|cram|lembas|tin|pancake|cookie|wafer|pie/.test(n) ? ['d_plate_food_a', .6, {}] : /tripe|meat|corpse|stick/.test(n) ? ['i_chickenleg', .5, { flat: 1 }] : null;
+    case 8: return [`i_potion${pick(n, 11)}_filled`, .5, { t: c, ta: .8, liquid: 1 }]; case 9: return [n.length % 2 ? 'i_scroll' : 'i_parchment', .52, {}]; case 10: return [`i_book${pick(n, 4)}_closed`, .52, { t: c, ta: .6, flat: 1 }]; case 11: return ['k_wand', .7, { t: c, ta: .5, flat: 1 }];
+    case 12: return ['d_coin_stack_medium', .6, {}]; case 13: return /gray stone|flint|rock/.test(n) ? ['i_mineral', .36, {}] : ['i_crystal' + pick(n, 5), .42, { t: c, ta: .8 }];
+  }
+  return null;
+}
+export function itemModel(cls, name, color) {
+  const sp = items && itemSpec(cls, name, PAL[color & 15]), src = sp && items.get(sp[0]); if (!src) return null;
+  const g = new THREE.Group(), s = src.clone(), [, size, o] = sp; s.traverse(x => { if (x.isMesh) { x.castShadow = x.receiveShadow = true; if (o.t !== undefined && !(o.liquid && /wood|brown/i.test(x.material.name))) x.material = dye(x.material, o); } });
+  if (o.flat) { box.setFromObject(s); const z = box.getSize(new THREE.Vector3()); const t = new THREE.Group(); if (z.y >= Math.max(z.x, z.z) || z.z < z.y * .5) t.rotation.x = -Math.PI / 2; t.add(s); g.add(t); } else g.add(s);
+  g.updateMatrixWorld(true); box.setFromObject(g); const z = box.getSize(new THREE.Vector3()), k = size / Math.max(z.x, z.y, z.z), q = box.getCenter(new THREE.Vector3());
+  for (const c of g.children) { c.position.x -= q.x; c.position.z -= q.z; c.position.y -= box.min.y; } const w = new THREE.Group(); g.scale.setScalar(k); g.position.y = .015; w.add(g); return w;
+}

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>About & credits – TorchHack</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<style>
+html,body{height:auto;overflow:auto}
+main{max-width:680px;margin:0 auto;padding:clamp(28px,7vw,72px) 22px 64px;font-size:16px;line-height:1.6}
+h1{font:600 clamp(34px,7vw,52px)/1.1 var(--serif);margin:18px 0 6px;letter-spacing:-.02em}h1 em{color:var(--gold);font-style:normal}
+h2{font:600 22px var(--serif);margin:38px 0 6px}
+p{margin:0 0 12px}.by{color:var(--dim);font-size:17px}.by b{color:var(--ink)}
+a{color:var(--gold);text-underline-offset:3px}a:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:2px}
+dl{margin:0}dt{font-weight:600;margin-top:16px}dd{margin:0;color:#c6bfb2}
+</style>
+</head>
+<body>
+<main>
+<a href="./">← Back to the game</a>
+<h1>Torch<em>Hack</em></h1>
+<p class="by">3D interface prompted in Claude by <b>radekk</b></p>
+
+<p>TorchHack is a modified version of NetHack 5.0.1 with its own 3D interface, made in December 2026. It is not an official release and is not affiliated with the NetHack DevTeam. The rules of the game are the original ones. Changes to the engine cover display, input and saving.</p>
+<p><a href="https://github.com/ptasz3k/torchhack">Source code</a>, including all changes to NetHack, under the <a href="licenses/NetHack.txt">NetHack General Public License</a>. It comes with no warranty.</p>
+
+<h2>Game</h2>
+<dl>
+<dt><a href="https://www.nethack.org/">NetHack</a></dt>
+<dd>Stichting Mathematisch Centrum, M. Stephenson and the NetHack DevTeam. <a href="licenses/NetHack.txt">NetHack General Public License</a></dd>
+</dl>
+
+<h2>3D models</h2>
+<dl>
+<dt><a href="https://www.kaylousberg.com/">KayKit, Kay Lousberg</a></dt>
+<dd>Heroes, skeletons, walls, floors and dungeon furnishings. CC0: <a href="models/LICENSE-KayKit-adventurers.txt">Adventurers</a>, <a href="models/LICENSE-KayKit-skeletons.txt">Skeletons</a>, <a href="models/LICENSE-KayKit-dungeon.txt">Dungeon Remastered</a></dd>
+<dt><a href="https://quaternius.com/">Quaternius</a></dt>
+<dd>Monsters, animals, weapons and some of the items. <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a></dd>
+</dl>
+<p style="margin-top:16px">The models were trimmed, merged and recoloured. All other shapes are generated in code.</p>
+
+<h2>Software</h2>
+<dl>
+<dt><a href="https://threejs.org/">Three.js</a></dt>
+<dd>3D graphics. <a href="licenses/Three.txt">MIT</a></dd>
+<dt><a href="https://www.lua.org/">Lua</a></dt>
+<dd>Level descriptions in the engine, by Lua.org, PUC-Rio. <a href="licenses/Lua.txt">MIT</a></dd>
+<dt><a href="https://emscripten.org/">Emscripten</a></dt>
+<dd>Runs the engine in the browser. <a href="licenses/Emscripten.txt">MIT and NCSA</a>, together with the libraries <a href="licenses/musl.txt">musl</a> (MIT) and <a href="licenses/compiler-rt.txt">compiler-rt</a> (Apache 2.0 with LLVM exception)</dd>
+</dl>
+</main>
+</body>
+</html>

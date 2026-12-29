@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0b0d13">
+<title>TorchHack</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="labels" aria-hidden="true"></div><div id="hurt"></div><div id="floats"></div><div id="tip" hidden></div>
+
+<main id="hud" hidden>
+  <section id="stat" class="glass">
+    <div class="row"><b id="s-title"></b><span id="s-level"></span></div>
+    <div class="bar hp"><i id="b-hp"></i><span id="s-hp"></span></div>
+    <div class="bar pw"><i id="b-pw"></i><span id="s-pw"></span></div>
+    <div id="s-attr"></div>
+    <div id="s-more"></div>
+    <div id="s-cond"></div>
+  </section>
+  <section id="log" aria-live="polite" aria-label="Messages"></section>
+  <section id="side">
+    <canvas id="mini" class="glass" width="320" height="84" title="Minimap: click to travel there"></canvas>
+    <div id="inv" class="glass"><h2>Inventory <button id="inv-t" title="Collapse or expand">–</button></h2><div id="inv-l"></div></div>
+  </section>
+  <section id="cam"><div id="views" class="glass" role="group" aria-label="Camera view (F2)"><button data-v="iso" data-s="Iso">Isometric</button><button data-v="top" data-s="Top">Top-down</button><button data-v="tpp" data-s="TPP" title="Third person">TPP</button><button data-v="fpp" data-s="FPP" title="First person">FPP</button><kbd>F2</kbd></div><span id="compass"></span></section>
+  <nav id="acts" class="glass" aria-label="Actions"></nav>
+  <div id="dpad" role="group" aria-label="Movement"></div>
+  <div id="tact" role="group" aria-label="Quick actions"></div>
+</main>
+
+<div id="modal" hidden><div id="box" class="glass" role="dialog" aria-modal="true"></div></div>
+
+<div id="start">
+  <form id="sf">
+    <h1>Torch<em>Hack</em></h1>
+    <p class="sub">NetHack 5.0.1 in 3D</p>
+    <div id="saves"></div>
+    <label class="name">Character name <input id="f-name" maxlength="20" pattern="[A-Za-z]{1,20}" title="Letters A–Z only" required autocomplete="off" spellcheck="false"></label>
+    <div id="roles" role="radiogroup" aria-label="Role"></div>
+    <div id="opts"></div>
+    <button class="go">Enter the dungeon</button>
+    <p class="hint">Using the name of a saved character continues that game.</p>
+    <p class="hint"><a href="about.html">About &amp; credits</a></p>
+  </form>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
