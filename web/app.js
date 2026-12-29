@@ -16,20 +16,20 @@ const phone = () => document.documentElement.classList.contains('m'), setSmall =
 new ResizeObserver(() => document.documentElement.style.setProperty('--st', $('stat').offsetHeight + 'px')).observe($('stat'));
 
 /* ================= scena ================= */
-const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1.5 : 1.75));
+const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); // wygładza composer, więc samo płótno nie musi
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b0d13); scene.fog = new THREE.Fog(0x0b0d13, 18, 46);
 let active = 0, tick = 0;
 const camera = new THREE.PerspectiveCamera(42, 1, .04, 120);
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: lite ? 2 : 4 }));
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: lite || devicePixelRatio > 1.25 ? 2 : 4 }));
 const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .28, .5, 1.6);
 composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloom); bloom.enabled = !lite; composer.addPass(new OutputPass());
 const hemi = new THREE.HemisphereLight(0xb8c8f0, 0x30281f, 1.15), sun = new THREE.DirectionalLight(0xcfd9ff, .75);
 sun.position.set(-6, 14, 5); scene.add(hemi, sun);
 const torch = new THREE.PointLight(0xffb066, 9, 13, 1.3);
-torch.castShadow = true; torch.shadow.mapSize.set(lite ? 256 : 512, lite ? 256 : 512); renderer.shadowMap.autoUpdate = !lite; torch.shadow.bias = -.004; torch.shadow.normalBias = .03; scene.add(torch);
+torch.castShadow = true; torch.shadow.mapSize.set(lite ? 256 : 512, lite ? 256 : 512); renderer.shadowMap.autoUpdate = false; torch.shadow.bias = -.004; torch.shadow.normalBias = .03; scene.add(torch);
 const glowers = Array.from({ length: lite ? 3 : 5 }, () => { const l = new THREE.PointLight(0xffffff, 0, 6, 1.8); scene.add(l); return l; });
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
@@ -343,8 +343,10 @@ const STAND = { 25: .5, 29: .5, 33: .5, 35: .32, 42: .11, 43: .11 }; // na czym 
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  const idle = lite && now - active > 2500; if (lite && now - last < (idle ? 45 : 15)) return; // bateria: gdy nic się nie dzieje, ok. 20 kl./s
-  if (lite) renderer.shadowMap.needsUpdate = ++tick % 3 === 0;
+  // cisza i bateria: pełna szybkość tylko w ruchu, potem 30 i 20 kl./s, a gdy okno nie jest aktywne, ok. 8
+  const rest = now - active, idle = !document.hasFocus() || !playing || (rest > 2500 && !trans && !fx.length);
+  if (now - last < (!document.hasFocus() ? 115 : !idle ? (lite ? 15 : 11) : lite || rest > 15000 ? 45 : 30)) return;
+  if (++tick % (idle || lite ? 3 : 1) === 0) renderer.shadowMap.needsUpdate = true;
   const dt = Math.min(.1, (now - last) / 1000); last = now; const t = now / 1000, k = 1 - Math.exp(-dt * 13);
   let hp = null;
   for (const e of ents.values()) {
@@ -630,7 +632,7 @@ function modalKey(k) {
 }
 
 /* ================= wejście ================= */
-let extNext = '', tapGo = false; const awake = e => { active = performance.now(); if (e.target !== $('mini')) $('side').classList.remove('big'); }; addEventListener('pointerdown', awake, true);
+let extNext = '', tapGo = false; const awake = e => { active = performance.now(); if (e.target !== $('mini')) $('side').classList.remove('big'); }; for (const e of ['pointerdown', 'keydown', 'wheel']) addEventListener(e, awake, { capture: true, passive: true }); addEventListener('pointermove', e => { if (e.buttons) active = performance.now(); }, { capture: true, passive: true });
 const RING = 'kulnjbhy', DIR = { ArrowUp: 0, ArrowRight: 2, ArrowDown: 4, ArrowLeft: 6, Numpad8: 0, Numpad9: 1, Numpad6: 2, Numpad3: 3, Numpad2: 4, Numpad1: 5, Numpad4: 6, Numpad7: 7, PageUp: 1, PageDown: 3, End: 5 };
 // yaw > 0 przesuwa kamerę na wschód, więc "góra ekranu" skręca na północny zachód
 const dirKey = i => RING[(i - Math.round(yawT / Q) % 8 + 16) % 8];
