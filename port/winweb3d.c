@@ -212,6 +212,51 @@ sync_state(void)
     printf("{\"t\":\"cur\",\"x\":%d,\"y\":%d}\n", curx, cury);
 }
 
+/* ---- sound: the page plays it, the engine only names it ---- */
+#define SEFFECTS_AUTOMAP
+static const struct {
+    int id;
+    const char *name;
+} sfx[] = {
+#include "seffects.h"
+};
+#undef SEFFECTS_AUTOMAP
+
+static void
+w3_achievement(schar ach, schar what, int32_t arg)
+{
+    printf("{\"t\":\"ach\",\"a\":%d,\"w\":%d,\"v\":%d}\n", ach, what,
+           (int) arg);
+}
+
+static void
+w3_soundeffect(char *desc UNUSED, int32_t id, int32_t vol)
+{
+    int i;
+
+    for (i = 0; i < SIZE(sfx); i++)
+        if (sfx[i].id == id) {
+            printf("{\"t\":\"snd\",\"s\":\"%s\",\"v\":%d}\n", sfx[i].name,
+                   (int) vol);
+            break;
+        }
+}
+
+static void
+w3_playnotes(int32_t instr, const char *notes, int32_t vol)
+{
+    printf("{\"t\":\"notes\",\"i\":%d,\"v\":%d,\"s\":", (int) instr, (int) vol);
+    js(notes);
+    puts("}");
+}
+
+struct sound_procs web3dsound_procs = {
+    SOUNDID(web3d),
+    SOUND_TRIGGER_HEROMUSIC | SOUND_TRIGGER_ACHIEVEMENTS
+        | SOUND_TRIGGER_SOUNDEFFECTS,
+    0, 0, w3_achievement, w3_soundeffect, w3_playnotes, 0, 0, 0
+};
+
 /* ---- window procs ---- */
 static void
 w3_init_nhwindows(int *argcp UNUSED, char **argv UNUSED)
@@ -220,6 +265,7 @@ w3_init_nhwindows(int *argcp UNUSED, char **argv UNUSED)
 
     setvbuf(stdout, (char *) 0, _IOFBF, 1 << 16);
     iflags.window_inited = TRUE;
+    gc.chosen_soundlib = soundlib_web3d;
     printf("{\"t\":\"init\",\"ext\":[");
     for (i = 0; extcmdlist[i].ef_txt; i++) {
         if (extcmdlist[i].flags & (INTERNALCMD | WIZMODECMD | CMD_NOT_AVAILABLE))

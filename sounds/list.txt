@@ -1,0 +1,60 @@
+# grupa  najdłużej(s)  nagrania (katalog/plik bez rozszerzenia, skróty niżej w build.sh)
+step 0.4 K/footstep00 K/footstep01 K/footstep02 K/footstep03 K/footstep06 K/footstep07
+hit 0.7 K/knifeSlice K/knifeSlice2 K/chop H/hit_03
+miss 0.5 V/sfx100v2_air_03 R/blade_01 R/blade_02
+hurt 0.5 H/hit_01 H/hit_02 H/hit_04 V/sfx100v2_hit_01
+die 1 D/die_01 D/die_02 D/die_03 D/die_04
+coins 1 K/handleCoins R/item_coins_01 R/item_coins_02 R/item_coins_03
+pickup 0.7 K/cloth1 K/cloth2 K/handleSmallLeather
+drop 0.6 K/dropLeather R/item_wood_01
+eat 0.7 C/eat_01 C/eat_02 C/eat_03 C/eat_04
+drink 0.8 W/bubble_01 W/bubble_03
+page 0.9 K/bookFlip1 K/bookFlip2 K/bookFlip3
+wear 0.9 K/clothBelt K/clothBelt2 K/cloth3
+wield 0.6 K/drawKnife1 K/drawKnife2 K/drawKnife3
+magic 0.8 R/spell_01 R/spell_02
+flame 1.2 R/spell_fire_06 R/spell_fire_07
+door_open 1.4 K/doorOpen_1 K/doorOpen_2
+door_close 0.8 K/doorClose_1 K/doorClose_2 K/doorClose_4
+door_break 0.8 M/wood_breaking_01 M/wood_breaking_02
+thud 0.6 M/wood_slam_01 M/wood_slam_02 M/wood_slam_03
+locked 0.4 K/metalLatch M/keys_02
+unlock 0.8 M/lock_open_01 H/key_open_01 H/key_open_02
+click 0.5 K/metalClick H/switch_01 H/switch_02
+boom 1.8 B/cannon_01 B/cannon_02 H/explosion
+crash 1.2 M/wood_falling_01 M/metal_falling_02 M/wood_falling_05
+glass 1.1 H/glass_04 H/glass_05 V/sfx100v2_glass_02
+rock 1.3 R/stones_01 R/stones_02 R/stones_03
+splash 1.3 W/splash_04 W/splash_07 W/splash_11
+plop 0.4 H/plop_01 H/plop_02
+squelch 0.7 W/slime_09 W/slime_15 W/slime_16
+bubbles 0.6 W/bubble_02 W/bubble_01
+thunder 4 V/sfx100v2_thunder_01
+gong 1.5 H/gong_01
+bell 1.4 H/bell_01
+chain 1 R/chain_01 R/chain_02 R/chain_03
+clank 0.5 M/metal_hit_01 M/metal_hit_02 M/metal_hit_04
+creak 0.9 K/creak1 K/creak2 K/creak3
+squeak 0.5 M/wood_squeak_01 M/wood_squeak_02
+crack 0.4 M/wood_cracking_01 M/wood_cracking_03 M/wood_cracking_04
+rip 0.7 H/paper_02 H/paper_04
+whoosh 1.1 V/sfx100v2_air_02
+hiss 0.9 V/sfx100v2_air_01
+dog 0.6 C/barking_01 C/barking_02
+howl 0.9 C/howl
+growl 0.8 C/grunt_03 C/roar_01 D/monster_13
+mew 1.2 kitten-mew/kitten_mew-1 cat-purr-meow/cat_softmew
+yowl 1.4 meow/Meow cat-purr-meow/cat_mewfood
+purr 1.8 cat-purr-meow/cat_purractive_loop
+horse 1.6 freesound-269571/269571_4564240-hq
+cow 1.6 yak-imitation/yak_0
+elephant 1.4 freesound-766592/766592_16550618-hq
+roar 1.3 R/creature_roar_02 R/creature_roar_03 C/roar_02
+bug 0.6 C/bug_01 C/bug_02
+chirp 0.5 C/cute_07 C/cute_01
+grunt 0.8 C/grunt_02 C/grunt_04 C/grunt_05
+groan 1 C/grunt_01 D/grunt_07
+scream 1.1 C/scream_01 C/scream_02
+laugh 0.9 C/troll_01 C/troll_02
+yell 0.9 D/human_03 D/human_05
+cough 0.9 C/cough_01 C/cough_02 C/cough_03

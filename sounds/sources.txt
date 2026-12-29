@@ -1,0 +1,21 @@
+# katalog  plik (wszystko CC0 1.0; strona: https://opengameart.org/content/KATALOG albo https://freesound.org/s/NUMER)
+100-cc0-sfx https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip
+80-cc0-rpg-sfx https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip
+80-cc0-creature-sfx https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip
+80-cc0-creture-sfx-2 https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip
+40-cc0-water-splash-slime-sfx https://opengameart.org/sites/default/files/water-splash-slime-sfx.zip
+100-cc0-metal-and-wood-sfx https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip
+100-cc0-sfx-2 https://opengameart.org/sites/default/files/sfx_100_v2.zip
+50-rpg-sound-effects https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip
+25-cc0-bang-firework-sfx https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip
+loopable-dungeon-ambience https://opengameart.org/sites/default/files/dungeon_ambient_1_0.ogg
+fireplace-sound-loop https://opengameart.org/sites/default/files/fire.wav
+heartbeat-sounds https://opengameart.org/sites/default/files/heartbeat_slow_0.wav
+kitten-mew https://opengameart.org/sites/default/files/kitten_mew-1.wav
+cat-purr-meow https://opengameart.org/sites/default/files/cat_softmew.wav
+cat-purr-meow https://opengameart.org/sites/default/files/cat_mewfood.wav
+cat-purr-meow https://opengameart.org/sites/default/files/cat_purractive_loop.wav
+meow https://opengameart.org/sites/default/files/Meow.ogg
+yak-imitation https://opengameart.org/sites/default/files/yak_0.ogg
+freesound-269571 https://cdn.freesound.org/previews/269/269571_4564240-hq.mp3
+freesound-766592 https://cdn.freesound.org/previews/766/766592_16550618-hq.mp3

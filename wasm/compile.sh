@@ -4,6 +4,7 @@ set -euo pipefail
 cd /build
 sed -i 's|^static struct win_choices {|extern struct window_procs web3d_procs;\n\n&|; s|^    { 0, 0 CHAINR(0) } /\* must be last \*/|    { \&web3d_procs, 0 CHAINR(0) },\n&|' src/windows.c
 grep -q '&web3d_procs' src/windows.c
+sh /wasm/patch-sound.sh
 P1=sys/unix/hints/include/cross-pre1.501 P2=sys/unix/hints/include/cross-pre2.501
 sed -i '/^ifdef CROSS_TO_WASM/,/^endif/s|^HACKDIR=/$|HACKDIR=/nh|' $P1
 sed -i '/^ifdef CROSS_TO_WASM/,/^endif  # CROSS_TO_WASM/{

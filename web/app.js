@@ -1,3 +1,4 @@
+import * as S from './sound.js';
 import * as THREE from 'three';
 import { EffectComposer } from './vendor/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from './vendor/addons/postprocessing/RenderPass.js';
@@ -261,8 +262,10 @@ function sync(step) {
     if (killed.some(m => m.includes(e.n)) || (killed.length && gone.length === 1)) { const m = e.g.children[0], d = A.play(m, 'death', .8); strip(e.g); fx.push({ g: e.g, m, t0: performance.now(), d: d ? 1500 : 600, fall: d ? 1 : 2 }); }
     else fx.push({ g: e.g, t0: performance.now(), d: 220, die: 1 });
   }
+  S.listen(hx, hy, yawT); S.flush(t => t && nearest(t));
   if (heard.length) fight();
 }
+function nearest(t) { t = t.toLowerCase(); let r, d = 1e9; for (const e of ents.values()) if ('mp'.includes(e.s[0]) && e.n && t.includes(e.n.toLowerCase())) { const q = Math.hypot(e.x - hx, e.y - hy); if (q < d) { d = q; r = e; } } return r; }
 /* walka: silnik nie mówi, kto kogo bije, więc czytamy to z komunikatów */
 const heard = [], strip = g => { for (const o of [...g.children].slice(1)) g.remove(o); };
 const WORDS = 'hit|miss|kill|destroy|smite|bash|slash|stab|strike|kick|cleave|whack|punch|claw|bite|slay|butt|sting|touch|swing|thrust|lunge|bludgeon|beat|scratch|jab|pummel|pound|maul|gore|lash|whip|attack|pierce|batter';
@@ -274,18 +277,20 @@ function wince(e) { if (!e || calm) return; if (!A.play(e.g.children[0], 'hit', 
 function fight() {
   const h = heroEnt(), mons = [...ents.values()].filter(e => 'mp'.includes(e.s[0])).sort((a, b) => Math.hypot(a.x - hx, a.y - hy) - Math.hypot(b.x - hx, b.y - hy)), who = (t, not) => { t = t.toLowerCase(); return mons.find(e => e !== not && t.includes(e.n.toLowerCase())); };
   heard.splice(0).forEach((m, i) => setTimeout(() => {
-    if (RE_SHOOT.test(m)) return strike(h, 'shoot'); if (RE_CAST.test(m)) return strike(h, 'cast');
-    if (RE_YOU.test(m)) { const t = who(m); face(h, t); strike(h); if (t && !/miss/.test(m)) wince(t); return; }
+    if (RE_SHOOT.test(m)) return strike(h, 'shoot'); if (RE_CAST.test(m)) { S.play('magic', { v: .6 }); return strike(h, 'cast'); }
+    if (RE_YOU.test(m)) { const t = who(m); face(h, t); strike(h); const no = /miss/.test(m); if (t && !no) wince(t); S.play(no ? 'miss' : 'hit', { v: .8, ...at(t) }); if (/kill|destroy|slay/.test(m)) S.play('die', { v: .7, wait: .12, ...at(t) }); return; }
     const q = RE_THEY.exec(m); if (!q || /^You/.test(m)) return; const a = who(q[1]) || (/^[A-Z][a-z]+$/.test(q[1]) ? mons.find(e => e.s[0] === 'p') : null); if (!a) return;
-    const t = who(q[3], a) || (/^[ !.]|you/i.test(q[3]) || !q[3] ? h : null); face(a, t); strike(a); if (t && t !== h && q[2] !== 'miss') wince(t);
+    const t = who(q[3], a) || (/^[ !.]|you/i.test(q[3]) || !q[3] ? h : null); S.play(/^miss/.test(q[2]) ? 'miss' : t === h ? 'hurt' : 'hit', { v: t === h ? .9 : .6, ...at(a) }); face(a, t); strike(a); if (t && t !== h && q[2] !== 'miss') wince(t);
   }, i * 110));
 }
+const at = e => e ? { x: e.x, y: e.y } : {};
 function spark(x, y) { for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(sparkG, mat(0xffe0a0, { glow: 3 })); m.position.set(x, .55, y); world.add(m); fx.push({ g: m, t0: performance.now(), d: 260, v: [Math.cos(i * 1.26 + x) * 1.6, 1.2 + (i % 2), Math.sin(i * 1.26 + x) * 1.6] }); } }
 function alertRing(x, y) { if (calm) return; const m = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0xff5040, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, .04, y); world.add(m); fx.push({ g: m, t0: performance.now(), d: 900, ring: 1 }); }
 const sparkG = new THREE.OctahedronGeometry(.045), addMats = new Map();
 const addMat = c => { if (!addMats.has(c)) { const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false }); m.color.multiplyScalar(1.8); addMats.set(c, m); } return addMats.get(c); };
 const flash = new THREE.PointLight(0xffffff, 0, 9, 1.6); scene.add(flash);
 function burst(o) { // promienie, wybuchy, tarcze: jasny rdzeń, poświata i błysk światła
+  if (o.i >= 96) S.play('boom', { v: .8, x: o.x, y: o.y }); else if (o.i >= 74 && o.i <= 77) S.play('magic', { v: .6, x: o.x, y: o.y });
   const boom = o.i >= 96, c = PAL[o.c & 15], g = new THREE.Group(), core = new THREE.Mesh(boom ? sphG : boxG, mat(boom ? c : 0xffffff, { glow: 3, opacity: boom ? .55 : .95 })), halo = new THREE.Mesh(sphG, addMat(c));
   if (boom) { core.scale.setScalar(.7); halo.scale.setScalar(1.25); } else { const diag = o.i === 76 || o.i === 77; core.scale.set(.07, .07, diag ? 1.45 : 1.05); halo.scale.set(.42, .42, diag ? 1.3 : .95); g.rotation.y = { 75: Math.PI / 2, 76: Math.PI / 4, 77: -Math.PI / 4 }[o.i] ?? 0; if (o.i > 77) { core.scale.setScalar(.25); halo.scale.setScalar(.6); } }
   g.add(core, halo); g.position.set(o.x, .5, o.y); world.add(g); fx.push({ g, t0: performance.now(), d: boom ? 520 : 300, grow: boom ? 1.2 : 0 });
@@ -314,7 +319,7 @@ function setView(v) { // faktyczny widok; wybieranie pola na mapie chwilowo wrac
 }
 function setMode(m) {
   mode = m; try { localStorage.setItem('nh3d-view', m); } catch {}
-  for (const b of $('views').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === m);
+  for (const b of $('views').querySelectorAll('button[data-v]')) b.setAttribute('aria-pressed', b.dataset.v === m);
   document.documentElement.classList.toggle('walk', m === 'tpp' || m === 'fpp');
 }
 function placeCamera(gx, gz, dt, now) {
@@ -424,7 +429,7 @@ function drawMini() {
 
 /* ================= protokół ================= */
 let req = null, playing = false, ext = [], inv = [], hpOld = null; const queue = [];
-function reply(p) { if (!req) return; const id = req.id; req = null; closeModal(); fetch('/reply', { method: 'POST', body: id + ' ' + p }); }
+function reply(p) { if (!req) return; if (req.kind === 'yn') S.answer(req.q, p); const id = req.id; req = null; closeModal(); fetch('/reply', { method: 'POST', body: id + ' ' + p }); }
 function push(...a) { queue.push(...a); pump(); }
 function pump() {
   if (!req || !queue.length) return;
@@ -442,20 +447,38 @@ es.onmessage = ev => {
     case 'g': setCell(o); break;
     case 'clear': clearMap(); break;
     case 'vis': vis = o.v; terrDirty = true; break;
-    case 'hero': if (hx !== o.x || hy !== o.y) terrDirty = true; if (o.lvl !== lvl) { lvl = o.lvl; snapCam = true; } hx = o.x; hy = o.y; if (theme !== o.theme) { theme = o.theme; terrDirty = true; } break;
+    case 'hero': walk(o); if (hx !== o.x || hy !== o.y) terrDirty = true; if (o.lvl !== lvl) { lvl = o.lvl; snapCam = true; } hx = o.x; hy = o.y; if (theme !== o.theme) { theme = o.theme; terrDirty = true; } break;
     case 'cur': cur = o; break;
     case 'st': status(o); break;
     case 'inv': { inv = o.i; drawInv(); const e = heroEnt(), hk = e ? A.heroSpec(e.n, inv)?.key || '' : ''; if (hk !== heroKey) { heroKey = hk; dirty.add(key(hx, hy)); } break; }
-    case 'msg': case 'raw': msg(o.s, o.a & 16); if (o.t === 'msg') heard.push(o.s); if (heard.length > 12) heard.shift(); break;
+    case 'msg': case 'raw': msg(o.s, o.a & 16); if (o.t === 'msg') { heard.push(o.s); S.message(o.s); } if (heard.length > 12) heard.shift(); break;
+    case 'snd': S.engine(o.s, o.v); break;
+    case 'notes': S.notes(o.i, o.s, o.v); break;
+    case 'ach': if (o.a) { if (!o.v) S.play('achieve', { v: .8, ui: 1 }); } else if (o.w === 4) S.play('levelup', { ui: 1 }); else if (o.w === 5) S.play('leveldown', { ui: 1 }); break;
+    case 'bell': S.play('bell', { v: .5, ui: 1 }); break;
     case 'prevmsg': $('log').classList.toggle('open'); $('log').scrollTop = 1e6; break;
     case 'delay': sync(true); break;
-    case 'req': active = performance.now(); sync(); placeGlow(); drawMini(); context(); req = o; openReq(); pump(); break;
+    case 'req': active = performance.now(); sync(); placeGlow(); drawMini(); context(); ambience(); req = o; openReq(); pump(); break;
     case 'end': req = null; queue.length = 0; sync(); endScreen(o.why); break;
   }
 };
 es.onerror = () => { if (es.readyState !== 1 && playing) msg('Connection to the server lost, retrying…', 1); };
-function resetAll() { clearMap(); sync(); $('log').textContent = ''; inv = []; drawInv(); req = null; hpOld = null; queue.length = 0; closeModal(); snapCam = true; }
-function setPlaying(p) { playing = p; $('hud').hidden = !p; $('start').hidden = p; if (p) { yaw = yawT = yaws.iso = yaws.walk = 0; $('gl').focus(); } else { showcase(); loadSaves(); } }
+function resetAll() { lvl = -1; clearMap(); sync(); $('log').textContent = ''; inv = []; drawInv(); req = null; hpOld = null; queue.length = 0; closeModal(); snapCam = true; }
+let stepAt = 0;
+function walk(o) { // kroki: silnik ich nie zgłasza
+  if (hpOld === null || lvl < 0) return; const now = performance.now();
+  if (o.lvl !== lvl) { for (let i = 0; i < 4; i++) S.play('step', { v: .4, wait: i * .16 }); stepAt = now + 500; return; }
+  const d = Math.hypot(o.x - hx, o.y - hy); if (!d || now - stepAt < 120) return; stepAt = now; S.play('step', { v: .22 }); if (d > 2.9) S.play('step', { v: .18, wait: .17 });
+}
+let low = false;
+function ambience() { // co słychać w pobliżu bohatera
+  if (!playing) return S.setAmbience({}); S.listen(hx, hy, yawT);
+  let f = 99, w = 99, l = 99; const d = c => Math.hypot(c.x - hx, c.y - hy);
+  for (const c of torches) f = Math.min(f, d(c)); for (const c of cells.values()) { if (c.t === 40) l = Math.min(l, d(c)); else if (c.t === 37 || c.t === 38 || c.t === 48) w = Math.min(w, d(c)); }
+  const v = (d, m) => d > 9 ? 0 : m / (1 + d * d / 9), hell = theme === 'hell';
+  S.setAmbience({ cave: .55, rate: hell ? .7 : theme === 'astral' ? 1.25 : theme === 'mines' ? .88 : 1, fire: v(f, .8), water: v(w, .7), lava: v(l, .8), heart: low ? .7 : 0 });
+}
+function setPlaying(p) { playing = p; if (!p) S.setAmbience({}); $('hud').hidden = !p; $('start').hidden = p; if (p) { yaw = yawT = yaws.iso = yaws.walk = 0; $('gl').focus(); } else { showcase(); loadSaves(); } }
 
 /* ================= HUD ================= */
 let fresh = [];
@@ -469,6 +492,7 @@ function status({ v, cond }) {
   const more = [['AC', v[14]], ['Lvl', v[13] + (v[21] ? '/' + v[21].replace(/^\//, '') : '')], ['Gold', v[10].replace(/^.*:/, '')], ['Turn', v[16]], ['', v[7]]].filter(a => a[1]);
   $('s-more').replaceChildren(...more.map(([a, b]) => el('span', {}, a ? a + ' ' : '', el('b', { textContent: b }))));
   $('s-cond').replaceChildren(...[v[17], v[9], ...cond].filter(s => s?.trim()).map(s => el('span', { textContent: s.trim() })));
+  low = hp > 0 && mx > 0 && (hp < 6 || hp < mx / 7); S.setDeaf(cond.some(c => /^Deaf/.test(c)));
   if (hpOld !== null && hp !== hpOld && v[19]) {
     const d = hp - hpOld;
     if (d < 0 && !calm) $('hurt').animate([{ opacity: Math.min(.9, .25 - d / mx * 2) }, { opacity: 0 }], 500);
@@ -612,7 +636,7 @@ const RING = 'kulnjbhy', DIR = { ArrowUp: 0, ArrowRight: 2, ArrowDown: 4, ArrowL
 const dirKey = i => RING[(i - Math.round(yawT / Q) % 8 + 16) % 8];
 let turnAt = 0;
 const nextMode = () => setMode({ iso: 'top', top: 'tpp', tpp: 'fpp', fpp: 'iso' }[mode]);
-for (const b of $('views').querySelectorAll('button')) b.onclick = () => { setMode(b.dataset.v); b.blur(); };
+for (const b of $('views').querySelectorAll('button[data-v]')) b.onclick = () => { setMode(b.dataset.v); b.blur(); };
 setMode(mode);
 addEventListener('keydown', e => {
   if (!playing || e.isComposing || e.metaKey) return;
@@ -714,11 +738,20 @@ const act = (...a) => { autoTurn = true; read(); if (queue.length < 2) push(...a
   b.onpointerup = () => end(true); b.onpointercancel = () => end(false); b.oncontextmenu = e => e.preventDefault(); b.onclick = e => { if (!e.detail) step(d, false); }; // klawiatura i czytniki ekranu
   $('dpad').append(b);
 });
+function soundPanel() {
+  const row = (n, k, demo) => { const i = el('input', { type: 'range', min: 0, max: 100, value: Math.round(S.prefs[k] * 100) }); i.oninput = () => S.save({ [k]: i.value / 100 }); if (demo) i.onchange = () => S.play('coins', { ui: 1 }); return el('label', { className: 'vol' }, n, i); };
+  const t = btn('', () => { S.save({ on: !S.prefs.on }); paintSound(); t.textContent = S.prefs.on ? 'Turn sound off' : 'Turn sound on'; }); t.textContent = S.prefs.on ? 'Turn sound off' : 'Turn sound on';
+  const box = el('div', {}, el('h3', { textContent: 'Sound' }), row('Effects', 'fx', 1), row('Ambience', 'amb'), el('div', { className: 'btns' }, t, btn('Close', closeHelp, 1)));
+  box.onkeydown = e => { if (e.key !== 'Escape') e.stopPropagation(); }; // strzałki ruszają suwakiem, nie bohaterem
+  open(0, box); helpOpen = true;
+}
+function paintSound() { $('snd-b').setAttribute('aria-pressed', S.prefs.on); $('snd-b').title = S.prefs.on ? 'Sound' : 'Sound (off)'; }
+$('snd-b').onclick = e => { e.currentTarget.blur(); soundPanel(); }; paintSound();
 const SHEET = [['Eat', 101], ['Quaff', 113], ['Read', 114], ['Cast spell', 90], ['Zap wand', 122], ['Throw', 116], ['Wield', 119], ['Wear', 87], ['Take off', 84], ['Put on', 80], ['Remove', 82], ['Drop', 100], ['Open', 111], ['Close', 99], ['Kick', 4], ['Search', 115], ['Look here', 58], ['Travel', 95], ['Pray', 'pray'], ['Loot', 'loot'], ['Chat', 'chat'], ['Dip', 'dip'], ['Force lock', 'force'], ['Go up', 60], ['Go down', 62]];
 function sheet() {
   const go = c => () => { closeHelp(); if (typeof c === 'string') { extNext = c; act(35); } else act(c); };
   open(0, el('h3', { textContent: 'Actions' }), el('div', { className: 'sheet' }, ...SHEET.map(([n, c]) => btn(n, go(c)))),
-    el('div', { className: 'btns' }, btn('All commands', go(35)), btn('Messages', () => { closeHelp(); $('log').classList.add('open'); $('log').scrollTop = 1e6; }), btn('Names on/off', () => { labels = !labels; try { localStorage.setItem('nh3d-labels', labels ? '1' : '0'); } catch {} closeHelp(); }), btn('Help', help), btn('Save & quit', go(83)), btn('Close', closeHelp, 1))); helpOpen = true;
+    el('div', { className: 'btns' }, btn('All commands', go(35)), btn('Messages', () => { closeHelp(); $('log').classList.add('open'); $('log').scrollTop = 1e6; }), btn('Names on/off', () => { labels = !labels; try { localStorage.setItem('nh3d-labels', labels ? '1' : '0'); } catch {} closeHelp(); }), btn('Sound', soundPanel), btn('Help', help), btn('Save & quit', go(83)), btn('Close', closeHelp, 1))); helpOpen = true;
 }
 const idleReq = f => () => { if (req?.kind === 'key') f(); };
 const ctx = btn('Open', () => act(ctx.code)); ctx.code = 111;

@@ -11,7 +11,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(ROOT, 'web');
 const PLAY = path.join(ROOT, 'engine', 'playground');
 const PORT = Number(process.env.PORT || 5010);
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json' };
 
 if (!existsSync(path.join(PLAY, 'nethack'))) {
   console.error('Brak skompilowanego silnika. Uruchom najpierw: ./build.sh');

@@ -10,6 +10,7 @@ if ! grep -q web3d_procs src/windows.c; then
   sed -i 's|^WINOBJ = $(WINOBJ0)$|WINOBJ = $(WINOBJ0) $(TARGETPFX)winweb3d.o|' sys/unix/hints/linux.501
   sed -i 's|^$(TARGETPFX)winshim.o: |$(TARGETPFX)winweb3d.o: ../win/shim/winweb3d.c $(HACK_H)\n\t$(TARGET_CC) $(TARGET_CFLAGS) -c -o $@ ../win/shim/winweb3d.c\n&|' sys/unix/Makefile.src
 fi
+sh ../port/patch-sound.sh
 (cd sys/unix && sh setup.sh hints/linux.501)
 make -j"$(nproc)" all
 # "make install" kasuje zapisy, więc przy aktualizacji używamy "update"

@@ -1,0 +1,6 @@
+# pętla  początek  długość  zakładka(s)  nagranie
+cave 20 32 3 loopable-dungeon-ambience/dungeon_ambient_1_0
+fire 3 10 1 fireplace-sound-loop/fire
+water 0 6 0.8 W/loop_water_02
+lava 0 6.3 0.8 W/loop_bubbles_02
+heart 0 1.8 0 heartbeat-sounds/heartbeat_slow_0

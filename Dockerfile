@@ -11,7 +11,7 @@ RUN git init -q /build && cd /build \
  && git fetch -q --depth 1 https://github.com/NetHack/NetHack "$NETHACK_COMMIT" \
  && git checkout -q FETCH_HEAD
 COPY port/winweb3d.c /build/win/shim/
-COPY wasm/compile.sh /wasm/
+COPY wasm/compile.sh port/patch-sound.sh /wasm/
 RUN bash /wasm/compile.sh
 COPY web/ /site/
 COPY wasm/local.js wasm/engine-worker.js wasm/store.js /site/

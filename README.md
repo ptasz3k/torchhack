@@ -29,6 +29,7 @@ Wystarczy dowolny serwer plików statycznych, np. `python3 -m http.server 5011 -
 - Punkt kontrolny powstaje po każdej turze; po zamknięciu lub odświeżeniu karty gra wraca do ostatniej tury.
 - W jednej przeglądarce można grać tylko w jednej karcie naraz (Web Locks, wymaga https albo localhost).
 - Na telefonie włącza się osobny układ: krzyżak, przyciski, gesty i lżejsza grafika (klasa `m` w `web/style.css`, sekcja „dotyk” w `web/app.js`).
+- Dźwięki: `port/patch-sound.sh` włącza zdarzenia w silniku, `web/sound.js` je odtwarza, `sounds/build.sh KATALOG` pobiera nagrania CC0 i składa `web/sounds/`.
 - Interfejs pochodzi z `web/` bez zmian; `wasm/local.js` podstawia lokalny silnik w miejsce serwera.
 
 ### Obraz z nginx
