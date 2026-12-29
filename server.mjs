@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(ROOT, 'web');
 const SRC = path.join(ROOT, 'src');
+const VERSION = JSON.parse(await readFile(path.join(ROOT, 'package.json'), 'utf8')).version;
 const PLAY = path.join(ROOT, 'engine', 'playground');
 const PORT = Number(process.env.PORT || 5010);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json' };
@@ -116,6 +117,7 @@ const server = http.createServer(async (req, res) => {
     if (!js && !f.startsWith(WEB + path.sep)) { res.writeHead(403).end(); return; }
     let data = await readFile(f);
     if (js) data = stripTypeScriptTypes(data.toString());
+    else if (f.endsWith('.html')) data = data.toString().replace('<!--version-->', `v${VERSION} (native)`);
     res.writeHead(200, { 'Content-Type': MIME[js ? '.js' : path.extname(f)] || 'text/plain', 'Cache-Control': 'no-cache' }).end(data);
   } catch (e) {
     if (!res.headersSent) res.writeHead(e.code === 'ENOENT' ? 404 : 400);

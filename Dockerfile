@@ -28,6 +28,12 @@ RUN sed -i 's|^<script type="module"|<script type="module" src="js/wasm/local.js
  && grep -q wasm/local.js /site/index.html \
  && cp /build/targets/wasm/nethack.js /build/targets/wasm/nethack.wasm /site/ \
  && chmod -R a+rX,go-w /site && chmod 644 /site/nethack.wasm
+# numer wersji (package.json) i commit widoczne na stronie
+ARG REVISION=dev
+COPY package.json /tmp/
+RUN v="$(sed -n 's/.*"version": "\(.*\)".*/\1/p' /tmp/package.json)" \
+ && sed -i "s|<!--version-->|v$v ($REVISION)|" /site/index.html /site/about.html \
+ && grep -q "v$v ($REVISION)" /site/index.html && grep -q "v$v ($REVISION)" /site/about.html
 
 # --- same pliki strony (docker build --target site --output dist .)
 FROM scratch AS site

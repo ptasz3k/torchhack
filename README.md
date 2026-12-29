@@ -27,7 +27,7 @@ To see how many people play, run `docker exec torchhack stats`. It counts page v
 
 `./build-wasm.sh` puts the same site in `dist/`, and any static file server can host it.
 
-GitHub Actions builds and tests the image on every push to `main` and publishes it as `ghcr.io/ptasz3k/torchhack`, for x86 and ARM.
+GitHub Actions builds and tests the image on every push to `main` and publishes it as `ghcr.io/ptasz3k/torchhack`, for x86 and ARM. Tags: `latest`, `sha-<commit>` and `<version>-<commit>`. The start screen shows the version and commit too; the version number is in `package.json`.
 
 ## Native version
 

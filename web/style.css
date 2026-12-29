@@ -41,6 +41,7 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 .pad{display:grid;grid-template-columns:repeat(3,48px);gap:5px}.pad button{height:44px;padding:0;font-size:18px}
 .pad button{background:#262b3a;border:1px solid var(--line);border-radius:6px;color:var(--gold)}.pad button:hover{background:#343b50}.m .pad button:active{background:var(--gold);color:#1c1508}
 #start{position:fixed;inset:0;overflow:auto;display:grid;place-items:center start;padding:28px clamp(20px,7vw,120px);background:linear-gradient(90deg,rgba(8,9,14,.95) 30%,rgba(8,9,14,.25));z-index:8}
+.ver:not(:empty){margin-left:8px;font-variant-numeric:tabular-nums}.by .ver{margin-left:0;font-size:14px}
 .hint a,#box .about{color:var(--gold);text-underline-offset:3px}
 #box .about{align-self:center;margin-left:8px}
 #sf{width:min(560px,100%)}#sf h1{font:600 clamp(44px,6vw,68px)/1 var(--serif);margin:0;letter-spacing:-.02em}#sf h1 em{color:var(--gold);font-style:normal}.sub{color:var(--dim);margin:6px 0 22px}
