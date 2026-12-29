@@ -44,11 +44,9 @@ Zapisy są przypisane do adresu strony, więc zmiana domeny oznacza dla graczy p
 
 `.github/workflows/build.yml` po każdym pushu do `main` buduje obraz, testuje go (`wasm/test.mjs`) i publikuje dla x86 i ARM jako `ghcr.io/ptasz3k/torchhack:latest`. Tag `v1.2.3` daje dodatkowo obraz `1.2.3`. Pull requesty są tylko budowane i testowane.
 
-Na serwerze (instalacja i każda aktualizacja):
+Produkcja: https://torchhack.krahl.pl, `/opt/torchhack/compose.yml` w sieci `proxy_network`, HTTPS zapewnia Caddy. Aktualizacja na serwerze:
 
-    docker pull ghcr.io/ptasz3k/torchhack:latest
-    docker rm -f torchhack
-    docker run -d --name torchhack --restart unless-stopped --read-only --tmpfs /tmp --cap-drop ALL -p 127.0.0.1:8080:8080 ghcr.io/ptasz3k/torchhack:latest
+    cd /opt/torchhack && docker compose pull && docker compose up -d
 
 ## Licencja
 
