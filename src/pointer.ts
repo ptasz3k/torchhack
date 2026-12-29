@@ -108,6 +108,21 @@ function showPath(c: Point | null) {
   }
   dots.instanceMatrix.needsUpdate = true;
 }
+/* wskazane pole traci sens, gdy bohater ruszy się lub obraz obróci bez udziału myszy */
+let aimed = '',
+  mx = -1,
+  my = -1;
+const stance = () => [G.hx, G.hy, G.lvl, G.yawT, G.view].join();
+function dropAim() {
+  aimed = '';
+  showPath(null);
+  pick.visible = false;
+  $('tip').hidden = true;
+}
+/** Co klatkę: zgaś podświetlenie i trasę do czasu następnego ruchu myszy. */
+export const checkAim = () => {
+  if (aimed && aimed !== stance()) dropAim();
+};
 /** Przeciąganie: przycisk, ostatnie miejsce, przebyta droga i próg, od którego to już nie kliknięcie. */
 interface Drag extends Point {
   b: number;
@@ -117,6 +132,8 @@ interface Drag extends Point {
   hold?: number;
 }
 let drag: Drag | null = null;
+/** Kliknięcie w podłogę, przedmiot lub trupa znaczy "idź tam"; przy potworze pyta gra. */
+const walkable = (x: number, y: number) => 'cob'.includes(cells.get(key(x, y))?.k ?? '-');
 const cv = $('gl');
 cv.tabIndex = -1;
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -182,6 +199,11 @@ cv.addEventListener('pointermove', e => {
     pick.visible = false;
     return;
   }
+  // przeglądarka potrafi zgłosić ruch, choć mysz stoi
+  if (!aimed && e.clientX === mx && e.clientY === my) return;
+  mx = e.clientX;
+  my = e.clientY;
+  aimed = stance();
   const c = G.playing ? cellAt(e) : null,
     q = c && cells.get(key(c.x, c.y)),
     n =
@@ -213,9 +235,8 @@ cv.addEventListener('pointermove', e => {
   }
 });
 cv.addEventListener('pointerleave', () => {
-  showPath(null);
-  pick.visible = false;
-  $('tip').hidden = true;
+  dropAim();
+  mx = my = -1;
 });
 const lift = (e: PointerEvent) => {
   fingers.delete(e.pointerId);
@@ -244,11 +265,8 @@ cv.addEventListener('pointerup', e => {
   const c = cellAt(e);
   if (!c) return;
   G.autoTurn = true;
-  if (d.touch) {
-    read();
-    const q = cells.get(key(c.x, c.y));
-    G.tapGo = !!q && q.k === 'c' && G.req.cmd === 1;
-  }
+  if (d.touch) read();
+  if (d.b === 0 && d.m <= d.tol) G.tapGo = G.req.cmd === 1 && walkable(c.x, c.y);
   if (d.b === 0 && d.m <= d.tol) push(`c${c.x} ${c.y} 1`);
   else if (d.b === 2 && d.m <= d.tol) {
     if (G.req.cmd) push(59, `c${c.x} ${c.y} 1`);
@@ -275,5 +293,8 @@ $('mini').onclick = e => {
     x = Math.floor(((e.clientX - r.left) / r.width) * W),
     y = Math.floor(((e.clientY - r.top) / r.height) * H);
   G.autoTurn = true;
-  if (G.req?.kind === 'key' && x > 0) push(`c${x} ${y} 1`);
+  if (G.req?.kind === 'key' && x > 0) {
+    G.tapGo = G.req.cmd === 1 && walkable(x, y);
+    push(`c${x} ${y} 1`);
+  }
 };

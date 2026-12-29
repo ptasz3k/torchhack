@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import * as A from './assets.js';
 import * as S from './sound.js';
 import { mat, hero as heroModel, monster, statue, corpse, item, unknown } from './models.js';
-import { G, cells, dirty, ents, fx, heard, seen } from './state.js';
+import { G, cells, dirty, ents, fx, heard, key, seen } from './state.js';
 import { boxG } from './textures.js';
 import { world } from './scene.js';
 import { buildTerrain } from './terrain.js';
@@ -241,7 +241,19 @@ export function sync(step = false) {
         d = A.play(m, 'death', 0.8);
       strip(e.g);
       fx.push({ g: e.g, m, t0: performance.now(), d: d ? 1500 : 600, fall: d ? 1 : 2 });
+      e.g.position.set(e.x, 0, e.y);
     } else fx.push({ g: e.g, t0: performance.now(), d: 220, die: 1 });
+  }
+  // trup czeka, aż zabity upadnie, i leży dokładnie tak jak on
+  for (const f of fx) {
+    if (!f.fall || f.body) continue;
+    const e = ents.get(key(f.g.position.x, f.g.position.z));
+    if (!e || e.k !== 'b') continue;
+    f.body = e;
+    f.d = f.fall === 1 ? 900 : 450;
+    e.born = 0;
+    e.rot = e.g.rotation.y = f.g.rotation.y;
+    e.g.visible = false;
   }
   S.listen(G.hx, G.hy, G.yawT);
   S.flush(nearest);

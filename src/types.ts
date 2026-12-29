@@ -168,6 +168,8 @@ export interface Effect {
   /** padający potwór: model i sposób (1 = własny klip, 2 = przewrócenie) */
   m?: THREE.Object3D;
   fall?: number;
+  /** trup na tym samym polu: ukryty, aż ciało upadnie */
+  body?: Entity;
   die?: number;
   v?: [number, number, number];
   ring?: number;

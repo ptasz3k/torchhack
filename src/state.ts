@@ -64,7 +64,7 @@ interface State {
   helpOpen: boolean;
   /** polecenie do podania przy najbliższym pytaniu o komendę rozszerzoną */
   extNext: string;
-  /** stuknięcie w puste pole: idź tam bez pytania */
+  /** kliknięcie w pole bez potwora: idź tam bez pytania */
   tapGo: boolean;
 }
 /** Zmienny stan gry wspólny dla modułów. */

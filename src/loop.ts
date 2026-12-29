@@ -7,6 +7,7 @@ import { STAND, cams, placeCamera, setView, tgt } from './camera.js';
 import { drawCompass } from './minimap.js';
 import { B, T } from './textures.js';
 import { pollPad } from './gamepad.js';
+import { checkAim } from './pointer.js';
 
 let tick = 0;
 /* znacznik kursora */
@@ -26,6 +27,7 @@ let last = performance.now();
 export function frame(now: number) {
   requestAnimationFrame(frame);
   pollPad(now);
+  checkAim();
   // cisza i bateria: pełna szybkość tylko w ruchu, potem 30 i 20 kl./s, a gdy okno nie jest aktywne, ok. 8
   const rest = now - G.active,
     idle = !document.hasFocus() || !G.playing || (rest > 2500 && !G.trans && !fx.length);
@@ -86,11 +88,22 @@ export function frame(now: number) {
   for (let i = fx.length; i--;) {
     const f = fx[i],
       q = (now - f.t0) / f.d;
+    if (f.body) f.body.g.visible = q >= 1;
     if (q >= 1) {
       world.remove(f.g);
       fx.splice(i, 1);
     } else if (f.die) f.g.scale.setScalar(1 - q);
-    else if (f.fall) {
+    else if (f.body && f.m) {
+      // upadek kończy się dokładnie w pozie trupa
+      const to = f.body.g.children[0]?.children[0],
+        s = 1 - Math.exp(-dt * 14);
+      if (f.fall === 1) A.animate(f.m, dt, false, now);
+      if (to) {
+        f.m.position.lerp(to.position, s);
+        f.m.scale.lerp(to.scale, s);
+        if (f.fall !== 1) f.m.rotation.z += (to.rotation.z - f.m.rotation.z) * s;
+      }
+    } else if (f.fall) {
       if (f.fall === 1 && f.m) {
         A.animate(f.m, dt, false, now);
         f.g.position.y = q > 0.65 ? -(q - 0.65) : 0;

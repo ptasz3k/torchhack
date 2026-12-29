@@ -72,7 +72,7 @@ export function openReq() {
       return reply(`m${req.items.indexOf(opts[0])}:-1`);
     const go = G.tapGo && opts.find(i => i.s === 'Travel here');
     G.tapGo = false;
-    if (go) return reply(`m${req.items.indexOf(go)}:-1`); // stuknięcie pustego pola = idź
+    if (go) return reply(`m${req.items.indexOf(go)}:-1`); // kliknięcie pola bez potwora = idź
     return openMenu(req);
   }
   openYn(req);
