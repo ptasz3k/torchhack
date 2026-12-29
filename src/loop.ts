@@ -3,12 +3,13 @@ import * as A from './assets.js';
 import { camera, composer, eco, flash, fog, renderer, scene, torch, tune, world } from './scene.js';
 import { G, ents, feats, fx, key, queue, tAt } from './state.js';
 import { $, calm, el, lite } from './dom.js';
-import { STAND, cams, placeCamera, setView, tgt } from './camera.js';
+import { CEIL, STAND, cams, placeCamera, setView, tgt } from './camera.js';
 import { drawCompass } from './minimap.js';
 import { B, T } from './textures.js';
 import { pollPad } from './gamepad.js';
 import { checkAim } from './pointer.js';
 
+const HEAD = 0.75; // wysokość głowy bohatera
 let tick = 0;
 /* znacznik kursora */
 const mark = new THREE.Mesh(
@@ -80,7 +81,10 @@ export function frame(now: number) {
     }
     if (e.s[0] === 'H') {
       hp = p;
-      g.visible = G.view !== 'fpp' || !!G.trans;
+      // przy zmianie widoku kamera nie może przelecieć przez głowę bohatera
+      g.visible = G.trans
+        ? Math.hypot(camera.position.x - p.x, camera.position.y - HEAD, camera.position.z - p.z) > 1
+        : G.view !== 'fpp';
       if (G.view === 'tpp') e.rot = G.yawT + Math.PI;
     }
   }
@@ -138,8 +142,10 @@ export function frame(now: number) {
   if (!G.playing) G.yaw = G.yawT = calm ? 0 : Math.sin(t * 0.1) * 0.5;
   else G.yaw += (G.yawT - G.yaw) * (calm ? 1 : 1 - Math.exp(-dt * 16));
   placeCamera(gx, gz, dt, now);
-  const here = feats.get(key(G.hx, G.hy));
-  for (const f of feats.values()) if (f.g) f.g.visible = !(fpp && f === here && !(f.t >= 12 && f.t <= 16)); // nie zasłaniaj oczu tym, na czym stoisz
+  B.ceil.visible = camera.position.y < CEIL; // przy zmianie widoku kamera zlatuje do środka z góry
+  const here = feats.get(key(G.hx, G.hy)),
+    inside = fpp || (!!G.trans && camera.position.distanceTo(lv.set(gx, HEAD, gz)) < 1);
+  for (const f of feats.values()) if (f.g) f.g.visible = !(inside && f === here && !(f.t >= 12 && f.t <= 16)); // nie zasłaniaj oczu tym, na czym stoisz
   fog.near = fpp ? 5 : G.view === 'tpp' ? 9 : G.view === 'top' ? 90 : 18;
   fog.far = fpp ? 24 : G.view === 'tpp' ? 30 : G.view === 'top' ? 140 : 46;
   const bx = hp ? hp.x : G.hx,
