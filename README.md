@@ -43,6 +43,17 @@ It needs gcc, make, bison, flex, git, ncurses headers and Node 18+. Saves are in
 - `sounds/` - scripts that build the sound pack
 - `server.mjs` - server for the native version
 
+## Assets
+
+All models and sounds are CC0. Thanks to the people who made them:
+
+- Models: [KayKit (Kay Lousberg)](https://www.kaylousberg.com/) - heroes, skeletons, dungeon; [Quaternius](https://quaternius.com/) - monsters, animals, weapons, items
+- Sound effects: [rubberduck](https://opengameart.org/users/rubberduck), [Kenney](https://kenney.nl/)
+- Ambience, fire and heartbeat: JaggedStone, PagDev, bart
+- Animal sounds: AntumDeluge, Kerzoven, IgnasD, shadoWisp, gordonez
+
+Full lists with sources: [models](web/models/CREDITS.md), [sounds](web/sounds/CREDITS.md).
+
 ## License
 
-NetHack General Public License, same as NetHack (see `LICENSE`). Models and sounds are CC0, Three.js is MIT. Credits are in `web/models/CREDITS.md`, `web/sounds/CREDITS.md` and on the [about page](https://torchhack.krahl.pl/about.html).
+NetHack General Public License, same as NetHack (see `LICENSE`). Three.js is MIT. Other licenses are in `web/licenses/`.
