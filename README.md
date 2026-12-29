@@ -23,6 +23,8 @@ You only need Docker:
 
 Then open http://localhost:8080. If you put it on a server, use HTTPS.
 
+To see how many people play, run `docker exec torchhack stats`. It counts page visits and started games per day. IP addresses are logged without the last part. To keep the log when you replace the container, add `-v torchhack-logs:/logs`.
+
 `./build-wasm.sh` puts the same site in `dist/`, and any static file server can host it.
 
 GitHub Actions builds and tests the image on every push to `main` and publishes it as `ghcr.io/ptasz3k/torchhack`, for x86 and ARM.
