@@ -21,16 +21,20 @@ const UNDER: Record<number, string> = {
 };
 let compassOld = '';
 let yawOld = '';
+let drawnYaw = '';
 export function drawCompass() {
   const i = ((-Math.round(G.yawT / Q) % 8) + 8) % 8,
     u = over() ? '' : UNDER[tAt(G.hx, G.hy)] || '',
-    r = G.yawT.toFixed(2),
+    r = G.yaw.toFixed(2),
     s = `Facing: ${SIDES[i]}${u ? ' · standing on: ' + u : ''}`;
   if (r !== yawOld) $('hud').parentElement!.style.setProperty('--yaw', (yawOld = r) + 'rad'); // strzałki w spisie okolicy
+  if (G.playing && !over() && r !== drawnYaw) drawHero();
   if (s !== compassOld) $('compass').textContent = compassOld = s;
 }
 /* minimapa */
-const mc = $<HTMLCanvasElement>('mini').getContext('2d')!;
+const screen = $<HTMLCanvasElement>('mini').getContext('2d')!;
+// sama mapa osobno, żeby kierunek patrzenia dało się odświeżać w każdej klatce obrotu
+const mc = new OffscreenCanvas(320, 84).getContext('2d')!;
 export const terrainColor = (t: number, lit: boolean) =>
   isWall(t)
     ? '#7d8494'
@@ -64,14 +68,19 @@ export function drawMini() {
       mc.fillRect(c.x * 4 + 1, c.y * 4 + 1, 2, 2);
     }
   }
-  mc.fillStyle = '#fff';
-  mc.fillRect(G.hx * 4 - 1, G.hy * 4 - 1, 6, 6);
-  if (!over()) {
-    mc.strokeStyle = '#ffe9a8';
-    mc.lineWidth = 2;
-    mc.beginPath();
-    mc.moveTo(G.hx * 4 + 2, G.hy * 4 + 2);
-    mc.lineTo(G.hx * 4 + 2 - Math.sin(G.yawT) * 13, G.hy * 4 + 2 - Math.cos(G.yawT) * 13);
-    mc.stroke();
-  }
+  drawHero();
+}
+function drawHero() {
+  drawnYaw = G.yaw.toFixed(2);
+  screen.clearRect(0, 0, 320, 84);
+  screen.drawImage(mc.canvas, 0, 0);
+  screen.fillStyle = '#fff';
+  screen.fillRect(G.hx * 4 - 1, G.hy * 4 - 1, 6, 6);
+  if (over()) return;
+  screen.strokeStyle = '#ffe9a8';
+  screen.lineWidth = 2;
+  screen.beginPath();
+  screen.moveTo(G.hx * 4 + 2, G.hy * 4 + 2);
+  screen.lineTo(G.hx * 4 + 2 - Math.sin(G.yaw) * 13, G.hy * 4 + 2 - Math.cos(G.yaw) * 13);
+  screen.stroke();
 }
