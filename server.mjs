@@ -14,7 +14,8 @@ const SRC = path.join(ROOT, 'src');
 const VERSION = JSON.parse(await readFile(path.join(ROOT, 'package.json'), 'utf8')).version;
 const PLAY = path.join(ROOT, 'engine', 'playground');
 const PORT = Number(process.env.PORT || 5010);
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
 
 if (!existsSync(path.join(PLAY, 'nethack'))) {
   console.error('Brak skompilowanego silnika. Uruchom najpierw: ./build.sh');
