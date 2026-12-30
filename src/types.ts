@@ -167,6 +167,9 @@ export interface Entity {
   /** wysokość podpisu i model, dla którego ją zmierzono */
   top?: number;
   topOf?: THREE.Object3D;
+  /** Wysokość do wskazywania myszą i model, dla którego ją policzono. */
+  tall?: number;
+  tallOf?: THREE.Object3D;
 }
 export interface Feature {
   t: number;

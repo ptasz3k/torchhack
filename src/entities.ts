@@ -279,3 +279,15 @@ const strip = (g: THREE.Object3D) => {
   for (const o of [...g.children].slice(1)) g.remove(o);
 };
 export const heroEnt = () => [...ents.values()].find(e => e.s[0] === 'H');
+const box = new THREE.Box3();
+/** Wysokość modelu nad podłogą. */
+export function height(e: Entity) {
+  if (e.tallOf !== e.g) {
+    e.tallOf = e.g;
+    const m = e.g.children[0];
+    e.tall = m
+      ? Math.max(0.05, Math.min(1.5, m.userData.top || (box.setFromObject(m).max.y - e.g.position.y) / e.g.scale.y))
+      : 0;
+  }
+  return e.tall ?? 0;
+}

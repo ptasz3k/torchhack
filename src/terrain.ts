@@ -232,6 +232,7 @@ export function buildTerrain() {
   }
   for (const b in B) {
     B[b].count = n[b];
+    B[b].boundingSphere = null; // policzona dla poprzedniej mapy, a pyta o nią mysz
     B[b].instanceMatrix.needsUpdate = true;
     B[b].instanceColor!.needsUpdate = true;
   }

@@ -1,43 +1,125 @@
 import * as THREE from 'three';
 import { O, camera, scene } from './scene.js';
-import { G, H, W, cells, ents, itemName, key, tAt } from './state.js';
-import { CEIL, LIM, cams, over, solid } from './camera.js';
+import { G, H, W, cells, ents, feats, isWall, itemName, key, tAt } from './state.js';
+import { LIM, cams, over } from './camera.js';
+import { B } from './textures.js';
 import { $, el, phone } from './dom.js';
 import { about } from './info.js';
 import { hideTip, showTip } from './tip.js';
 import { push } from './protocol.js';
 import { prefs } from './prefs.js';
 import { pick } from './loop.js';
-import { sync } from './entities.js';
+import { height, sync } from './entities.js';
 import { read } from './hud.js';
 import type { Point } from './types.js';
 
 const ray = new THREE.Raycaster();
+ray.far = 60;
 const v2 = new THREE.Vector2();
+const m4 = new THREE.Matrix4();
+const WALLS = ['wall', 'crack', 'corner', 'tee', 'cross', 'rock'];
+const shown = (o: THREE.Object3D | null): boolean => !o || (o.visible && shown(o.parent));
+/** Pole, na którym widać to, co leży pod wskaźnikiem: ściana i drzwi po narysowanym kształcie, postać lub podłoga. */
 function cellAt(e: MouseEvent): Point | null {
-  // pierwsza ściana, postać lub podłoga na drodze promienia
   v2.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
   ray.setFromCamera(v2, camera);
-  const { origin: o, direction: d } = ray.ray,
-    ok = (x: number, y: number) => (x > 0 && x < W && y >= 0 && y < H ? { x, y } : null),
-    wallH = G.view === 'fpp' ? CEIL : 1;
+  const { origin: o, direction: d } = ray.ray;
   if (d.y > -0.02 && over()) return null;
-  for (let q = o.y > wallH ? (o.y - wallH) / -d.y : 0; q >= 0 && q < 60; q += 0.05) {
-    const px = o.x + d.x * q,
-      py = o.y + d.y * q,
-      pz = o.z + d.z * q,
-      x = Math.round(px),
-      y = Math.round(pz);
-    if (py <= 0) return ok(x, y);
-    if (py > wallH) {
-      if (d.y >= 0) return null;
-      continue;
-    }
-    if (solid(x, y)) return ok(x, y);
-    if ((x !== G.hx || y !== G.hy) && py < 0.85 && Math.hypot(px - x, pz - y) < 0.3 && ents.has(key(x, y)))
-      return ok(x, y);
+  let far = d.y < 0 ? o.y / -d.y : ray.far,
+    x = Math.round(o.x + d.x * far),
+    y = Math.round(o.z + d.z * far),
+    hit = d.y < 0 && far < ray.far;
+  const parts: THREE.Object3D[] = WALLS.filter(k => B[k]).map(k => B[k]);
+  for (const f of feats.values()) if (f.g) parts.push(f.g);
+  const w = ray.intersectObjects(parts).find(i => shown(i.object));
+  if (w && w.distance < far) {
+    far = w.distance;
+    hit = true;
+    if (w.instanceId !== undefined) {
+      (w.object as THREE.InstancedMesh).getMatrixAt(w.instanceId, m4);
+      x = Math.round(m4.elements[12]);
+      y = Math.round(m4.elements[14]);
+    } else
+      for (const f of feats.values())
+        if (f.g?.getObjectById(w.object.id)) {
+          x = f.x;
+          y = f.y;
+        }
   }
-  return null;
+  else if (hit && isWall(tAt(x, y))) {
+    // podłoga widoczna obok cienkiej ściany należy dla oka do pola obok
+    const fx = o.x + d.x * far - x,
+      fy = o.z + d.z * far - y,
+      sx = Math.sign(fx),
+      sy = Math.sign(fy),
+      side = Math.abs(fx) > Math.abs(fy) ? [sx, 0, 0, sy] : [0, sy, sx, 0];
+    for (const [a, b] of [side.slice(0, 2), side.slice(2), [sx, sy]])
+      if (tAt(x + a, y + b) > 11) {
+        x += a;
+        y += b;
+        break;
+      }
+  }
+  // postać lub rzecz: walec o jej wysokości
+  const a = d.x * d.x + d.z * d.z;
+  for (const n of ents.values()) {
+    if (n.x === G.hx && n.y === G.hy) continue;
+    const dx = o.x - n.x,
+      dz = o.z - n.y,
+      b = dx * d.x + dz * d.z,
+      q = b * b - a * (dx * dx + dz * dz - 0.09);
+    if (q < 0) continue;
+    const r = Math.sqrt(q),
+      low = n.g.position.y,
+      high = low + height(n);
+    let near = a > 1e-6 ? (-b - r) / a : 0,
+      end = a > 1e-6 ? (-b + r) / a : far;
+    if (Math.abs(d.y) > 1e-6) {
+      const s = (high - o.y) / d.y,
+        t = (low - o.y) / d.y;
+      near = Math.max(near, Math.min(s, t));
+      end = Math.min(end, Math.max(s, t));
+    } else if (o.y > high || o.y < low) continue;
+    if (near > end || end < 0 || near >= far) continue;
+    far = near;
+    hit = true;
+    x = n.x;
+    y = n.y;
+  }
+  return hit && x > 0 && x < W && y >= 0 && y < H ? { x, y } : null;
+}
+/* wskazana ściana świeci cała, bo ramka na podłodze by się pod nią schowała */
+const glow = new THREE.Mesh(
+  new THREE.BufferGeometry(),
+  new THREE.MeshBasicMaterial({
+    color: 0xff7a4a,
+    transparent: true,
+    opacity: 0.28,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  }),
+);
+glow.matrixAutoUpdate = false;
+glow.frustumCulled = false;
+glow.visible = false;
+scene.add(glow);
+function mark(c: Point | null) {
+  glow.visible = pick.visible = false;
+  if (!c) return;
+  for (const k of WALLS)
+    for (let i = B[k]?.count ?? 0; i--; ) {
+      B[k].getMatrixAt(i, m4);
+      if (Math.round(m4.elements[12]) !== c.x || Math.round(m4.elements[14]) !== c.y) continue;
+      glow.geometry = B[k].geometry;
+      glow.matrix.copy(m4);
+      glow.visible = G.view !== 'fpp'; // z bliska zalałoby cały ekran
+      return;
+    }
+  pick.visible = true;
+  pick.position.x = c.x;
+  pick.position.z = c.y;
 }
 /* podgląd trasy po znanych polach (przybliżenie tego, co zrobi komenda podróży) */
 export const dots = new THREE.InstancedMesh(
@@ -118,7 +200,7 @@ const stance = () => [G.hx, G.hy, G.lvl, G.yawT, G.view].join();
 function dropAim() {
   aimed = '';
   showPath(null);
-  pick.visible = false;
+  mark(null);
   $('tip').hidden = true;
 }
 /** Co klatkę: zgaś podświetlenie i trasę do czasu następnego ruchu myszy. */
@@ -198,7 +280,7 @@ cv.addEventListener('pointermove', e => {
   }
   if (e.pointerType === 'touch') {
     $('tip').hidden = true;
-    pick.visible = false;
+    mark(null);
     return;
   }
   // przeglądarka potrafi zgłosić ruch, choć mysz stoi
@@ -226,11 +308,7 @@ cv.addEventListener('pointermove', e => {
                     ? q.n + ' (peaceful)'
                     : q.n);
   showPath(c);
-  pick.visible = !!q;
-  if (c) {
-    pick.position.x = c.x;
-    pick.position.z = c.y;
-  }
+  mark(q ? c : null);
   if (!q || !n) return hideTip();
   if (q.k !== 'o') return showTip(e.clientX, e.clientY, n);
   const here = q.x === G.hx && q.y === G.hy;

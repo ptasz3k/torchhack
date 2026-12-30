@@ -13,7 +13,7 @@ const HEAD = 0.75; // wysokość głowy bohatera
 let tick = 0;
 /* znacznik kursora */
 const mark = new THREE.Mesh(
-  new THREE.RingGeometry(0.42, 0.5, 4, 1, Math.PI / 4),
+  new THREE.RingGeometry(0.61, 0.68, 4, 1, Math.PI / 4),
   new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.75, depthWrite: false }),
 );
 mark.rotation.x = -Math.PI / 2;
