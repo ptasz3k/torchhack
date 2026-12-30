@@ -134,3 +134,4 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 .slim #hint{left:16px;right:auto;top:calc((28px + var(--st,190px)) + 80px / var(--ui));max-width:290px}
 .slim:has(#hint:not([hidden])) #log:not(.open){max-height:max(48px,min(calc(32vh / var(--ui)),calc(100vh / var(--ui) - var(--st,190px) - 370px)))}
 .panel{display:flex;flex-direction:column;gap:12px;min-height:0}
+.btns .report{align-self:center;margin-left:auto;padding:7px 4px;color:var(--dim)}.btns .report:hover{color:var(--ink)}.m .btns .report{min-height:44px;display:flex;align-items:center}

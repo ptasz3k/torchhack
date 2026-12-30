@@ -3,6 +3,7 @@ import { G } from './state.js';
 import { btn, closeModal, open } from './modal.js';
 import { resetAll, setPlaying } from './protocol.js';
 import { clearHint } from './hints.js';
+import { reportLink } from './report.js';
 import { historyPanel } from './history.js';
 
 /* Koniec gry: silnik podaje przyczynę śmierci, potem podsumowanie i tabelę wyników zwykłym tekstem. */
@@ -97,6 +98,7 @@ export function endScreen(why: string) {
         leave,
         1,
       ),
+      ...(why ? [reportLink('Report this', why)] : []),
       ...(sum ? [btn('Past heroes', () => historyPanel(leave))] : []),
     ),
   );

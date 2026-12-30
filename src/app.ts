@@ -11,6 +11,7 @@ import { dirKey } from './keyboard.js';
 import './nearby.js';
 import './settings.js';
 import './levels.js';
+import './report.js';
 import { drawExplore } from './explore.js';
 
 drawStart();

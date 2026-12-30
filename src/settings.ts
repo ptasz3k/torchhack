@@ -1,6 +1,7 @@
 import * as S from './sound.js';
 import { $, el, small } from './dom.js';
 import { G, queue } from './state.js';
+import { reportLink } from './report.js';
 import { prefs, savePrefs } from './prefs.js';
 import { setEco } from './scene.js';
 import { afterHelp, btn, open } from './modal.js';
@@ -169,7 +170,7 @@ export function settingsPanel() {
     false,
     el('h3', { textContent: 'Settings' }),
     box,
-    el('div', { className: 'btns' }, btn('Close (Esc)', closeHelp, 1)),
+    el('div', { className: 'btns' }, btn('Close (Esc)', closeHelp, 1), reportLink('Report a bug')),
   );
   G.helpOpen = true;
 }
