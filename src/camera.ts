@@ -34,18 +34,32 @@ export function setView(v: ViewMode) {
   yaws[slot(G.view)] = G.yawT;
   G.view = v;
   G.yaw = G.yawT = yaws[slot(v)];
-  G.trans =
-    calm || !G.playing
-      ? null
-      : { t0: performance.now(), p: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov };
+  G.trans = departure();
+  G.terrDirty = true;
+  buildTerrain();
+}
+const departure = () =>
+  calm || !G.playing
+    ? null
+    : { t0: performance.now(), p: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov };
+/** Domyślne ustawienie kamery w bieżącym widoku: przodem na północ, zwykłe pochylenie i zbliżenie. */
+export function resetView() {
+  const from = departure();
+  G.trans = from && { ...from, same: true };
+  G.yawT = near(0, G.yaw);
+  Object.assign(cams[G.view], HOMES[G.view]);
   G.terrDirty = true;
   buildTerrain();
 }
 export function setMode(m: ViewMode) {
   G.mode = m;
   remember('nh3d-view', m);
-  for (const b of $('views').querySelectorAll<HTMLElement>('button[data-v]'))
-    b.setAttribute('aria-pressed', String(b.dataset.v === m));
+  for (const b of $('views').querySelectorAll<HTMLElement>('button[data-v]')) {
+    const on = b.dataset.v === m,
+      name = (b.dataset.t ??= b.title);
+    b.setAttribute('aria-pressed', String(on));
+    b.title = on ? `${name && name + '. '}Click again to reset the camera` : name;
+  }
   document.documentElement.classList.toggle('walk', m === 'tpp' || m === 'fpp');
 }
 /** Postęp przejścia między widokami, od 0 do 1. */
@@ -94,7 +108,7 @@ export function placeCamera(gx: number, gz: number, dt: number, now: number) {
     if (q >= 1) G.trans = null;
     else {
       // wysoko kamera patrzy w dół, a podnosi wzrok dopiero przy ziemi; inaczej widać by było pustkę nad ścianami
-      const turn = camera.position.y < G.trans.p.y ? q ** 4 : 1 - (1 - q) ** 4;
+      const turn = G.trans.same ? q : camera.position.y < G.trans.p.y ? q ** 4 : 1 - (1 - q) ** 4;
       camera.position.lerpVectors(G.trans.p, camera.position.clone(), q);
       camera.quaternion.slerpQuaternions(G.trans.q, camera.quaternion.clone(), turn);
       fov = G.trans.fov + (fov - G.trans.fov) * q;

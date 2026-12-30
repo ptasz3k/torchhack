@@ -288,7 +288,7 @@ Travel          tap a square, or tap the minimap twice
 Look at square  touch and hold it
 Turn the view   drag with one finger
 Zoom            pinch with two fingers
-Views           Iso, Top, TPP and FPP buttons
+Views           Iso, Top, TPP and FPP buttons; tap the current one again to reset it
 Items           tap an item to see what you can do with it
 Character       tap the health bar for details
 Explore         walks to unexplored places; also under More
@@ -328,7 +328,7 @@ Nearby          F4 lists what you know about; click an item to go and pick it up
 Explore         F6 walks to unexplored places until something happens; any key stops it
 Level map       F7 shows the levels you know, with shops, altars and fountains
 Item info       hold the mouse over an item
-Rotate camera   drag with the mouse; Home resets the view
+Rotate camera   drag with the mouse; Home, or a click on the current view's name, resets it
 Zoom            mouse wheel
 In TPP and FPP  ← → turn, ↑ forward, ↓ back, Shift+← → sidestep
 

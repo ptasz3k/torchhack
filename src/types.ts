@@ -200,5 +200,7 @@ export interface Transition {
   p: THREE.Vector3;
   q: THREE.Quaternion;
   fov: number;
+  /** reset w tym samym widoku: obrót razem z ruchem */
+  same?: boolean;
 }
 export const isMesh = (o: THREE.Object3D): o is THREE.Mesh => (o as THREE.Mesh).isMesh === true;

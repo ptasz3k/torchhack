@@ -1,6 +1,6 @@
 import { $, calm } from './dom.js';
 import { G, VIEWS, queue, tAt } from './state.js';
-import { HOMES, LIM, cams, near, over, setMode } from './camera.js';
+import { LIM, cams, over, resetView, setMode } from './camera.js';
 import { closeHelp, modalKey } from './dialogs.js';
 import { act, sheet, step } from './touch.js';
 import { nearbyPanel } from './nearby.js';
@@ -119,11 +119,7 @@ function pressInPanel(i: number, r: HTMLElement) {
 }
 function pressInGame(i: number) {
   if (i === 8) return setMode(VIEWS[(VIEWS.indexOf(G.mode) + 1) % VIEWS.length]);
-  if (i === 11) {
-    G.yawT = near(0, G.yaw);
-    Object.assign(cams[G.view], HOMES[G.view]);
-    return;
-  }
+  if (i === 11) return resetView();
   if (G.req?.kind !== 'key') return;
   if (!G.req.cmd) {
     // wybieranie pola na mapie

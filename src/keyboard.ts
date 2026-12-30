@@ -1,6 +1,6 @@
 import { G, VIEWS, isView, queue } from './state.js';
 import { $, remember } from './dom.js';
-import { HOMES, Q, cams, near, over, setMode } from './camera.js';
+import { Q, over, resetView, setMode } from './camera.js';
 import { closeHelp, help, modalKey } from './dialogs.js';
 import { sync } from './entities.js';
 import { drawMini } from './minimap.js';
@@ -50,7 +50,9 @@ let turnAt = 0;
 const nextMode = () => setMode(VIEWS[(VIEWS.indexOf(G.mode) + 1) % VIEWS.length]);
 for (const b of $('views').querySelectorAll<HTMLElement>('button[data-v]'))
   b.onclick = () => {
-    if (isView(b.dataset.v)) setMode(b.dataset.v);
+    const v = b.dataset.v;
+    if (v === G.mode && G.view === v) resetView();
+    else if (isView(v)) setMode(v);
     b.blur();
   };
 setMode(G.mode);
@@ -104,11 +106,7 @@ addEventListener('keydown', e => {
   if (tag === 'INPUT') return;
   if (tag === 'BUTTON' && (e.key === 'Enter' || e.key === ' ') && G.req?.kind !== 'key') return;
   if (['Shift', 'Control', 'Alt', 'AltGraph', 'Tab'].includes(e.key) || /^F\d/.test(e.key)) return;
-  if (e.key === 'Home') {
-    G.yawT = near(0, G.yaw);
-    Object.assign(cams[G.view], HOMES[G.view]);
-    return;
-  }
+  if (e.key === 'Home') return resetView();
   if (e.ctrlKey && 'rcv'.includes(e.key) && e.key !== 'v') return; // odświeżanie i kopiowanie zostają przeglądarce
   e.preventDefault();
   const d = DIR[e.code] ?? DIR[e.key];
