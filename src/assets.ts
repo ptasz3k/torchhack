@@ -2,6 +2,7 @@
 import { shape } from './shapes.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { PAL } from './models.js';
 import { isMesh, type InvItem } from './types.js';
@@ -52,7 +53,7 @@ export interface Rig {
   until?: number;
 }
 
-const loader = new GLTFLoader(),
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), // modele pakuje models/pack.mjs
   temps = new Map<string, Template | null>();
 const listeners = new Set<(n: string) => void>();
 /** Woła f, gdy wczyta się model n. */
