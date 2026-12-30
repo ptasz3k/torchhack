@@ -2,6 +2,7 @@
 // Dzięki temu reszta interfejsu jest identyczna w obu wersjach.
 import { host } from '../host.js';
 import { api, heroes } from './saves.js';
+import { keepOffline } from './offline.js';
 import { one } from './store.js';
 import type { StartOptions } from '../types.js';
 
@@ -37,6 +38,7 @@ function start(o: StartOptions) {
   worker.onmessage = ({ data }) => (data.startsWith('{"t":"end"') ? stop(data) : emit(data));
   worker.onerror = e => stop(JSON.stringify({ t: 'end', why: e.message || 'could not start the engine' }));
   worker.postMessage({ start: o });
+  setTimeout(keepOffline, 15000); // najpierw niech wczyta się to, co potrzebne do gry
 }
 
 class LocalEvents {

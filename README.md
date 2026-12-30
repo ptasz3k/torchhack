@@ -22,6 +22,7 @@ I made it by prompting Claude. It's not an official NetHack release.
 - Autopickup, text size, camera speed, battery saver, tips and sound are in Settings (top bar, or More on a phone).
 - The game is saved in your browser after every turn, so you can close the tab and come back later.
 - Saves stay in that browser. To move a game to another device, or just to keep a copy, use "Save to file" and "Load from file" on the start screen.
+- After your first game it also works without the internet. If the browser offers it, use "Install" on the start screen (on an iPhone: Share, then Add to Home Screen) to get an icon and more room on the screen.
 - Only one tab at a time.
 
 ## Running it yourself
