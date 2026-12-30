@@ -4,6 +4,12 @@ NetHack 5.0.1 in 3D, in your browser. Play it here: https://torchhack.krahl.pl
 
 It's the original NetHack engine compiled to WebAssembly, with a new interface made in Three.js. There are four views (isometric, top-down, third person, first person), sound, and a layout for phones.
 
+![Isometric view](docs/iso.jpg)
+
+| Third person | First person | On a phone |
+| --- | --- | --- |
+| ![Third person view](docs/tpp.jpg) | ![First person view](docs/fpp.jpg) | ![Switching views on a phone](docs/phone.gif) |
+
 I made it by prompting Claude. It's not an official NetHack release.
 
 ## Playing
