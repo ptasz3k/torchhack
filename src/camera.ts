@@ -48,6 +48,8 @@ export function setMode(m: ViewMode) {
     b.setAttribute('aria-pressed', String(b.dataset.v === m));
   document.documentElement.classList.toggle('walk', m === 'tpp' || m === 'fpp');
 }
+/** Postęp przejścia między widokami, od 0 do 1. */
+export const glide = (t: { t0: number }, now: number) => 1 - (1 - Math.min(1, (now - t.t0) / 550)) ** 3;
 export function placeCamera(gx: number, gz: number, dt: number, now: number) {
   const c = cams[G.view],
     cp = Math.cos(c.pitch),
@@ -88,12 +90,13 @@ export function placeCamera(gx: number, gz: number, dt: number, now: number) {
   }
   camera.lookAt(look);
   if (G.trans) {
-    let q = (now - G.trans.t0) / 550;
+    const q = glide(G.trans, now);
     if (q >= 1) G.trans = null;
     else {
-      q = 1 - (1 - q) ** 3;
+      // wysoko kamera patrzy w dół, a podnosi wzrok dopiero przy ziemi; inaczej widać by było pustkę nad ścianami
+      const turn = camera.position.y < G.trans.p.y ? q ** 4 : 1 - (1 - q) ** 4;
       camera.position.lerpVectors(G.trans.p, camera.position.clone(), q);
-      camera.quaternion.slerpQuaternions(G.trans.q, camera.quaternion.clone(), q);
+      camera.quaternion.slerpQuaternions(G.trans.q, camera.quaternion.clone(), turn);
       fov = G.trans.fov + (fov - G.trans.fov) * q;
     }
   }

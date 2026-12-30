@@ -3,7 +3,7 @@ import * as A from './assets.js';
 import { camera, composer, eco, flash, fog, renderer, scene, torch, tune, world } from './scene.js';
 import { G, ents, feats, fx, key, queue, tAt } from './state.js';
 import { $, calm, el, lite } from './dom.js';
-import { CEIL, STAND, cams, placeCamera, setView, tgt } from './camera.js';
+import { CEIL, STAND, cams, glide, placeCamera, setView, tgt } from './camera.js';
 import { drawCompass } from './minimap.js';
 import { B, T } from './textures.js';
 import { pollPad } from './gamepad.js';
@@ -24,6 +24,17 @@ export const pick = mark.clone();
 pick.material = mark.material.clone();
 pick.material.color.setHex(0xff7a4a);
 scene.add(pick);
+/* mgła i pochodnia widoku: [bliżej, dalej, moc, x, y, z]; przy zmianie widoku przechodzą płynnie razem z kamerą,
+   bo krótka mgła widoku z oczu zaciemniłaby kamerę, która jest jeszcze wysoko */
+let mood: number[] = [],
+  moodFrom: number[] = [],
+  moodOf: typeof G.trans = null;
+function setMood(want: number[], now: number) {
+  if (G.trans && G.trans !== moodOf) moodFrom = mood;
+  moodOf = G.trans;
+  const q = G.trans && moodFrom.length ? glide(G.trans, now) : 1;
+  mood = want.map((v, i) => (q < 1 ? moodFrom[i] + (v - moodFrom[i]) * q : v));
+}
 let last = performance.now();
 export function frame(now: number) {
   requestAnimationFrame(frame);
@@ -146,13 +157,19 @@ export function frame(now: number) {
   const here = feats.get(key(G.hx, G.hy)),
     inside = fpp || (!!G.trans && camera.position.distanceTo(lv.set(gx, HEAD, gz)) < 1);
   for (const f of feats.values()) if (f.g) f.g.visible = !(inside && f === here && !(f.t >= 12 && f.t <= 16)); // nie zasłaniaj oczu tym, na czym stoisz
-  fog.near = fpp ? 5 : G.view === 'tpp' ? 9 : G.view === 'top' ? 90 : 18;
-  fog.far = fpp ? 24 : G.view === 'tpp' ? 30 : G.view === 'top' ? 140 : 46;
   const bx = hp ? hp.x : G.hx,
     bz = hp ? hp.z : G.hy;
-  if (fpp) torch.position.set(bx + Math.cos(G.yaw) * 0.22, 1.12, bz - Math.sin(G.yaw) * 0.22);
-  else torch.position.set(bx + 0.25, 2.5, bz + 0.45);
-  torch.intensity = (fpp ? 3.4 : 9) * (calm ? 1 : 1 + Math.sin(t * 9) * 0.04 + Math.sin(t * 23) * 0.03);
+  setMood(
+    fpp
+      ? [5, 24, 3.4, Math.cos(G.yaw) * 0.22, 1.12, -Math.sin(G.yaw) * 0.22]
+      : [...(G.view === 'tpp' ? [9, 30] : G.view === 'top' ? [90, 140] : [18, 46]), 9, 0.25, 2.5, 0.45],
+    now,
+  );
+  const [near, far2, power, tx, ty, tz] = mood;
+  fog.near = near;
+  fog.far = far2;
+  torch.position.set(bx + tx, ty, bz + tz);
+  torch.intensity = power * (calm ? 1 : 1 + Math.sin(t * 9) * 0.04 + Math.sin(t * 23) * 0.03);
   drawCompass();
   if (!calm) {
     T.liquid.offset.set(t * 0.03, Math.sin(t * 0.4) * 0.1);
