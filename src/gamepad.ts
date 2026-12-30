@@ -86,7 +86,9 @@ function move(r: HTMLElement, d: number) {
     const side = dx
         ? Math.max(0, b.q.top - a.q.bottom, a.q.top - b.q.bottom)
         : Math.max(0, b.q.left - a.q.right, a.q.left - b.q.right),
-      s = along + side * 3 + (dx ? Math.abs(b.y - a.y) : Math.abs(b.x - a.x)) * 0.2;
+      // w poziomie liczy się odstęp, bo środek szerokiego przycisku obok bywa daleko
+      way = dx ? Math.max(0, dx > 0 ? b.q.left - a.q.right : a.q.left - b.q.right) : along,
+      s = way + side * 3 + (dx ? Math.abs(b.y - a.y) : Math.abs(b.x - a.x)) * 0.2;
     if (s < score) {
       score = s;
       best = e;
@@ -107,9 +109,10 @@ function pressInPanel(i: number, r: HTMLElement) {
     if (asksDirection() && !focused(r)) return modalKey('.');
     const e = focused(r) ?? first(r);
     if (e instanceof HTMLInputElement) {
-      if (e.type === 'text') r.querySelector<HTMLElement>('.pri,.go')?.focus();
+      if (e.type === 'text') r.querySelector<HTMLElement>('.pri,#make .go')?.focus();
     } else e?.click();
   } else if (i === 1 && r === $('box')) cancel();
+  else if (i === 1 && !$('make').hidden) $('q-back').click();
   else if (i === 2 || i === 9) {
     if (r === $('box')) r.querySelector<HTMLElement>('.btns .pri')?.click();
   } else if (i === 4 || i === 5) {

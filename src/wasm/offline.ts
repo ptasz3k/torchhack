@@ -25,7 +25,7 @@ addEventListener('beforeinstallprompt', e => {
   ask = e as typeof ask;
   button.hidden = false;
 });
-button.onclick = () => {
+button.querySelector('button')!.onclick = () => {
   ask?.prompt();
   ask = null;
   button.hidden = true;

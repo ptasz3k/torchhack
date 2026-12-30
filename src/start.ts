@@ -1,4 +1,4 @@
-import { $, el, recall, remember } from './dom.js';
+import { $, el, lite, recall, remember } from './dom.js';
 import type { CellKind, Glyph, StartOptions } from './types.js';
 import { G, H, W } from './state.js';
 import { clearMap, placeGlow, setCell } from './terrain.js';
@@ -138,7 +138,26 @@ $('q-hist').onclick = () => {
     $('q-hist').focus();
   });
 };
+/* tworzenie bohatera ma własny ekran, żeby oba mieściły się bez przewijania */
+function showMake(on: boolean) {
+  $('make').hidden = !on;
+  $('home').hidden = on;
+  $('start').scrollTop = 0;
+}
+$('q-make').onclick = () => {
+  showMake(true);
+  if (!lite) nameBox.select(); // na telefonie od razu wyskoczyłaby klawiatura
+};
+const back = () => {
+  showMake(false);
+  $('q-make').focus();
+};
+$('q-back').onclick = back;
+$('make').onkeydown = e => {
+  if (e.key === 'Escape') back();
+};
 export async function loadSaves() {
+  showMake(false);
   loadHistory().then(l => {
     $('q-hist').hidden = !l.length;
   });
