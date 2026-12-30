@@ -42,6 +42,8 @@ export interface Spec extends Paint {
   /** wysokość lotu */
   fly?: number;
   extra?: (g: THREE.Group) => void;
+  /** centaur: tułów tej postaci zamiast szyi konia */
+  rider?: Spec;
   key?: string;
 }
 /** Odtwarzane klipy postaci. */
@@ -217,10 +219,13 @@ const paint = (g: THREE.Object3D, o: Paint) => {
 };
 
 /* ---- postacie ---- */
+/** Model, na który czeka przepis. */
+export const missing = (o: Spec) => (o.rider && template(o.m) ? o.rider.m : o.m);
 /** Postać według przepisu; null, dopóki model się wczytuje. */
 export function creature(o: Spec) {
   const T = template(o.m);
-  if (!T) return null;
+  const rider = o.rider && creature(o.rider);
+  if (!T || rider === null) return null;
   const s = skClone(T.s),
     g = new THREE.Group(),
     sz = T.box.getSize(v).clone(),
@@ -259,10 +264,21 @@ export function creature(o: Spec) {
   g.userData.rig = { mixer, act, cur: 'idle' } satisfies Rig;
   g.userData.top = sz.y * k + (o.fly || 0);
   o.extra?.(g);
+  if (rider) {
+    s.getObjectByName('Neck1')?.scale.setScalar(0.001);
+    rider.position.set(0, 0.2, 0.26);
+    g.add(rider);
+    g.userData.rider = rider;
+    g.userData.top = rider.userData.top + 0.2;
+  }
   return g;
 }
 export function play(g: THREE.Object3D, name: string, len?: number) {
   // klip jednorazowy, potem powrót do bezczynności
+  if (g.userData.rider) {
+    if (name === 'death') return false; // obie części mają upaść razem
+    play(g.userData.rider, name, len);
+  }
   const r: Rig | undefined = g.userData.rig,
     a = r?.act[name];
   if (!r || !a) return false;
@@ -276,6 +292,7 @@ export function play(g: THREE.Object3D, name: string, len?: number) {
 export function animate(g: THREE.Object3D, dt: number, moving: boolean, now: number) {
   const r: Rig | undefined = g.userData.rig;
   if (!r) return;
+  if (g.userData.rider) animate(g.userData.rider, dt, false, now);
   if (r.one && now > (r.until ?? 0) && r.one !== r.act.death) {
     r.one.fadeOut(0.12);
     r.one = null;
@@ -398,6 +415,25 @@ const R: Record<string, Rule[]> = {
     [/giant/, () => ({ m: 'spider', len: 1.1, t: 0x8a3a9a, ta: 0.5 })],
     [/./, c => ({ m: 'spider', len: 0.72, t: c.c, ta: 0.5 })],
   ],
+  c: [
+    [/pyrolisk/, () => ({ m: 'q_chicken', h: 0.66, t: 0xe05028, ta: 0.6 })],
+    [/./, c => ({ m: 'q_chicken', h: /chick/.test(c.n) ? 0.42 : 0.68, t: c.c, ta: 0.3 })],
+  ],
+  C: [
+    [
+      /centaur/,
+      c => ({
+        m: 'horse',
+        h: 1.05,
+        t: c.c,
+        ta: 0.45,
+        rider: { m: 'barbarian', h: 0.95, off: /_(Hat|Cape|LegLeft|LegRight)$/, r: 'w_bow_wooden' },
+      }),
+    ],
+  ],
+  U: [[/./, () => ({ m: 'q_alien', h: 1.25, t: 0x8a5a38, ta: 0.55 })]],
+  R: [[/./, c => ({ m: 'q_dino', h: 0.85, t: c.c, ta: 0.6 })]],
+  w: [[/./, c => ({ m: 'q_worm', h: /baby/.test(c.n) ? 0.6 : 1.1, t: c.c, ta: 0.8 })]],
   a: [[/bee/, c => ({ m: 'wasp', h: /queen/.test(c.n) ? 0.7 : 0.48, fly: 0.22 })]],
   S: [
     [/cobra/, () => ({ m: 'snake_angry', h: 0.72, t: 0x3a6ac0, ta: 0.5 })],
@@ -416,17 +452,21 @@ const R: Record<string, Rule[]> = {
   D: [[/./, c => ({ m: 'o_dragon', h: /baby/.test(c.n) ? 0.75 : 1.45, t: c.c, ta: 0.85 })]],
   J: [[/./, c => ({ m: 'trex', h: 1.35, t: c.c, ta: 0.6 })]],
   Y: [
-    [
-      /./,
-      c => ({ m: 'c_yeti', h: /owlbear|sasq|yeti/.test(c.n) ? 1.2 : 0.95, t: c.c, ta: /yeti/.test(c.n) ? 0 : 0.7 }),
-    ],
+    [/owlbear/, () => ({ m: 'c_yeti', h: 1.2, t: 0x9a6a3c, ta: 0.7 })],
+    [/yeti/, () => ({ m: 'q_yeti', h: 1.25 })],
+    [/sasquatch/, () => ({ m: 'q_yeti', h: 1.35, t: 0x7a5038, ta: 0.75 })],
+    [/./, c => ({ m: 'q_monkey', h: /monkey/.test(c.n) ? 0.65 : 1, t: c.c, ta: 0.6 })],
   ],
-  z: [[/./, () => ({ m: 'c_yeti', h: 1.35, t: 0x7a5038, ta: 0.8 })]],
+  z: [[/./, () => ({ m: 'q_yeti', h: 1.45, t: 0x9a6a4a, ta: 0.8 })]],
   ' ': [[/./, () => ({ m: 'c_ghost', h: 0.85, op: 0.6, fly: 0.12 })]],
-  i: [[/./, c => ({ m: 'c_greendemon', h: 0.6, t: c.c, ta: 0.75 })]],
+  i: [
+    [/^imp|tengu|quasit/, c => ({ m: 'q_imp', h: 0.66, t: c.c, ta: 0.7 })],
+    [/./, c => ({ m: 'c_greendemon', h: 0.6, t: c.c, ta: 0.75 })],
+  ],
   g: [
     [/gremlin/, () => ({ m: 'c_greendemon', h: 0.62 })],
-    [/./, () => ({ m: 'c_demon', h: 1, t: 0x8a8c94, ta: 0.95, all: true })],
+    [/winged/, () => ({ m: 'q_gargoyle', h: 1.05, t: 0x9a7ab0, ta: 0.85 })],
+    [/./, () => ({ m: 'q_gargoyle', h: 0.95, t: 0x8a8c94, ta: 0.9 })],
   ],
   '&': [
     [/djinn/, () => ({ m: 'mage', h: 1.15, off: BARE, skin: 0xe0b030, t: 0xf0c050, ta: 0.4 })],
@@ -434,7 +474,7 @@ const R: Record<string, Rule[]> = {
     [
       /./,
       c => ({
-        m: 'c_demon',
+        m: /balrog|vrock|pit fiend|Asmodeus|Baal|Geryon/.test(c.n) ? 'q_demon_fly' : 'q_demon',
         h: /balrog|pit fiend|Orcus|Demogorgon|Asmodeus|Baal|Juiblex|Yeen|Geryon|Dispater/.test(c.n) ? 1.45 : 1.15,
         t: c.c,
         ta: 0.7,
@@ -443,7 +483,11 @@ const R: Record<string, Rule[]> = {
   ],
   H: [
     [/minotaur/, () => ({ m: 'barbarian', h: 1.4, wide: 1.1, skin: 0x8a5a38, off: CAPE, r: 'k_axe_2handed' })],
-    [/./, c => ({ m: 'c_cyclops', h: 1.45, t: c.c, ta: 0.55 })],
+    [/yclops/, c => ({ m: 'c_cyclops', h: 1.45, t: c.c, ta: 0.55 })],
+    [
+      /./,
+      c => ({ m: 'barbarian', h: 1.55, wide: 1.15, off: BARE, t: c.c, ta: 0.6, all: true, r: 'w_hammer_double' }),
+    ],
   ],
   h: [
     [/flayer/, () => ({ m: 'c_cthulhu', h: 1.05, t: 0xa050c0, ta: 0.5 })],
@@ -492,12 +536,7 @@ const R: Record<string, Rule[]> = {
     [/hill/, () => ({ m: 'barbarian', h: 0.92, skin: 0xa8a840, off: BARE, r: 'k_axe_1handed' })],
     [/./, () => ({ m: 'barbarian', h: 0.86, skin: 0x6fae4a, off: BARE, r: 'k_axe_1handed' })],
   ],
-  O: [
-    [
-      /./,
-      c => ({ m: 'barbarian', h: 1.3, wide: 1.15, skin: 0xb08a5a, off: BARE, t: c.c, ta: 0.3, r: 'w_hammer_double' }),
-    ],
-  ],
+  O: [[/./, c => ({ m: 'q_orc', h: 1.3, t: c.c, ta: 0.65 })]],
   T: [
     [
       /./,
@@ -547,12 +586,8 @@ const R: Record<string, Rule[]> = {
     [
       /./,
       c => ({
-        m: /orc|giant|ettin/.test(c.n) ? 'barbarian' : 'rogue',
-        h: /giant|ettin/.test(c.n) ? 1.3 : /kobold|gnome/.test(c.n) ? 0.62 : /dwarf/.test(c.n) ? 0.75 : 0.92,
-        skin: 0x8fae78,
-        t: 0x8a917c,
-        ta: 0.6,
-        off: BARE,
+        m: 'q_zombie',
+        h: /giant|ettin/.test(c.n) ? 1.35 : /kobold|gnome/.test(c.n) ? 0.65 : /dwarf/.test(c.n) ? 0.78 : 0.95,
       }),
     ],
   ],

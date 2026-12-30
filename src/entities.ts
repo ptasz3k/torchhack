@@ -63,7 +63,7 @@ function model3d(c: Cell, w: THREE.Group) {
   if (!spec) return null;
   const g = A.creature(spec);
   if (!g) {
-    w.userData.wait = spec.m;
+    w.userData.wait = A.missing(spec);
     return null;
   }
   const rig: A.Rig = g.userData.rig;
@@ -75,7 +75,7 @@ function model3d(c: Cell, w: THREE.Group) {
   }
   if (c.k === 'b') {
     const d = rig.act.death;
-    if (d) {
+    if (d && !spec.rider) {
       rig.mixer.stopAllAction();
       d.play();
       d.time = d.getClip().duration - 0.02;
