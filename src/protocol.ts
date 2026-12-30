@@ -3,7 +3,7 @@ import * as A from './assets.js';
 import { G, cells, dirty, heard, key, queue, torches } from './state.js';
 import { modalKey, openReq } from './dialogs.js';
 import { closeModal } from './modal.js';
-import { clearMap, placeGlow, setCell } from './terrain.js';
+import { clearMap, placeGlow, setCell, steps } from './terrain.js';
 import { drawInv, msg, status } from './hud.js';
 import { heroEnt, sync } from './entities.js';
 import { $ } from './dom.js';
@@ -87,6 +87,7 @@ export function handle(o: EngineMessage) {
         G.theme = o.theme;
         G.terrDirty = true;
       }
+      steps.push([o.x, o.y]);
       break;
     case 'peace':
       G.peace = new Set(o.a);

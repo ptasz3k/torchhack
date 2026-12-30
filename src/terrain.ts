@@ -59,7 +59,30 @@ export function setCell(o: Glyph) {
   cells.set(k, c);
   dirty.add(k);
 }
+/* Pola, przy których bohater stał, osobno dla każdego poziomu. Sąsiedni korytarz widać zawsze, więc puste pole
+   z tego zbioru to skała; o pozostałych nic nie wiadomo i zostają ciemne. */
+const felt = new Map<string, Set<string>>();
+const feelAt = (s: Set<string>, x: number, y: number) => {
+  for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) s.add(key(x + dx, y + dy));
+};
+function feel() {
+  const id = G.born + ':' + G.lvl;
+  let s = felt.get(id);
+  if (!s) felt.set(id, (s = new Set()));
+  for (const [x, y] of steps.splice(0)) feelAt(s, x, y);
+  // w długim marszu i po wczytaniu gry nie znamy każdego kroku: korytarz, który ma ciąg dalszy z dwóch stron, uznajemy za przebyty
+  for (const c of cells.values()) {
+    if (c.t < 22 || c.t > 24 || Math.max(Math.abs(c.x - G.hx), Math.abs(c.y - G.hy)) < 2) continue;
+    let ways = 0;
+    for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) if ((dx || dy) && tAt(c.x + dx, c.y + dy) > 11) ways++;
+    if (ways > 1) feelAt(s, c.x, c.y);
+  }
+  return s;
+}
+/** Pola, na których bohater stanął od ostatniego rysowania terenu. */
+export const steps: [number, number][] = [];
 export function clearMap() {
+  steps.length = 0;
   cells.clear();
   for (const k of ents.keys()) dirty.add(k);
   G.terrDirty = true;
@@ -168,6 +191,7 @@ export function buildTerrain() {
       (q * Math.PI) / 2,
     );
   };
+  const near = feel();
   if (!over())
     for (const c of cells.values())
       if (c.t >= 22 && c.t <= 24)
@@ -176,7 +200,7 @@ export function buildTerrain() {
             const x = c.x + dx,
               y = c.y + dy,
               k = key(x, y);
-            if (x < 0 || x >= W || y < 0 || y >= H || rocks.has(k) || tAt(x, y) > 0) continue;
+            if (x < 0 || x >= W || y < 0 || y >= H || rocks.has(k) || tAt(x, y) > 0 || !near.has(k)) continue;
             rocks.add(k);
             put(
               'rock',
