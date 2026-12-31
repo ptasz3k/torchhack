@@ -10,7 +10,7 @@ import { $ } from './dom.js';
 import { drawMini } from './minimap.js';
 import { context } from './touch.js';
 import { loadSaves, showcase } from './start.js';
-import { died, endScreen, goodbye, resetEnd, scoreLine, summary } from './end.js';
+import { died, disclosure, endScreen, goodbye, resetEnd, scoreLine, summary } from './end.js';
 import { exploreNext, overheard, resetExplore, stopExplore } from './explore.js';
 import { gotLevels, greeted, recordLevel, resetLevels, showLevels } from './levels.js';
 import { arrived, drawNearby } from './nearby.js';
@@ -160,7 +160,7 @@ export function handle(o: EngineMessage) {
     case 'delay':
       sync(true);
       break;
-    case 'req':
+    case 'req': {
       G.active = performance.now();
       sync();
       placeGlow();
@@ -168,8 +168,9 @@ export function handle(o: EngineMessage) {
       context();
       ambience();
       G.req = o;
-      if (o.kind === 'text' && summary(o.lines)) {
-        reply('t'); // pokaże to ekran końcowy, razem z wynikami
+      const told = o.kind === 'text' && summary(o.lines) ? 't' : disclosure(o);
+      if (told) {
+        reply(told); // pokaże to ekran końcowy, razem z wynikami
         break;
       }
       if (sendSettings()) break;
@@ -184,6 +185,7 @@ export function handle(o: EngineMessage) {
       if (o.kind === 'key' && o.cmd) showLevels();
       exploreNext();
       break;
+    }
     case 'end':
       G.req = null;
       queue.length = 0;

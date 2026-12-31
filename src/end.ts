@@ -1,8 +1,9 @@
-import { el } from './dom.js';
+import { $, el } from './dom.js';
 import { G } from './state.js';
 import { btn, closeModal, open } from './modal.js';
 import { resetAll, setPlaying } from './protocol.js';
 import { clearHint } from './hints.js';
+import type { Request } from './types.js';
 import { cardPanel, type Result } from './card.js';
 import { reportLink } from './report.js';
 import { historyPanel } from './history.js';
@@ -13,11 +14,15 @@ import { download } from './transfer.js';
 let by = '',
   bye = '',
   sum: string[] | null = null,
+  /** to, o co silnik pyta po śmierci: [nazwa, treść] */
+  pages: [string, string[]][] = [],
   scores: string[] = [];
 export function resetEnd() {
   by = bye = '';
   sum = null;
   scores = [];
+  pages = [];
+  G.over = false;
 }
 export const died = (s: string) => {
   by = s;
@@ -31,6 +36,28 @@ export function summary(lines: string[]) {
   if (!lines.some(l => /^You were level \d+ with a maximum of \d+ hit point/.test(l))) return false;
   sum = lines;
   return true;
+}
+const LAST: [RegExp, string][] = [
+  [/^Do you want (to see what you had when you (died|quit)|your possessions identified)\?/, 'Items'],
+  [/^Do you want to see your attributes\?/, 'Attributes'],
+  [/^Do you want an account of creatures vanquished\?/, 'Kills'],
+  [/^Do you want a list of .*(genocided|extinct)/, 'Genocides'],
+  [/^Do you want to see your conduct/, 'Conduct'],
+  [/^Do you want to see the dungeon overview\?/, 'Dungeon'],
+];
+/** Pytania po śmierci: odpowiada "tak" i zbiera odpowiedzi, żeby pokazać je przyciskami na ekranie końcowym. */
+export function disclosure(r: Request): string | null {
+  if (r.kind === 'yn') {
+    const name = LAST.find(([re]) => re.test(r.q))?.[1];
+    if (!name || (!pages.length && (name === 'Kills' || name === 'Genocides'))) return null;
+    pages.push([name, []]);
+    return '121';
+  }
+  const page = pages.at(-1)?.[1];
+  if (!page || sum || (r.kind !== 'text' && r.kind !== 'menu')) return null;
+  if (page.length) page.push('');
+  page.push(...(r.kind === 'text' ? r.lines : [r.prompt, ...r.items.map(i => (i.ch ? i.ch + ' - ' : '') + i.s)].filter(Boolean)));
+  return r.kind === 'menu' && r.how ? 'x' : 't';
 }
 /** Wiersz tabeli wyników; fałsz, gdy gra jeszcze trwa. */
 export function scoreLine(s: string) {
@@ -113,11 +140,23 @@ function unsavedPanel(why: string) {
     ),
   );
 }
+function pageView(title: string, lines: string[], back: () => void) {
+  const c = btn('Back (Esc)', back, 1),
+    box = el('div', { className: 'panel' }, el('h3', { textContent: title }), el('pre', { textContent: lines.join('\n') }), el('div', { className: 'btns' }, c));
+  open(false, box);
+  box.onkeydown = e => {
+    if (e.key === 'Escape') back();
+  };
+  c.focus();
+}
 export function endScreen(why: string, lost = false) {
+  G.over = true;
   if (host.unsaved) return unsavedPanel(why);
   clearHint();
+  const again = () => endScreen(why, lost);
   const saved = /^Be seeing you/.test(bye) && !lost,
-    r = sum && result(sum),
+    // bez podsumowania silnika zostaje chociaż przyczyna
+    r = sum ? result(sum) : by && !why ? { title: 'The end', who: '', how: cap(by), stats: [] } : null,
     body = r
       ? resultView(r)
       : [
@@ -134,7 +173,23 @@ export function endScreen(why: string, lost = false) {
         ];
   open(
     false,
-    el('div', { className: 'items end' }, ...body),
+    el(
+      'div',
+      { className: 'items end' },
+      ...body,
+      ...(r && pages.some(p => p[1].length)
+        ? [
+            el('h4', { textContent: 'Look back' }),
+            el(
+              'div',
+              { className: 'look' },
+              ...pages
+                .filter(p => p[1].length)
+                .map(([n, l]) => el('button', { type: 'button', className: 'ch', textContent: n, onclick: () => pageView(n, l, again) })),
+            ),
+          ]
+        : []),
+    ),
     el(
       'div',
       { className: 'btns' },
@@ -144,8 +199,12 @@ export function endScreen(why: string, lost = false) {
         1,
       ),
       ...(why ? [reportLink('Report this', why)] : []),
-      ...(r ? [btn('Make a picture', () => cardPanel(r, () => endScreen(why))), btn('Past heroes', () => historyPanel(leave))] : []),
+      ...(r ? [btn('Make a picture', () => cardPanel(r, again)), btn('Past heroes', () => historyPanel(leave))] : []),
     ),
   );
-  G.helpOpen = false;
+  // nie od razu: Enter wciśnięty jeszcze przy komunikatach o śmierci zamknąłby ten ekran
+  const b = $('box').querySelector<HTMLElement>('.btns .pri');
+  setTimeout(() => {
+    if (b?.isConnected && !$('box').contains(document.activeElement)) b.focus({ preventScroll: true });
+  }, 900);
 }

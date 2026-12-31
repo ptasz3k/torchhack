@@ -58,6 +58,11 @@ for (const b of $('views').querySelectorAll<HTMLElement>('button[data-v]'))
 setMode(G.mode);
 addEventListener('keydown', e => {
   if (!G.playing || e.isComposing || e.metaKey) return;
+  if (G.over) {
+    // po końcu gry działają już tylko przyciski na ekranie końcowym
+    if (e.key === 'F1' || e.key === 'F3' || (e.repeat && e.key === 'Enter')) e.preventDefault();
+    return;
+  }
   if (e.key === 'F1') {
     e.preventDefault();
     G.helpOpen ? closeHelp() : help();

@@ -71,6 +71,8 @@ interface State {
   /** czas ostatniego działania gracza */
   active: number;
   helpOpen: boolean;
+  /** gra się skończyła, widać ekran końcowy */
+  over: boolean;
   /** polecenie do podania przy najbliższym pytaniu o komendę rozszerzoną */
   extNext: string;
   /** kliknięcie w pole bez potwora: idź tam bez pytania */
@@ -110,6 +112,7 @@ export const G: State = {
   labels: recall('nh3d-labels') !== '0',
   active: 0,
   helpOpen: false,
+  over: false,
   extNext: '',
   tapGo: false,
 };
