@@ -6,9 +6,25 @@ const get = () =>
   (db ??= new Promise((ok, no) => {
     const r = indexedDB.open('nethack3d', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('files');
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => no(r.error);
+    r.onsuccess = () => {
+      r.result.onclose = () => {
+        db = undefined;
+      };
+      ok(r.result);
+    };
+    r.onerror = () => {
+      db = undefined;
+      no(r.error);
+    };
   }));
+/** Następna operacja otworzy bazę od nowa. */
+export function reopen() {
+  db?.then(
+    d => d.close(),
+    () => {},
+  );
+  db = undefined;
+}
 const done = <T>(r: IDBRequest<T>) =>
   new Promise<T>((ok, no) => {
     r.onsuccess = () => ok(r.result);

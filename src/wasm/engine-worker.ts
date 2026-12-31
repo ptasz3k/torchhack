@@ -13,9 +13,10 @@ let mod: NetHackModule,
   /** samouczka nie da się zapisać: po odświeżeniu strony zaczyna się go od nowa */
   tutorial = false,
   ended = false;
-/** odpowiedzi gracza; pliki w bazie w ostatnio zapisanej postaci; pliki należące do silnika */
+/** pliki w bazie w ostatnio zapisanej postaci */
+let known = new Map<string, Uint8Array>();
+/** odpowiedzi gracza; pliki należące do silnika */
 const inbox: string[] = [],
-  known = new Map<string, Uint8Array>(),
   fixed = new Set<string>();
 const post = (line: string) => postMessage(line);
 
@@ -47,29 +48,43 @@ function* files(dir = ''): Generator<string> {
   }
 }
 const same = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]);
-let queue = Promise.resolve();
+let last = Promise.resolve(true),
+  failing = false;
+/** Zapisuje bieżący stan plików; kolejność zachowana. Fałsz = w przeglądarce zostało to, co było. */
 function persist() {
-  // zapisuje tylko to, co się zmieniło; kolejność zachowana
-  const put: GameFile[] = [],
-    seen = new Set<string>();
-  for (const n of files()) {
-    if (fixed.has(n)) continue;
-    seen.add(n);
-    const d = mod.FS.readFile(`${DIR}/${n}`),
-      old = known.get(n);
-    if (!old || !same(d, old)) {
-      put.push([n, d]);
-      known.set(n, d);
-    }
-  }
-  const del = [...known.keys()].filter(n => !seen.has(n));
-  for (const n of del) known.delete(n);
-  if (put.length || del.length)
-    queue = queue
-      .then(() => store.commit(put, del))
-      .catch(e => post(JSON.stringify({ t: 'raw', s: 'Could not save the game in this browser: ' + e.message })));
-  return queue;
+  const now = new Map<string, Uint8Array>();
+  for (const n of files()) if (!fixed.has(n)) now.set(n, mod.FS.readFile(`${DIR}/${n}`));
+  last = last.then(() => write(now));
+  return last;
 }
+async function write(now: Map<string, Uint8Array>) {
+  // tylko to, co się zmieniło od ostatniego udanego zapisu
+  const put = [...now].filter(([n, d]) => {
+      const old = known.get(n);
+      return !old || !same(d, old);
+    }),
+    del = [...known.keys()].filter(n => !now.has(n));
+  if (!put.length && !del.length) return true;
+  try {
+    try {
+      await store.commit(put, del);
+    } catch {
+      // zerwane połączenie z bazą albo wyczyszczone dane: od nowa i w całości
+      store.reopen();
+      const have = await store.names();
+      await store.commit([...now], have.filter(n => !now.has(n)));
+    }
+  } catch (e) {
+    if (!failing) warn('Could not save the game in this browser: ' + (e as Error)?.message + '. It will try again every turn.');
+    failing = true;
+    return false;
+  }
+  known = now;
+  if (failing) warn('The game is saved again.');
+  failing = false;
+  return true;
+}
+const warn = (s: string) => post(JSON.stringify({ t: 'msg', s, a: 16 }));
 async function web3dRead() {
   if (req?.kind === 'key' && !tutorial) persist();
   if (!inbox.length)
@@ -126,7 +141,12 @@ async function run(o: StartOptions) {
   ];
   for (const k of ['role', 'race', 'gender', 'align'] as const)
     opt.push(`${k}:${clean(o[k], /^[A-Za-z]{2,12}$/, 'random')}`);
-  const saved = await store.all();
+  let saved: GameFile[];
+  try {
+    saved = await store.all();
+  } catch (e) {
+    return finish('this browser does not allow saving games here (' + (e as Error)?.message + ')');
+  }
   try {
     await createNetHack({
       arguments: ['-wweb3d'],
