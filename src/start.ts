@@ -7,6 +7,7 @@ import { exportButton, importButton } from './transfer.js';
 import { drawMini } from './minimap.js';
 import { historyPanel, loadHistory } from './history.js';
 import { closeModal } from './modal.js';
+import { introduce } from './intro.js';
 
 // klasa: [nazwa, rasy, charaktery]; reguły z role.c
 const ROLES: Record<string, [string, string, string]> = {
@@ -99,6 +100,7 @@ $('sf').onsubmit = e => {
   e.preventDefault();
   const name = nameBox.value;
   remember('nh3d-name', name);
+  introduce(false);
   begin({ name, role: pickd.role, race: RACES[pickd.race][0], gender: pickd.gender, align: AL[pickd.align][0] });
 };
 /* szybki start */
@@ -127,7 +129,8 @@ async function quick(o: Omit<StartOptions, 'name'>) {
   try {
     taken = await (await fetch('/saves')).json(); // mogło przybyć zapisów z innej karty
   } catch {}
-  begin({ name: freeName(), ...o });
+  introduce(!o.tutorial);
+  begin({ name: freeName(), brief: true, ...o });
 }
 $('q-play').onclick = () => quick(EASY);
 $('q-rand').onclick = () => quick(randomHero());
@@ -169,7 +172,10 @@ export async function loadSaves() {
         el(
           'div',
           { className: 'save' },
-          el('button', { type: 'button', textContent: 'Continue: ' + n, onclick: () => begin({ name: n }) }),
+          el('button', { type: 'button', textContent: 'Continue: ' + n, onclick: () => {
+            introduce(false);
+            begin({ name: n });
+          } }),
           ...exportButton(n),
         ),
       ),

@@ -143,3 +143,4 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 @media (max-height:620px){#sf h1{font-size:38px}#make-go{margin-top:10px}#make .go,#q-back{padding-top:9px;padding-bottom:9px}}
 @media (max-height:480px){#sf{width:min(760px,100%)}#sf h2{display:none}#quick button:not(.go){flex-basis:20%}.m #make .name{display:flex;align-items:center;gap:12px;white-space:nowrap}.m #make .name input{margin:0}.m #opts{display:flex;flex-wrap:wrap;gap:0 18px}#opts .og>span{width:auto}#roles{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}#roles .ch{padding:8px 7px}}
 .look{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.intro{max-width:460px}.intro p{margin:10px 8px;line-height:1.5}.intro p b{color:var(--gold)}

@@ -146,6 +146,8 @@ async function run(o: StartOptions) {
     'number_pad:0',
     'checkpoint',
     o.tutorial === true ? 'tutorial' : '!tutorial',
+    '!tips',
+    ...(o.brief === true ? ['!legacy'] : []),
   ];
   for (const k of ['role', 'race', 'gender', 'align'] as const)
     opt.push(`${k}:${clean(o[k], /^[A-Za-z]{2,12}$/, 'random')}`);

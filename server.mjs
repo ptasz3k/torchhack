@@ -53,7 +53,7 @@ const clean = (v, re, d) => (typeof v === 'string' && re.test(v) ? v : d);
 function start(o) {
   if (game) return;
   const name = clean(o.name, /^[A-Za-z]{1,20}$/, 'Adventurer');
-  const opt = [`name:${name}`, 'time', 'showexp', 'color', 'mouse_support', 'number_pad:0', o.tutorial === true ? 'tutorial' : '!tutorial'];
+  const opt = [`name:${name}`, 'time', 'showexp', 'color', 'mouse_support', 'number_pad:0', o.tutorial === true ? 'tutorial' : '!tutorial', '!tips', ...(o.brief === true ? ['!legacy'] : [])];
   for (const k of ['role', 'race', 'gender', 'align']) opt.push(`${k}:${clean(o[k], /^[A-Za-z]{2,12}$/, 'random')}`);
   const proc = spawn(path.join(PLAY, 'nethack'), ['-wweb3d'], {
     cwd: PLAY, env: { ...process.env, NETHACKOPTIONS: opt.join(',') }, stdio: ['pipe', 'pipe', 'pipe'],

@@ -139,7 +139,7 @@ addEventListener('keydown', e => {
     return;
   }
   let c = k === 'Escape' ? 27 : k === 'Enter' ? 13 : k === 'Backspace' ? 8 : k.length === 1 ? k.charCodeAt(0) : 0;
-  if (!c || c > 126) return;
+  if (!c || c > 126 || (G.req?.kind === 'key' && G.req.cmd && (c === 13 || c === 32))) return;
   if (e.ctrlKey) c &= 31;
   else if (e.altKey) c |= 128;
   read();

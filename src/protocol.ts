@@ -15,6 +15,7 @@ import { exploreNext, overheard, resetExplore, stopExplore } from './explore.js'
 import { gotLevels, greeted, recordLevel, resetLevels, showLevels } from './levels.js';
 import { arrived, drawNearby } from './nearby.js';
 import { clearHint, hintMessage, hintStatus, updateHint } from './hints.js';
+import { showIntro } from './intro.js';
 import { sendSettings, startSettings } from './settings.js';
 import { yaws } from './camera.js';
 import type { EngineMessage, Hero, Point } from './types.js';
@@ -182,7 +183,10 @@ export function handle(o: EngineMessage) {
       openReq();
       if (o.kind === 'key' && o.cmd && !queue.length) arrived();
       pump();
-      if (o.kind === 'key' && o.cmd) showLevels();
+      if (o.kind === 'key' && o.cmd) {
+        showLevels();
+        showIntro();
+      }
       exploreNext();
       break;
     }

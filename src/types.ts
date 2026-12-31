@@ -135,6 +135,8 @@ export interface StartOptions {
   align?: string;
   /** zacznij od samouczka */
   tutorial?: boolean;
+  /** szybki start: bez wstępu o bogach na pół ekranu */
+  brief?: boolean;
 }
 
 /* Stan po stronie interfejsu. */
