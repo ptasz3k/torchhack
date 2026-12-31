@@ -3,6 +3,7 @@ import { shape } from './shapes.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { PAL } from './models.js';
 import { isMesh, type InvItem } from './types.js';
@@ -85,6 +86,27 @@ export const ready = Promise.allSettled([
 export const kitPart = (n: string) => kit?.get(n);
 export const itemNames = () => (items ? [...items.keys()] : []);
 
+/** Skleja kawałki jednej siatki o tym samym materiale; smok ma ich 107, a każdy to osobne rysowanie. */
+function join(s: THREE.Object3D) {
+  const groups = new Map<string, THREE.SkinnedMesh[]>();
+  s.traverse(o => {
+    const m = o as THREE.SkinnedMesh;
+    if (!m.isSkinnedMesh || Array.isArray(m.material) || Object.keys(m.geometry.morphAttributes).length || m.children.length) return;
+    const a = m.geometry.attributes,
+      kind = Object.keys(a)
+        .sort()
+        .map(n => n + a[n].itemSize + a[n].normalized + a[n].array.constructor.name),
+      k = [m.parent!.uuid, m.material.uuid, m.skeleton.uuid, !!m.geometry.index, m.bindMatrix.elements, m.matrix.elements, kind].join();
+    groups.set(k, [...(groups.get(k) ?? []), m]);
+  });
+  for (const [first, ...rest] of groups.values()) {
+    if (!rest.length) continue;
+    const g = mergeGeometries([first, ...rest].map(m => m.geometry));
+    if (!g) continue;
+    first.geometry = g;
+    for (const m of rest) m.removeFromParent();
+  }
+}
 const box = new THREE.Box3(),
   v = new THREE.Vector3();
 export function template(n: string) {
@@ -109,6 +131,7 @@ export function template(n: string) {
         }
       });
       rm.forEach(o => o.removeFromParent());
+      join(s);
       const clips: Clips = {};
       for (const c of g.animations) clips[c.name.replace(/_\d+$/, '')] ??= c;
       if (clips.idle) {
