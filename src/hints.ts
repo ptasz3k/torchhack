@@ -70,6 +70,15 @@ const HINTS: Hint[] = [
     ],
   },
   {
+    id: 'portal',
+    max: 3,
+    when: () => G.tut && heard(/leave (the|this) tutorial/),
+    text: [
+      'To leave the tutorial and start the real game, step into the glowing ring, or choose the portal under Nearby (F4).',
+      'To leave the tutorial and start the real game, step into the glowing ring, or choose the portal under More, Nearby.',
+    ],
+  },
+  {
     id: 'start',
     max: 1,
     when: () => +v[16] === 1,

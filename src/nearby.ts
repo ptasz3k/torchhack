@@ -22,7 +22,9 @@ export const PLACES: Record<number, [string, string]> = {
   35: ['throne', '♛'],
   36: ['sink', '∪'],
   37: ['fountain', '≋'],
+  65: ['magic portal', '◎'],
 };
+export const PORTAL = 65;
 /** Schody w górę na pierwszym poziomie kończą grę. */
 const wayOut = (t: number) => G.depth === 1 && (t === 25 || t === 29);
 interface Spot extends Point {
@@ -45,7 +47,7 @@ function scan() {
     else if (c.k === 'w') beings.push(s('something dangerous'));
     else if (c.k === 'o') items.push(s(itemName(c) + (c.f & 0x80 ? ' and more' : '')));
     else if (c.k === 'b') items.push(s(c.n + ' corpse'));
-    if (PLACES[c.t]) places.push(s(wayOut(c.t) ? 'way out of the dungeon' : PLACES[c.t][0]));
+    if (PLACES[c.t]) places.push(s(wayOut(c.t) ? 'way out of the dungeon' : c.t === PORTAL && G.tut ? 'portal: leave the tutorial' : PLACES[c.t][0]));
   }
   for (const l of [beings, items, places]) l.sort((a, b) => a.d - b.d);
   return { beings, items, places };
@@ -90,7 +92,12 @@ function row(s: Spot, kind: 'being' | 'item' | 'place', after: () => void) {
       onclick: () => {
         after();
         if (kind === 'being') look(s);
-        else if (s.d) {
+        else if (s.d === 1 && c.t === PORTAL) {
+          // obok pułapki klik otwiera menu, a portal wybrano po to, żeby w niego wejść
+          if (G.req?.kind !== 'key' || !G.req.cmd) return;
+          read();
+          push('ykuh.lbjn'.charCodeAt((s.y - G.hy + 1) * 3 + s.x - G.hx + 1));
+        } else if (s.d) {
           go(s);
           goal = kind === 'item' ? s : null;
         }

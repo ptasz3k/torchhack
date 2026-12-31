@@ -4,7 +4,7 @@ import { pass } from './pointer.js';
 import { prefs } from './prefs.js';
 import { reply } from './protocol.js';
 import { msg, read } from './hud.js';
-import { stairsLabel } from './nearby.js';
+import { PORTAL, stairsLabel } from './nearby.js';
 import { context } from './touch.js';
 import type { Cell, Point } from './types.js';
 
@@ -73,9 +73,11 @@ export function lockedDoor() {
 export function overheard(s: string) {
   if (/^This door is locked/.test(s))
     for (const [dx, dy] of STEPS) if (!dx || !dy) mem().locked.add(key(G.hx + dx, G.hy + dy));
-  if (/^You succeed in (unlocking|picking)|door unlocks/.test(s)) {
-    mem().doors.clear(); // te drzwi już się otworzą
+  if (/^You succeed in (unlocking|picking)|door unlocks|door.* (crashes|breaks|bursts) open|door shatters|shatters to pieces|break open the door/.test(s)) {
+    // tędy da się już przejść
+    mem().doors.clear();
     mem().locked.clear();
+    mem().walls.clear();
   }
   if (!on) return;
   if (/^You stop\. /.test(s)) busy = true;
@@ -163,6 +165,14 @@ function finished() {
   const { doors } = mem(),
     left = [...doors].some(k => [15, 16].includes(cells.get(k)?.t ?? -1)),
     down = stairsLabel('down').known;
+  // z samouczka wychodzi się portalem, a nie schodami
+  if (G.tut)
+    return [...cells.values()].some(c => c.t === PORTAL)
+      ? 'You have seen this part of the tutorial. When you are ready for the real game, choose the portal ◎ ' +
+          (phone() ? 'under More, Nearby.' : 'in the Nearby panel (F4).')
+      : left
+        ? 'A closed door is left. If it is locked, kick it open: ' + (phone() ? 'stand next to it and tap Kick door.' : 'stand next to it, press Ctrl+D and then the direction.')
+        : 'Nothing more to explore here. Read the writing on the floor. If there is no way on, ' + (phone() ? 'tap Wait' : 'press s') + ' several times at a dead end to search for hidden doors.';
   return (
     'Nothing more to explore here that you can reach safely.' +
     (left ? ' A closed door is left: if it is locked, you can kick it open.' : '') +
