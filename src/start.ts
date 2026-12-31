@@ -173,8 +173,9 @@ export async function loadSaves() {
           ...exportButton(n),
         ),
       ),
-      ...importButton(loadSaves),
     );
+    const file = importButton(loadSaves);
+    $('load').replaceChildren(...(file.length ? [' · ', ...file] : []));
   } catch {}
 }
 export function showcase() {
