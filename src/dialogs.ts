@@ -6,6 +6,7 @@ import { menuNote } from './info.js';
 import { invRow } from './hud.js';
 import { PAD_HELP, padHere } from './gamepad.js';
 import { reply } from './protocol.js';
+import { aimOnMap } from './aim.js';
 import type { ExtCommand, MenuReq, YnReq } from './types.js';
 
 interface Row {
@@ -82,6 +83,20 @@ function openYn(req: YnReq) {
   const h = el('h3', { textContent: req.q }),
     names: Record<string, string> = { y: 'Yes', n: 'No', q: 'Quit', a: 'All', '#': 'Count…' };
   const send = (c: string) => (c === '#' ? askCount() : reply(String(c.charCodeAt(0))));
+  if (asksDirection() && aimOnMap())
+    return open(
+      true,
+      el(
+        'div',
+        { className: 'aimbar' },
+        h,
+        el('span', { textContent: 'arrow key, or click the map' }),
+        btn('Here .', () => send('.')),
+        btn('Up <', () => send('<')),
+        btn('Down >', () => send('>')),
+        btn('Cancel (Esc)', () => reply('27')),
+      ),
+    );
   if (asksDirection()) {
     const pad = el(
       'div',

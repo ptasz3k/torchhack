@@ -5,6 +5,8 @@ import { LIM, cams, over } from './camera.js';
 import { B } from './textures.js';
 import { $, el, phone } from './dom.js';
 import { about } from './info.js';
+import { aimAt } from './aim.js';
+import { asksDirection } from './dialogs.js';
 import { hideTip, showTip } from './tip.js';
 import { push } from './protocol.js';
 import { prefs } from './prefs.js';
@@ -346,6 +348,11 @@ cv.addEventListener('pointerup', e => {
   if (d && d.m > d.tol && G.playing) {
     G.terrDirty = true;
     sync();
+  }
+  if (d && d.b === 0 && d.m <= d.tol && G.playing && !G.helpOpen && asksDirection()) {
+    const c = cellAt(e);
+    if (c) aimAt(c.x, c.y);
+    return;
   }
   if (!d || !G.playing || G.req?.kind !== 'key') return;
   const c = cellAt(e);

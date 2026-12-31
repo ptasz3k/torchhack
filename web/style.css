@@ -156,3 +156,6 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 .rc{width:min(620px,80vw);overflow:visible}.rc p{color:var(--dim);margin:0 0 10px}.rc textarea{width:100%;min-height:180px;background:#07090e;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:9px 12px;font:13px/1.5 ui-monospace,Consolas,monospace;resize:vertical}.m .rc{width:auto}.m .rc textarea{font-size:16px}
 #rc button{background:none;border:0;padding:6px 0 0;font-size:13px;color:var(--gold);text-decoration:underline;text-underline-offset:3px}
 @media(max-height:700px){#rc{display:none}}
+/* wybór kierunku na mapie */
+.aimbar{display:flex;align-items:center;gap:8px}.aimbar span{color:var(--dim);margin-right:8px}.aimbar button{background:#262b3a;border:1px solid var(--line);border-radius:6px;padding:5px 10px}.aimbar button:hover{background:#343b50}#modal.low:has(.aimbar){padding-bottom:68px}#modal.low #box:has(.aimbar){padding:8px 14px}
+#aim{position:fixed;inset:0;z-index:9;pointer-events:none}#aim button{position:absolute;left:0;top:0;width:30px;height:30px;padding:0;border:1px solid rgba(232,183,90,.55);border-radius:50%;background:rgba(12,10,14,.5);color:var(--gold);pointer-events:auto;line-height:1}#aim button:hover{background:var(--gold);color:#1c1508}#aim i{display:block;font-style:normal}
