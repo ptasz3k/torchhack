@@ -197,7 +197,7 @@ function drawLabels() {
     l =
       G.labels && G.playing && !(top && cams.top.zoom > 30) && $('modal').className !== 'x'
         ? [...ents.values()]
-            .filter(e => e.s[0] === 'm' && e.g.visible && Math.hypot(e.x - G.hx, e.y - G.hy) < 13)
+            .filter(e => (e.s[0] === 'm' || e.s[0] === 'w') && e.g.visible && Math.hypot(e.x - G.hx, e.y - G.hy) < 13)
             .sort((a, b) => Math.hypot(a.x - G.hx, a.y - G.hy) - Math.hypot(b.x - G.hx, b.y - G.hy))
             .slice(0, pool.length)
         : [];
@@ -220,7 +220,12 @@ function drawLabels() {
     ).project(camera);
     b.hidden = lv.z > 1 || Math.abs(lv.x) > 1 || Math.abs(lv.y) > 1;
     if (b.hidden) return;
-    if (b.textContent !== e.n) b.textContent = e.n;
+    const level = e.k === 'w' ? /\d/.exec(e.n)![0] : '',
+      name = level ? 'danger ' + level : e.n;
+    if (b.textContent !== name) {
+      b.textContent = name;
+      b.className = level && 'w' + level;
+    }
     b.style.transform = `translate(${(((lv.x + 1) / 2) * innerWidth).toFixed(1)}px,${(((1 - lv.y) / 2) * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
   });
 }

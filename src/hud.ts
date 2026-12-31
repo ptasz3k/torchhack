@@ -1,6 +1,6 @@
 import * as S from './sound.js';
 import * as THREE from 'three';
-import { $, calm, el } from './dom.js';
+import { $, calm, el, phone } from './dom.js';
 import { G } from './state.js';
 import { camera } from './scene.js';
 import { push } from './protocol.js';
@@ -12,7 +12,11 @@ import type { InvItem, Status } from './types.js';
 
 let fresh: HTMLElement[] = [];
 /** Ton komunikatu: zły, ostrzeżenie, dobry, zdobycz. Pierwszy pasujący wygrywa. */
+/** Śmierć za kilka tur, jeśli nic się nie zrobi; zostaje na wierzchu, dopóki trwa. */
+const FATAL = /^You are slowing down|^Your limbs (are stiffening|have turned)|^You are turning (into|a little)|^You feel (deathly|very) sick|^You have become (slime|a statue)|^(You find it hard to|You can no longer) breathe|^Your (neck is|blood is) |^You're turning|strangl|^You are (dying|suffocating)/i,
+  DOOM = /^(Stone|Slime|Strngl|FoodPois|TermIll)/;
 const TONES: [string, RegExp][] = [
+  ['bad', /^You (kill|destroy) (the )?poor |^You murderer|^You hear the shrieks|^You have a (sad|bad) feeling|^You feel guilty/i],
   ['bad', /^You (die|starve|drown|burn to|choke|turn to stone)|^(?!You\b).*\b(hits|bites|stings|kicks|butts|claws|touches|slaps|whips|gores|crushes|engulfs|swallows|strikes|punches|clubs|slashes|stabs|thrusts|swings|shoots)( you\b.*)?!|^(You are|You're) (hit|struck|bitten|burned|poisoned|jolted|splashed)|(hits|misses its grip on|digs into|burns|freezes|drains|scalds) you\b/i],
   ['warn', /\b(hungry|weak from hunger|faint|poison|stole|steals|trap ?door|explode|cursed|slowing down|limbs are|turning to|can't move|cannot move|paraly[sz]ed|blinded|can't see|confused|stunned|feverish|very sick|vomit|dizzy|door is locked|burdened|movements are|angry|shopkeeper|sense of loss|sad feeling)/i],
   ['good', /^You (kill|destroy|finish)|\b(is|are) (killed|destroyed)|^Welcome to experience level|^You feel (better|much better|strong|healthy|wise|agile|smart|charismatic|tough|hopeful|a feeling of)|resist|^You (learn|succeed)/i],
@@ -21,6 +25,8 @@ const TONES: [string, RegExp][] = [
 const tone = (s: string) => TONES.find(([, r]) => r.test(s))?.[0] ?? '';
 export function msg(s: string, urgent = false) {
   if (!s?.trim()) return;
+  const fatal = FATAL.test(s);
+  urgent ||= fatal;
   const l = $('log'),
     old = l.lastElementChild as HTMLElement | null;
   if (old?.dataset.s === s) {
@@ -35,6 +41,7 @@ export function msg(s: string, urgent = false) {
   }
   const p = el('p', { textContent: s, className: `new ${urgent ? 'urgent' : tone(s)}`.trim() });
   p.dataset.s = s;
+  if (fatal) p.dataset.fatal = '1';
   l.append(p);
   fresh.push(p);
   while (l.children.length > 200) l.firstChild!.remove();
@@ -65,7 +72,7 @@ export function status({ v, cond }: Status) {
   ].filter(a => a[1]);
   $('s-more').replaceChildren(...more.map(([a, b]) => el('span', {}, a ? a + ' ' : '', el('b', { textContent: b }))));
   $('s-cond').replaceChildren(
-    ...[v[17], v[9], ...cond].filter(s => s?.trim()).map(s => el('span', { textContent: s.trim() })),
+    ...[v[17], v[9], ...cond].filter(s => s?.trim()).map(s => el('span', { textContent: s.trim(), className: DOOM.test(s.trim()) ? 'doom' : '' })),
   );
   G.turn = +v[16] || 0;
   G.hunger = v[17].trim();
@@ -179,6 +186,41 @@ $('acts').append(
 );
 /** Komunikaty sprzed tej akcji są już przeczytane. */
 export function read() {
-  for (const p of fresh) p.classList.remove('new');
-  fresh = [];
+  const doomed = G.cond.some(c => DOOM.test(c)),
+    keep = (p: HTMLElement) => doomed && !!p.dataset.fatal;
+  for (const p of fresh) if (!keep(p)) p.classList.remove('new');
+  fresh = fresh.filter(keep);
+  fitLog();
+}
+const more = el('button', {
+  id: 'log-more',
+  type: 'button',
+  hidden: true,
+  title: 'Show all messages',
+  onclick: () => {
+    more.blur();
+    more.hidden = true;
+    $('log').classList.add('open');
+    $('log').scrollTop = 1e6;
+  },
+});
+$('log').after(more);
+/** Dużo nowych komunikatów: dziennik rośnie, a gdy to nie wystarcza, mówi, ile się nie zmieściło. */
+export function fitLog() {
+  const l = $('log');
+  l.classList.toggle('many', fresh.length > 3);
+  l.scrollTop = 1e6;
+  const top = l.getBoundingClientRect(),
+    lost = l.classList.contains('open') ? 0 : fresh.filter(p => p.getBoundingClientRect().top < top.top - 2).length;
+  more.hidden = !lost;
+  if (!lost) return;
+  more.textContent = `+${lost} more`;
+  // po dopasowaniu układu, bo nowe stany w pasku mogą jeszcze przesunąć dziennik
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const r = l.getBoundingClientRect();
+      more.style.top = (phone() ? r.bottom + 4 : r.top - 30) + 'px';
+      more.style.left = r.left + 'px';
+    }),
+  );
 }

@@ -3,7 +3,7 @@ import { G, cells, dirty, heard, key, queue, torches } from './state.js';
 import { asksDirection, modalKey, openReq } from './dialogs.js';
 import { closeModal } from './modal.js';
 import { clearMap, placeGlow, setCell, steps } from './terrain.js';
-import { drawInv, msg, status } from './hud.js';
+import { drawInv, fitLog, msg, status } from './hud.js';
 import { forgetHero, heroLook, sync } from './entities.js';
 import { $ } from './dom.js';
 import { drawMini } from './minimap.js';
@@ -69,6 +69,7 @@ export function handle(o: EngineMessage) {
       startSettings();
       break;
     case 'g':
+      if (o.k === 'w') o.n = `danger ${o.i} of 5`; // silnik podaje tylko poziom
       setCell(o);
       break;
     case 'clear':
@@ -190,6 +191,7 @@ export function handle(o: EngineMessage) {
         recordLevel();
       }
       openReq();
+      fitLog();
       if (o.kind === 'key' && o.cmd && !queue.length) arrived();
       pump();
       if (o.kind === 'key' && o.cmd) {

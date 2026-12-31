@@ -44,7 +44,7 @@ function scan() {
     if (c.k === 'm' && !(c.f & 1)) beings.push(s(c.n + (G.peace.has(key(c.x, c.y)) ? ' (peaceful)' : '')));
     else if (c.k === 'p' && !(c.f & 1)) beings.push(s(c.n + ' (tame)'));
     else if (c.k === 'i') beings.push(s('unseen monster'));
-    else if (c.k === 'w') beings.push(s('something dangerous'));
+    else if (c.k === 'w') beings.push(s(`unseen, ${c.n}`));
     else if (c.k === 'o') items.push(s(itemName(c) + (c.f & 0x80 ? ' and more' : '')));
     else if (c.k === 'b') items.push(s(c.n + ' corpse'));
     if (PLACES[c.t]) places.push(s(wayOut(c.t) ? 'way out of the dungeon' : c.t === PORTAL && G.tut ? 'portal: leave the tutorial' : PLACES[c.t][0]));

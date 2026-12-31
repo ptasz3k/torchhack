@@ -631,9 +631,11 @@ export function item(cls: number, colorIdx: number, name = '') {
   }
   return b.g;
 }
+/** Ostrzeżenia od najsłabszego (0) do najgroźniejszego (5). */
+export const WARN = [0xf0f0f0, 0x60e070, 0xf0e040, 0xff9020, 0xff3020, 0xe040ff];
 export function unknown(kind: string, idx: number) {
   const b = new B(),
-    c = kind === 'i' ? 0x9fc4ff : [0xffffff, 0xff6060, 0xff4040, 0xffa030, 0xff50ff, 0xff2020][idx % 6];
+    c = kind === 'i' ? 0x9fc4ff : WARN[idx % 6];
   b.a('sph', c, [0, 0.5, 0], 0.5, null, { opacity: 0.3, glow: 0.7 }).a('oct', c, [0, 0.5, 0], 0.24, null, {
     glow: 1.6,
   });
