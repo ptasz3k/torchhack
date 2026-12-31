@@ -1,5 +1,5 @@
-import { $, el } from './dom.js';
-import { G, H, W, cells, key, queue, tAt } from './state.js';
+import { $, el, phone } from './dom.js';
+import { G, H, W, cells, itemName, key, queue, tAt } from './state.js';
 import { pass } from './pointer.js';
 import { prefs } from './prefs.js';
 import { reply } from './protocol.js';
@@ -136,6 +136,17 @@ function route(crowd = false) {
   const [x, y] = k.split(',').map(Number);
   return { goal: hit, k, dir: STEPS.find(([dx, dy]) => G.hx + dx === x && G.hy + dy === y)![2] };
 }
+/** Znane rzeczy, które zostały na poziomie; skał, kul i łańcuchów nikt nie zbiera. */
+function leftovers() {
+  const l = [...cells.values()].filter(c => c.k === 'o' && c.i < 14 && near(c)).map(itemName);
+  if (!l.length) return '';
+  const names = [...new Set(l)],
+    some = names.slice(0, 4).join(', ') + (names.length > 4 ? ' and more' : '');
+  return (
+    ` You left ${l.length === 1 ? 'an item' : l.length + ' items'} here: ${some}. ` +
+    (phone() ? 'To fetch one, tap it under More, Nearby.' : 'To fetch one, click it in the Nearby panel (F4).')
+  );
+}
 function finished() {
   const { doors } = mem(),
     left = [...doors].some(k => [15, 16].includes(cells.get(k)?.t ?? -1)),
@@ -147,7 +158,8 @@ function finished() {
       ? ' You know the stairs down.'
       : left
         ? ''
-        : ' No stairs down yet: search (s) for hidden doors at dead ends and walls.')
+        : ' No stairs down yet: search (s) for hidden doors at dead ends and walls.') +
+    leftovers()
   );
 }
 function count() {

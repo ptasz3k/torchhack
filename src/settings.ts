@@ -2,7 +2,7 @@ import * as S from './sound.js';
 import { $, el, small } from './dom.js';
 import { G, queue } from './state.js';
 import { reportLink } from './report.js';
-import { prefs, savePrefs } from './prefs.js';
+import { PICKUP, prefs, savePrefs } from './prefs.js';
 import { setEco } from './scene.js';
 import { afterHelp, btn, open } from './modal.js';
 import { closeHelp } from './dialogs.js';
@@ -13,13 +13,20 @@ import { context } from './touch.js';
 
 /* automatyczne podnoszenie ustawia silnik, więc zmiana czeka, aż zapyta o polecenie */
 const SMALL = '$?!/="+';
-let pending: string | null = null;
+let pending: string | null = null,
+  /** domyślne, więc tylko dla nowej gry */
+  fresh = false;
 export function startSettings() {
-  pending = prefs.pickup;
+  pending = prefs.pickup ?? PICKUP;
+  fresh = prefs.pickup === null;
 }
 /** Wysyła czekającą zmianę; prawda, jeśli zajęła bieżące pytanie silnika. */
 export function sendSettings() {
   if (pending === null || G.helpOpen || G.req?.kind !== 'key' || !G.req.cmd || queue.length) return false;
+  if (fresh && G.turn > 1) {
+    pending = null;
+    return false;
+  }
   const p = pending;
   pending = null;
   reply(p ? 'o1 ' + (p === '*' ? '' : p) : 'o0');
@@ -79,7 +86,7 @@ function volume(n: string, k: 'fx' | 'amb') {
 /** Co teraz podnosi gra; null = zestaw spoza naszej listy (ustawiony w opcjach NetHacka). */
 function pickup() {
   if (pending !== null) return pending;
-  if (!G.playing || !G.opt) return prefs.pickup;
+  if (!G.playing || !G.opt) return prefs.pickup ?? PICKUP;
   if (!G.opt.pickup) return '';
   const t = [...G.opt.types].sort().join('');
   return !t ? '*' : ['$', SMALL].find(s => [...s].sort().join('') === t) ?? null;
@@ -101,6 +108,7 @@ export function settingsPanel() {
       v => {
         savePrefs({ pickup: v });
         pending = v;
+        fresh = false;
       },
       'Small magic items are scrolls, potions, wands, rings, amulets and spellbooks.',
     ),

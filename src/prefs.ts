@@ -11,7 +11,7 @@ export const prefs = {
   hints: true,
   /** przycisk Explore */
   explore: true,
-  /** automatyczne podnoszenie: klasy przedmiotów, '*' = wszystko, '' = nic, null = jak w grze */
+  /** automatyczne podnoszenie: klasy przedmiotów, '*' = wszystko, '' = nic, null = gracz jeszcze nie wybierał */
   pickup: null as string | null,
 };
 try {
@@ -23,6 +23,8 @@ try {
   if (typeof o.hints === 'boolean') prefs.hints = o.hints;
   if (typeof o.pickup === 'string') prefs.pickup = o.pickup;
 } catch {}
+/** Bez wyboru gracza nowa gra podnosi złoto; wczytana zostaje, jak była. */
+export const PICKUP = '$';
 export function savePrefs(p: Partial<typeof prefs>) {
   Object.assign(prefs, p);
   remember('nh3d-prefs', JSON.stringify(prefs));

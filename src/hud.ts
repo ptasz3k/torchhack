@@ -67,6 +67,7 @@ export function status({ v, cond }: Status) {
   $('s-cond').replaceChildren(
     ...[v[17], v[9], ...cond].filter(s => s?.trim()).map(s => el('span', { textContent: s.trim() })),
   );
+  G.turn = +v[16] || 0;
   G.hunger = v[17].trim();
   G.cond = cond;
   G.low = hp > 0 && mx > 0 && (hp < 6 || hp < mx / 7);

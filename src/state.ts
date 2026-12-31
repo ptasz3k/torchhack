@@ -25,6 +25,8 @@ interface State {
   inv: InvItem[];
   ext: ExtCommand[];
   opt: Options | null;
+  /** tura według paska stanu */
+  turn: number;
   /** punkty życia z poprzedniego stanu; null = jeszcze nieznane */
   hpOld: number | null;
   /** mało życia */
@@ -85,6 +87,7 @@ export const G: State = {
   inv: [],
   ext: [],
   opt: null,
+  turn: 0,
   hpOld: null,
   low: false,
   hunger: '',
