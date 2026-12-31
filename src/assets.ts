@@ -341,6 +341,46 @@ const horn = (c: number) => (g: THREE.Group) => {
   m.rotation.x = 0.6;
   g.add(m);
 };
+const HAIR = new THREE.MeshStandardMaterial({ color: 0xd98f22, roughness: 0.85, flatShading: true }),
+  GOLD = new THREE.MeshStandardMaterial({ color: 0xf0c050, metalness: 0.5, roughness: 0.35 }),
+  FEATHER = new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.7, side: THREE.DoubleSide }),
+  BALL = new THREE.IcosahedronGeometry(1, 1),
+  CAP = new THREE.SphereGeometry(1, 12, 7, 0, Math.PI * 2, 0, Math.PI * 0.52),
+  RING = new THREE.TorusGeometry(1, 0.045, 8, 32);
+/** Walkiria: jasne włosy z warkoczami i skrzydlata opaska; pod hełmem widać same warkocze. */
+const braids = (g: THREE.Group) => {
+  const bone = g.getObjectByName('head'),
+    head = g.getObjectByName('Knight_Head');
+  if (!bone || !head) return;
+  g.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(head, true).applyMatrix4(bone.matrixWorld.clone().invert()),
+    c = b.getCenter(new THREE.Vector3()),
+    s = b.getSize(new THREE.Vector3()).multiplyScalar(0.5),
+    put = (geo: THREE.BufferGeometry, m: THREE.Material, p: number[], size: number[], rot: number[] = [0, 0, 0]) => {
+      const e = new THREE.Mesh(geo, m);
+      e.position.set(c.x + p[0] * s.x, c.y + p[1] * s.y, c.z + p[2] * s.z);
+      e.scale.set(size[0] * s.x, size[1] * s.y, size[2] * s.z);
+      e.rotation.set(rot[0], rot[1], rot[2]);
+      e.castShadow = true;
+      bone.add(e);
+    };
+  for (const x of [-1, 1])
+    for (let i = 0; i < 6; i++) put(BALL, i === 5 ? GOLD : HAIR, [x * (0.86 - i * 0.03), -0.35 - i * 0.27, 0.12 + i * 0.09], [0.2 - i * 0.014, 0.19, 0.2 - i * 0.014]);
+  if (g.getObjectByName('Knight_Helmet')?.visible) return;
+  put(CAP, HAIR, [0, 0.1, -0.04], [1.16, 1.12, 1.18], [-0.42, 0, 0]); // czubek, z czołem na wierzchu
+  // tył głowy: pasma, a z nich warkocz na plecach
+  for (const x of [-2, -1, 0, 1, 2]) put(BALL, HAIR, [x * 0.36, -0.24, -0.78 + Math.abs(x) * 0.2], [0.34, 0.78, 0.34], [0.15, 0, x * -0.1]);
+  for (let i = 0; i < 6; i++) put(BALL, i === 5 ? GOLD : HAIR, [0, -0.95 - i * 0.27, -1 - i * 0.02], [0.27 - i * 0.02, 0.21, 0.24 - i * 0.02]);
+  put(RING, GOLD, [0, 0.36, 0.02], [1.13, 1.15, 1.1], [Math.PI / 2 - 0.12, 0, 0]);
+  const w = new THREE.Shape();
+  w.moveTo(0, 0);
+  w.quadraticCurveTo(-0.15, 0.7, -0.75, 1.0);
+  w.quadraticCurveTo(-0.5, 0.7, -0.62, 0.58);
+  w.quadraticCurveTo(-0.36, 0.46, -0.45, 0.26);
+  w.quadraticCurveTo(-0.2, 0.2, 0, 0);
+  const wing = new THREE.ShapeGeometry(w);
+  for (const x of [-1, 1]) put(wing, FEATHER, [x * 1.14, 0.3, 0.1], [0.95, 0.95, 0.95], [0, -Math.PI / 2 - x * 0.35, 0]);
+};
 const wings = (g: THREE.Group) => {
   const mt = new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -685,7 +725,7 @@ const ROLE: Record<string, Spec> = {
   ranger: { m: 'rogue_hooded', t: 0x70c070, ta: 0.5 },
   samurai: { m: 'knight', t: 0xd86050, ta: 0.55, all: true, off: BARE },
   tourist: { m: 'rogue', t: 0xffb070, ta: 0.5, off: CAPE },
-  valkyrie: { m: 'knight', t: 0xffe0a0, ta: 0.25 },
+  valkyrie: { m: 'knight', t: 0xb8c4d8, ta: 0.25, off: /_Helmet$/, extra: braids },
   wizard: { m: 'mage' },
 };
 const WEAPON: [RegExp, string | ((n: string) => string)][] = [
