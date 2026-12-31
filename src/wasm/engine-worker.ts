@@ -137,7 +137,8 @@ async function run(o: StartOptions) {
     if (!ok) return finish('the game is already open in another tab');
   }
   const clean = (v: unknown, re: RegExp, d: string) => (typeof v === 'string' && re.test(v) ? v : d);
-  const opt = [
+  const rc = typeof o.rc === 'string' ? o.rc.slice(0, 65536) : '',
+    opt = [
     `name:${clean(o.name, /^[A-Za-z]{1,20}$/, 'Adventurer')}`,
     'time',
     'showexp',
@@ -146,8 +147,9 @@ async function run(o: StartOptions) {
     'number_pad:0',
     'checkpoint',
     o.tutorial === true ? 'tutorial' : '!tutorial',
-    '!tips',
-    ...(o.brief === true ? ['!legacy'] : []),
+    // to gracz może ustawić po swojemu
+    ...(/\btips\b/.test(rc) ? [] : ['!tips']),
+    ...(o.brief === true && !/\blegacy\b/.test(rc) ? ['!legacy'] : []),
   ];
   for (const k of ['role', 'race', 'gender', 'align'] as const)
     opt.push(`${k}:${clean(o[k], /^[A-Za-z]{2,12}$/, 'random')}`);
@@ -168,11 +170,17 @@ async function run(o: StartOptions) {
           mod = m;
           m.ENV.NETHACKOPTIONS = opt.join(',');
           m.ENV.USER = 'player';
+          m.ENV.HOME = DIR; // tu silnik szuka .nethackrc; później zmienne już się nie liczą
         },
       ],
       onRuntimeInitialized: () => {
         // pliki silnika już są, main() jeszcze nie ruszył
         const m = mod;
+        // silnik czyta ten plik przed NETHACKOPTIONS, więc to, czego potrzebuje interfejs, wygrywa
+        if (rc.trim()) {
+          m.FS.writeFile(DIR + '/.nethackrc', new TextEncoder().encode(rc.replace(/\r\n?/g, '\n') + '\n'));
+          fixed.add('.nethackrc');
+        }
         m.FS.chdir(DIR); // libnhmain.c sam nie zmienia katalogu
         const keep = /^(record|x?logfile|livelog|paniclog)$/;
         for (const n of files()) if (!keep.test(n)) fixed.add(n);

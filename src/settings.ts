@@ -6,6 +6,7 @@ import { PICKUP, prefs, savePrefs } from './prefs.js';
 import { setEco } from './scene.js';
 import { afterHelp, btn, open } from './modal.js';
 import { closeHelp } from './dialogs.js';
+import { ownOptions, rcButton } from './rc.js';
 import { reply } from './protocol.js';
 import { clearHint, resetHints } from './hints.js';
 import { drawExplore, stopExplore } from './explore.js';
@@ -19,6 +20,7 @@ let pending: string | null = null,
 export function startSettings() {
   pending = prefs.pickup ?? PICKUP;
   fresh = prefs.pickup === null;
+  if (fresh && /autopickup|pickup_types/.test(ownOptions())) pending = null; // gracz ustawił to w opcjach NetHacka
 }
 /** Wysyła czekającą zmianę; prawda, jeśli zajęła bieżące pytanie silnika. */
 export function sendSettings() {
@@ -178,7 +180,7 @@ export function settingsPanel() {
     false,
     el('h3', { textContent: 'Settings' }),
     box,
-    el('div', { className: 'btns' }, btn('Close (Esc)', closeHelp, 1), reportLink('Report a bug')),
+    el('div', { className: 'btns' }, btn('Close (Esc)', closeHelp, 1), ...rcButton(settingsPanel), reportLink('Report a bug')),
   );
   G.helpOpen = true;
 }

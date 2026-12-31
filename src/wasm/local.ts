@@ -1,6 +1,6 @@
 // Wersja bez serwera: podstawia lokalny silnik pod /events, /start, /reply i /saves.
 // Dzięki temu reszta interfejsu jest identyczna w obu wersjach.
-import { host } from '../host.js';
+import { RC, host } from '../host.js';
 import { api, heroes, rescue } from './saves.js';
 import { keepOffline } from './offline.js';
 import { one } from './store.js';
@@ -42,7 +42,11 @@ function start(o: StartOptions) {
     else emit(data);
   };
   worker.onerror = e => stop(JSON.stringify({ t: 'end', why: e.message || 'could not start the engine' }));
-  worker.postMessage({ start: o });
+  let rc = '';
+  try {
+    rc = localStorage.getItem(RC) ?? '';
+  } catch {}
+  worker.postMessage({ start: { ...o, rc } });
   setTimeout(keepOffline, 15000); // najpierw niech wczyta się to, co potrzebne do gry
 }
 

@@ -50,6 +50,8 @@ function pump() {
 }
 const es = new EventSource('/events');
 es.onmessage = ev => handle(JSON.parse(ev.data));
+/** Komunikaty sprzed otwarcia okna gry; inaczej zniknęłyby razem ze starym dziennikiem. */
+const early: string[] = [];
 export function handle(o: EngineMessage) {
   switch (o.t) {
     case 'hello':
@@ -59,8 +61,10 @@ export function handle(o: EngineMessage) {
     case 'init':
       G.ext = o.ext;
       if (!G.playing) {
+        const said = early.splice(0);
         resetAll();
         setPlaying(true);
+        for (const s of said) msg(s, true); // np. błędy w opcjach gracza
       }
       startSettings();
       break;
@@ -131,6 +135,7 @@ export function handle(o: EngineMessage) {
     case 'msg':
     case 'raw':
       if (o.t === 'raw' && scoreLine(o.s)) break;
+      if (!G.playing) early.push(o.s);
       msg(o.s, !!((o.a ?? 0) & 16));
       if (o.t === 'msg') {
         heard.push(o.s);
@@ -195,6 +200,7 @@ export function handle(o: EngineMessage) {
       break;
     }
     case 'end':
+      early.length = 0;
       G.req = null;
       queue.length = 0;
       stopExplore();

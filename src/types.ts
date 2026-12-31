@@ -137,6 +137,8 @@ export interface StartOptions {
   tutorial?: boolean;
   /** szybki start: bez wstępu o bogach na pół ekranu */
   brief?: boolean;
+  /** opcje gracza w składni .nethackrc */
+  rc?: string;
 }
 
 /* Stan po stronie interfejsu. */

@@ -7,6 +7,7 @@ import { exportButton, importButton } from './transfer.js';
 import { drawMini } from './minimap.js';
 import { historyPanel, loadHistory } from './history.js';
 import { closeModal } from './modal.js';
+import { rcButton } from './rc.js';
 import { introduce } from './intro.js';
 
 // klasa: [nazwa, rasy, charaktery]; reguły z role.c
@@ -156,6 +157,7 @@ const back = () => {
   $('q-make').focus();
 };
 $('q-back').onclick = back;
+$('rc').append(...rcButton(closeModal));
 $('make').onkeydown = e => {
   if (e.key === 'Escape') back();
 };

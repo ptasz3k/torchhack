@@ -21,6 +21,9 @@ grep -q 'winweb3d.o' $P2; grep -q '@/nh' $P2
 # po pierwszym odświeżeniu karty przestałaby zapisywać punkty kontrolne
 sed -i 's|^\( *\)resuming = TRUE; /\* not starting new game \*/|&\n\1program_state.in_self_recover = FALSE;|' sys/libnh/libnhmain.c
 grep -q 'in_self_recover = FALSE' sys/libnh/libnhmain.c
+# nasze okno od pierwszej chwili: domyślne „shim” połyka komunikaty o błędach w opcjach gracza
+sed -i 's|choose_windows(DEFAULT_WINDOW_SYS);|choose_windows("web3d");|' sys/libnh/libnhmain.c
+grep -q 'choose_windows("web3d")' sys/libnh/libnhmain.c
 # jedna osoba na przeglądarkę: pliki gry noszą imię postaci, bez limitu graczy
 sed -i 's/^MAXPLAYERS=.*/MAXPLAYERS=0/; s/^OPTIONS=perm_invent/#&/; s/^WIZARDS=.*/WIZARDS=/' sys/libnh/sysconf
 (cd sys/unix && sh setup.sh hints/linux.501)

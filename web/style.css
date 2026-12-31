@@ -152,3 +152,7 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 #side .glass{background:rgba(17,20,29,.95)}
 /* długie listy */
 #box .find{padding:7px 12px}.num{align-self:center;margin-left:auto;color:var(--gold)}.it.cur{outline:1px solid var(--gold)}
+/* opcje NetHacka */
+.rc{width:min(620px,80vw);overflow:visible}.rc p{color:var(--dim);margin:0 0 10px}.rc textarea{width:100%;min-height:180px;background:#07090e;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:9px 12px;font:13px/1.5 ui-monospace,Consolas,monospace;resize:vertical}.m .rc{width:auto}.m .rc textarea{font-size:16px}
+#rc button{background:none;border:0;padding:6px 0 0;font-size:13px;color:var(--gold);text-decoration:underline;text-underline-offset:3px}
+@media(max-height:700px){#rc{display:none}}

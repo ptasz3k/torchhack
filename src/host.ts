@@ -23,4 +23,6 @@ export interface Unsaved {
   retry(): Promise<void>;
 }
 /** Ustawia to wasm/local.ts; wersja natywna trzyma zapisy w zwykłych plikach. */
+/** Własne opcje NetHacka w tej przeglądarce. */
+export const RC = 'nh3d-rc';
 export const host: { saves: SaveTransfer | null; unsaved: Unsaved | null } = { saves: null, unsaved: null };
