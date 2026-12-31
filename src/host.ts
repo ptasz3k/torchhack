@@ -15,5 +15,12 @@ export interface SaveTransfer {
   /** Sprawdza plik; błąd ma opis dla gracza. */
   unpack(file: Blob): Promise<PendingSave>;
 }
+/** Koniec gry, której przeglądarka nie dała zapisać; istnieje już tylko w pamięci tej karty. */
+export interface Unsaved {
+  name: string;
+  /** kopia bohatera do pliku; null, gdy już nie żyje */
+  pack: (() => Promise<Blob>) | null;
+  retry(): Promise<void>;
+}
 /** Ustawia to wasm/local.ts; wersja natywna trzyma zapisy w zwykłych plikach. */
-export const host: { saves: SaveTransfer | null } = { saves: null };
+export const host: { saves: SaveTransfer | null; unsaved: Unsaved | null } = { saves: null, unsaved: null };

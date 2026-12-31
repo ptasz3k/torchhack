@@ -1,7 +1,7 @@
 // Zapisy postaci w IndexedDB oraz ich eksport i import jako jeden plik.
 import * as store from './store.js';
 import type { GameFile } from './store.js';
-import type { PendingSave, SaveTransfer } from '../host.js';
+import type { PendingSave, SaveTransfer, Unsaved } from '../host.js';
 
 const FORMAT = 'torchhack-save',
   VERSION = 1;
@@ -44,9 +44,10 @@ function toBase64(d: Uint8Array) {
 }
 const fromBase64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
-async function pack(name: string) {
+const pack = async (name: string) => packed(name, await store.all());
+async function packed(name: string, list: GameFile[]) {
   const files: SaveFile['files'] = {};
-  for (const [n, d] of await store.all()) if (ownerOf(n) === name) files[n] = toBase64(d);
+  for (const [n, d] of list) if (ownerOf(n) === name) files[n] = toBase64(d);
   if (!Object.keys(files).some(starts)) throw new Error('there is no saved game for ' + name);
   const o: SaveFile = { format: FORMAT, version: VERSION, name, date: new Date().toISOString(), files };
   const gz = new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('gzip'));
@@ -109,4 +110,17 @@ async function unpack(file: Blob): Promise<PendingSave> {
       }),
   };
 }
+/** Pliki, których silnik nie zdołał zapisać przed końcem. */
+export const rescue = (name: string, files: GameFile[]): Unsaved => ({
+  name,
+  pack: files.some(([n]) => ownerOf(n) === name && starts(n)) ? () => packed(name, files) : null,
+  retry: () =>
+    whileIdle(async () => {
+      store.reopen();
+      // cudzych bohaterów nie rusza: mogła ich już zmienić gra w innej karcie
+      const own = files.filter(([n]) => [name, null].includes(ownerOf(n))),
+        now = new Set(own.map(([n]) => n));
+      await store.commit(own, (await store.names()).filter(n => ownerOf(n) === name && !now.has(n)));
+    }),
+});
 export const api: SaveTransfer = { pack, unpack };

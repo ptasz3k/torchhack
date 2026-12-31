@@ -6,6 +6,8 @@ import { clearHint } from './hints.js';
 import { cardPanel, type Result } from './card.js';
 import { reportLink } from './report.js';
 import { historyPanel } from './history.js';
+import { host } from './host.js';
+import { download } from './transfer.js';
 
 /* Koniec gry: silnik podaje przyczynę śmierci, potem podsumowanie i tabelę wyników zwykłym tekstem. */
 let by = '',
@@ -79,9 +81,42 @@ const leave = () => {
   resetAll();
   setPlaying(false);
 };
-export function endScreen(why: string) {
+/** Przeglądarka nie zapisała końca gry: jedyna kopia jest w pamięci tej karty. */
+function unsavedPanel(why: string) {
+  const u = host.unsaved!,
+    note = el('p', { className: 'hint' });
+  note.setAttribute('role', 'status');
+  const done = (lost = false) => {
+      host.unsaved = null;
+      endScreen(why, lost);
+    },
+    say = (e: unknown) => (note.textContent = 'It did not work: ' + (e instanceof Error ? e.message : String(e)));
+  open(
+    false,
+    el(
+      'div',
+      { className: 'items end' },
+      el('h3', { textContent: 'The game is not saved yet' }),
+      el('p', {
+        textContent:
+          'The browser refused to store the game, perhaps because there is no space left. Do not close this page.' +
+          (u.pack ? ' Free some space and try again, or save the hero to a file. You can load the file later from the start screen.' : ' Free some space and try again to keep the result.'),
+      }),
+      note,
+    ),
+    el(
+      'div',
+      { className: 'btns' },
+      btn('Try again', () => void u.retry().then(() => done(), say), 1),
+      ...(u.pack ? [btn('Save to file', () => void u.pack!().then(b => (download(u.name, b), (note.textContent = 'Saved to a file.')), say))] : []),
+      btn('Continue without saving', () => done(true)),
+    ),
+  );
+}
+export function endScreen(why: string, lost = false) {
+  if (host.unsaved) return unsavedPanel(why);
   clearHint();
-  const saved = /^Be seeing you/.test(bye),
+  const saved = /^Be seeing you/.test(bye) && !lost,
     r = sum && result(sum),
     body = r
       ? resultView(r)
@@ -92,7 +127,9 @@ export function endScreen(why: string) {
               ? 'The game engine stopped: ' + why
               : saved
                 ? 'You can continue it from the start screen.'
-                : 'The game has ended.',
+                : lost
+                  ? 'The browser did not store it. An older state of the game may still be on the start screen.'
+                  : 'The game has ended.',
           }),
         ];
   open(

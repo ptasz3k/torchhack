@@ -109,7 +109,15 @@ async function finish(why: string) {
         }
     }
     // awaria w samouczku: jego plików nie da się wczytać
-    if (mod && !(tutorial && why)) await persist();
+    if (mod && !(tutorial && why)) {
+      let ok = await persist();
+      for (let i = 0; i < 3 && !ok; i++) {
+        await new Promise(r => setTimeout(r, 700));
+        ok = await persist();
+      }
+      // ten wątek zaraz zniknie, a z nim jedyna aktualna kopia: oddaj ją stronie
+      if (!ok) postMessage({ unsaved: [...files()].filter(n => !fixed.has(n)).map((n): GameFile => [n, mod.FS.readFile(`${DIR}/${n}`)]) });
+    }
   } finally {
     post(JSON.stringify({ t: 'end', why }));
   }

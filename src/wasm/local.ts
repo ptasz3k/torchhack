@@ -1,7 +1,7 @@
 // Wersja bez serwera: podstawia lokalny silnik pod /events, /start, /reply i /saves.
 // Dzięki temu reszta interfejsu jest identyczna w obu wersjach.
 import { host } from '../host.js';
-import { api, heroes } from './saves.js';
+import { api, heroes, rescue } from './saves.js';
 import { keepOffline } from './offline.js';
 import { one } from './store.js';
 import type { StartOptions } from '../types.js';
@@ -28,6 +28,7 @@ function start(o: StartOptions) {
   if (worker) return;
   navigator.storage?.persist?.(); // prośba, by przeglądarka nie usuwała zapisów przy braku miejsca
   session(o.name);
+  host.unsaved = null;
   worker = new Worker(new URL('./engine-worker.js', import.meta.url), { type: 'module' });
   const stop = (line: string) => {
     worker?.terminate();
@@ -35,7 +36,11 @@ function start(o: StartOptions) {
     session('');
     emit(line);
   };
-  worker.onmessage = ({ data }) => (data.startsWith('{"t":"end"') ? stop(data) : emit(data));
+  worker.onmessage = ({ data }) => {
+    if (typeof data !== 'string') host.unsaved = rescue(o.name, data.unsaved);
+    else if (data.startsWith('{"t":"end"')) stop(data);
+    else emit(data);
+  };
   worker.onerror = e => stop(JSON.stringify({ t: 'end', why: e.message || 'could not start the engine' }));
   worker.postMessage({ start: o });
   setTimeout(keepOffline, 15000); // najpierw niech wczyta się to, co potrzebne do gry

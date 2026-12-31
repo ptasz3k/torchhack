@@ -8,20 +8,23 @@ const tell = (s: string, bad = false) => {
 };
 const reason = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+export function download(name: string, file: Blob) {
+  const url = URL.createObjectURL(file),
+    d = new Date(),
+    day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'),
+    a = el('a', { href: url, download: `torchhack-${name}-${day}.save` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
 /** Przycisk "Save to file" obok zapisanej postaci. */
 export function exportButton(name: string) {
   const api = host.saves;
   if (!api) return [];
   const save = async () => {
     try {
-      const url = URL.createObjectURL(await api.pack(name));
-      const d = new Date(),
-        day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
-      const a = el('a', { href: url, download: `torchhack-${name}-${day}.save` });
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      download(name, await api.pack(name));
       tell(`Saved a copy of ${name}. Load it on another device with “Load from file”.`);
     } catch (e) {
       tell('Could not save the file: ' + reason(e), true);
