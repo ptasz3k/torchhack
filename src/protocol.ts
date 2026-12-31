@@ -17,7 +17,7 @@ import { arrived, drawNearby } from './nearby.js';
 import { clearHint, hintMessage, hintStatus, updateHint } from './hints.js';
 import { showIntro } from './intro.js';
 import { sendSettings, startSettings } from './settings.js';
-import { yaws } from './camera.js';
+import { faceOpen, walked, yaws } from './camera.js';
 import type { EngineMessage, Hero, Point } from './types.js';
 
 /** Odpowiedź na bieżące pytanie silnika. */
@@ -77,6 +77,10 @@ export function handle(o: EngineMessage) {
       break;
     case 'hero':
       walk(o);
+      if (o.lvl !== G.lvl) {
+        walked(0, 0);
+        arrivedOn = true;
+      } else if (o.x !== G.hx || o.y !== G.hy) walked(o.x - G.hx, o.y - G.hy);
       if (G.hx !== o.x || G.hy !== o.y) G.terrDirty = true;
       if (o.lvl !== G.lvl) {
         G.lvl = o.lvl;
@@ -177,6 +181,8 @@ export function handle(o: EngineMessage) {
       if (sendSettings()) break;
       drawNearby();
       if (o.kind === 'key' && o.cmd) {
+        if (arrivedOn) faceOpen();
+        arrivedOn = false;
         updateHint();
         recordLevel();
       }
@@ -227,6 +233,8 @@ export function resetAll() {
   closeModal();
   G.snapCam = true;
 }
+/** nowy poziom, jeszcze bez pytania o polecenie */
+let arrivedOn = false;
 let stepAt = 0;
 function walk(o: Hero) {
   // kroki: silnik ich nie zgłasza

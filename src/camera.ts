@@ -29,10 +29,45 @@ export const near = (a: number, ref: number) => a + Math.round((ref - a) / (2 * 
 const slot = (v: ViewMode) => (v === 'iso' || v === 'top' ? 'iso' : 'walk');
 export const tgt = new THREE.Vector3(40, 0, 10);
 const look = new THREE.Vector3();
+/* W którą stronę patrzeć przy bohaterze: tam, gdzie szedł, a gdy tam ściana, to gdzie najdalej widać. */
+let heading = -1,
+  /** gdzie stał, gdy ostatnio patrzyło się jego oczami */
+  stood = '';
+const here = () => `${G.born}:${G.lvl}:${G.hx},${G.hy}`;
+/** Bohater przeszedł o (dx, dy); inny poziom albo skok: kierunek nieznany. */
+export function walked(dx: number, dy: number) {
+  heading = Math.max(Math.abs(dx), Math.abs(dy)) === 1 ? (Math.round(Math.atan2(dx, -dy) / Q) + 8) % 8 : -1;
+}
+function outlook() {
+  const room = (d: number) => {
+    const dx = Math.round(Math.sin(d * Q)),
+      dy = -Math.round(Math.cos(d * Q));
+    let n = 0;
+    while (n < 9 && tAt(G.hx + dx * (n + 1), G.hy + dy * (n + 1)) >= 0 && !solid(G.hx + dx * (n + 1), G.hy + dy * (n + 1))) n++;
+    return n;
+  };
+  if (heading >= 0 && room(heading)) return -heading * Q;
+  let best = 0,
+    most = 0;
+  for (const d of [0, 2, 4, 6, 1, 3, 5, 7])
+    if (room(d) > most) {
+      best = d;
+      most = room(d);
+    }
+  return -best * Q;
+}
+/** Po wejściu na poziom, gdy mapa wokół już jest znana. */
+export function faceOpen() {
+  if (over()) return;
+  G.yaw = G.yawT = outlook();
+  G.terrDirty = true;
+}
 export function setView(v: ViewMode) {
   // faktyczny widok; wybieranie pola na mapie chwilowo wraca do izometrii
   yaws[slot(G.view)] = G.yawT;
+  if (!over()) stood = here();
   G.view = v;
+  if (!over() && stood !== here()) yaws.walk = outlook();
   G.yaw = G.yawT = yaws[slot(v)];
   G.trans = departure();
   G.terrDirty = true;
@@ -42,11 +77,11 @@ const departure = () =>
   calm || !G.playing
     ? null
     : { t0: performance.now(), p: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov };
-/** Domyślne ustawienie kamery w bieżącym widoku: przodem na północ, zwykłe pochylenie i zbliżenie. */
+/** Domyślne ustawienie kamery w bieżącym widoku: przodem na północ (przy bohaterze: tam, gdzie jest przejście), zwykłe pochylenie i zbliżenie. */
 export function resetView() {
   const from = departure();
   G.trans = from && { ...from, same: true };
-  G.yawT = near(0, G.yaw);
+  G.yawT = near(over() ? 0 : outlook(), G.yaw);
   Object.assign(cams[G.view], HOMES[G.view]);
   G.terrDirty = true;
   buildTerrain();
@@ -64,12 +99,26 @@ export function setMode(m: ViewMode) {
 }
 /** Postęp przejścia między widokami, od 0 do 1. */
 export const glide = (t: { t0: number }, now: number) => 1 - (1 - Math.min(1, (now - t.t0) / 550)) ** 3;
+let lift = 0;
+/** Jak daleko za bohatera może odejść kamera, zanim wejdzie w ścianę. */
+function blocked(d: number, pitch: number, sx: number, sz: number) {
+  const cp = Math.cos(pitch),
+    sp = Math.sin(pitch);
+  for (let q = 0.5; q < d; q += 0.1)
+    if (0.75 + standY + sp * q < 1.12 && solid(Math.round(tgt.x + sx * cp * q), Math.round(tgt.z + sz * cp * q))) return q;
+  return d;
+}
 export function placeCamera(gx: number, gz: number, dt: number, now: number) {
   const c = cams[G.view],
-    cp = Math.cos(c.pitch),
-    sp = Math.sin(c.pitch),
     sx = Math.sin(G.yaw),
     sz = Math.cos(G.yaw);
+  // ściana za plecami: kamera unosi się ponad nią, zamiast wjeżdżać w głowę bohatera
+  let up = c.pitch;
+  if (G.view === 'tpp') while (up < 1.3 && blocked(c.zoom, up, sx, sz) < c.zoom) up += 0.05;
+  lift += (up - c.pitch - lift) * (G.snapCam ? 1 : Math.min(1, dt * 7));
+  const pitch = c.pitch + (G.view === 'tpp' ? lift : 0),
+    cp = Math.cos(pitch),
+    sp = Math.sin(pitch);
   if (G.snapCam) {
     tgt.set(gx, 0, gz);
     G.snapCam = false;
@@ -87,17 +136,9 @@ export function placeCamera(gx: number, gz: number, dt: number, now: number) {
     camera.position.set(tgt.x, y, tgt.z);
     look.set(tgt.x - sx * cp, y + sp, tgt.z - sz * cp);
   } else {
-    let d = c.zoom * (G.view === 'tpp' ? 1 : tall);
+    const d = c.zoom * (G.view === 'tpp' ? 1 : tall);
     const base = G.view === 'tpp' ? 0.75 + standY : 0.3;
     if (G.view === 'tpp') fov = 55 * Math.min(1.4, tall);
-    if (G.view === 'tpp')
-      for (let q = 0.5; q < d; q += 0.1) {
-        const y = base + sp * q;
-        if (y < 1.12 && solid(Math.round(tgt.x + sx * cp * q), Math.round(tgt.z + sz * cp * q))) {
-          d = Math.max(0.6, q - 0.25);
-          break;
-        }
-      }
     camera.position.set(tgt.x + sx * cp * d, (G.view === 'tpp' ? base : 0) + sp * d, tgt.z + sz * cp * d);
     look.set(tgt.x, base, tgt.z);
     if (G.view === 'tpp') look.set(tgt.x - sx * 0.8, base, tgt.z - sz * 0.8);
