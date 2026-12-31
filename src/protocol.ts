@@ -1,7 +1,7 @@
 import * as S from './sound.js';
 import * as A from './assets.js';
 import { G, cells, dirty, heard, key, queue, torches } from './state.js';
-import { modalKey, openReq } from './dialogs.js';
+import { asksDirection, modalKey, openReq } from './dialogs.js';
 import { closeModal } from './modal.js';
 import { clearMap, placeGlow, setCell, steps } from './terrain.js';
 import { drawInv, msg, status } from './hud.js';
@@ -28,7 +28,7 @@ export function reply(p: string) {
   closeModal();
   fetch('/reply', { method: 'POST', body: id + ' ' + p });
 }
-/** Klawisze (kody) lub kliknięcia ("c<x> <y> 1") do wykonania po kolei. */
+/** Klawisze (kody), kroki ("k<kod>") lub kliknięcia ("c<x> <y> 1") do wykonania po kolei. Krok nie odpowiada na pytania inne niż o kierunek. */
 export function push(...a: (number | string)[]) {
   stopExplore();
   queue.push(...a);
@@ -40,6 +40,9 @@ function pump() {
   if (G.req.kind === 'key') {
     queue.shift();
     reply(typeof next === 'number' ? 'k' + next : next);
+  } else if (asksDirection() && /^k\d+$/.test(String(next))) {
+    queue.shift();
+    modalKey(String.fromCharCode(+String(next).slice(1)));
   } else if ((G.req.kind === 'yn' || (G.req.kind === 'menu' && G.req.how)) && typeof next === 'number') {
     queue.shift();
     modalKey(String.fromCharCode(next));

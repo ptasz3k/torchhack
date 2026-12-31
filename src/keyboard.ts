@@ -1,7 +1,7 @@
 import { G, VIEWS, isView, queue } from './state.js';
 import { $, remember } from './dom.js';
 import { Q, over, resetView, setMode } from './camera.js';
-import { closeHelp, help, modalKey } from './dialogs.js';
+import { asksDirection, closeHelp, help, modalKey, moveFocus } from './dialogs.js';
 import { sync } from './entities.js';
 import { drawMini } from './minimap.js';
 import { read } from './hud.js';
@@ -104,13 +104,15 @@ addEventListener('keydown', e => {
   }
   const tag = (e.target as HTMLElement).tagName;
   if (tag === 'INPUT') return;
-  if (tag === 'BUTTON' && (e.key === 'Enter' || e.key === ' ') && G.req?.kind !== 'key') return;
+  // tylko przycisk w oknie; ten pod spodem, kliknięty wcześniej, nie może przejąć odpowiedzi
+  if (tag === 'BUTTON' && (e.key === 'Enter' || e.key === ' ') && $('box').contains(e.target as Node)) return;
   if (['Shift', 'Control', 'Alt', 'AltGraph', 'Tab'].includes(e.key) || /^F\d/.test(e.key)) return;
-  if (e.key === 'Home') return resetView();
+  if (e.code === 'Home' || (e.key === 'Home' && !e.code)) return resetView();
   if (e.ctrlKey && 'rcv'.includes(e.key) && e.key !== 'v') return; // odświeżanie i kopiowanie zostają przeglądarce
   e.preventDefault();
   const d = DIR[e.code] ?? DIR[e.key];
   let k = e.key;
+  if (d !== undefined && G.req && !['key', 'menu'].includes(G.req.kind) && !asksDirection()) return moveFocus(d);
   if (d !== undefined && G.req?.kind !== 'menu') {
     const side = /^Arrow(Left|Right)$/.test(e.code || e.key) && !over();
     if (side && !e.shiftKey && (!G.req || G.req.kind === 'key')) {
@@ -136,5 +138,5 @@ addEventListener('keydown', e => {
   if (e.ctrlKey) c &= 31;
   else if (e.altKey) c |= 128;
   read();
-  if (queue.length < 2) push(c);
+  if (queue.length < 2) push(d === undefined ? c : 'k' + c);
 });

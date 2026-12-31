@@ -1,4 +1,4 @@
-import { el, phone } from './dom.js';
+import { $, el, phone } from './dom.js';
 import { G, queue } from './state.js';
 import { afterHelp, btn, closeModal, open } from './modal.js';
 import { icon } from './icons.js';
@@ -82,7 +82,7 @@ function openYn(req: YnReq) {
   const h = el('h3', { textContent: req.q }),
     names: Record<string, string> = { y: 'Yes', n: 'No', q: 'Quit', a: 'All', '#': 'Count…' };
   const send = (c: string) => (c === '#' ? askCount() : reply(String(c.charCodeAt(0))));
-  if (/direction/i.test(req.q)) {
+  if (asksDirection()) {
     const pad = el(
       'div',
       { className: 'pad' },
@@ -355,6 +355,18 @@ export function closeHelp() {
   closeModal();
   if (afterHelp.f()) return;
   if (G.req) openReq();
+}
+/** Pytanie o kierunek; w innych pytaniach strzałki nie są literami. */
+export const asksDirection = () => G.req?.kind === 'yn' && /direction/i.test(G.req.q);
+/** Strzałka w oknie: przechodzi między przyciskami, zamiast odpowiadać za gracza. */
+export function moveFocus(d: number) {
+  const p = $('box').querySelector('pre');
+  if (p && p.scrollHeight > p.clientHeight + 4) return p.scrollBy(0, (d < 2 || d > 5 ? -1 : 1) * (d % 2 ? 0.8 * p.clientHeight : 60));
+  const l = [...$('box').querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input')];
+  if (!l.length) return;
+  const i = l.indexOf(document.activeElement as HTMLElement),
+    back = d === 0 || d === 6 || d === 7;
+  l[i < 0 ? 0 : (i + (back ? l.length - 1 : 1)) % l.length].focus();
 }
 /** Klawisz, gdy silnik czeka na odpowiedź w oknie. */
 export function modalKey(k: string) {

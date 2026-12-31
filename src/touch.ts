@@ -4,7 +4,7 @@ import { sync } from './entities.js';
 import { drawMini } from './minimap.js';
 import { dirKey, toggleLabels } from './keyboard.js';
 import { read } from './hud.js';
-import { closeHelp, help, modalKey } from './dialogs.js';
+import { asksDirection, closeHelp, help, modalKey, moveFocus } from './dialogs.js';
 import { nearbyPanel, stairs, stairsLabel } from './nearby.js';
 import { settingsPanel } from './settings.js';
 import { btn, open } from './modal.js';
@@ -27,8 +27,8 @@ export function step(d: number, run: boolean) {
   if (run) k = k.toUpperCase();
   G.autoTurn = false;
   read();
-  if (G.req && G.req.kind !== 'key') modalKey(k);
-  else if (queue.length < 2) push(k.charCodeAt(0));
+  if (G.req && G.req.kind !== 'key') asksDirection() ? modalKey(k) : moveFocus(d);
+  else if (queue.length < 2) push('k' + k.charCodeAt(0));
 }
 export const act = (...a: number[]) => {
   G.autoTurn = true;

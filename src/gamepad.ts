@@ -1,7 +1,7 @@
 import { $, calm } from './dom.js';
 import { G, VIEWS, queue, tAt } from './state.js';
 import { LIM, cams, over, resetView, setMode } from './camera.js';
-import { closeHelp, modalKey } from './dialogs.js';
+import { asksDirection, closeHelp, modalKey } from './dialogs.js';
 import { act, sheet, step } from './touch.js';
 import { nearbyPanel } from './nearby.js';
 import { settingsPanel } from './settings.js';
@@ -103,10 +103,9 @@ function cancel() {
   if (k) modalKey('Escape');
   else $('box').querySelector<HTMLElement>('.pri')?.click();
 }
-const asksDirection = () => !G.helpOpen && G.req?.kind === 'yn' && /direction/i.test(G.req.q);
 function pressInPanel(i: number, r: HTMLElement) {
   if (i === 0) {
-    if (asksDirection() && !focused(r)) return modalKey('.');
+    if ((!G.helpOpen && asksDirection()) && !focused(r)) return modalKey('.');
     const e = focused(r) ?? first(r);
     if (e instanceof HTMLInputElement) {
       if (e.type === 'text') r.querySelector<HTMLElement>('.pri,#make .go')?.focus();
@@ -161,7 +160,7 @@ export function pollPad(now: number) {
     }
   }
   const r = panel();
-  if (r && r === $('box') && root.classList.contains('gp') && !focused(r) && !asksDirection()) focus(first(r));
+  if (r && r === $('box') && root.classList.contains('gp') && !focused(r) && !(!G.helpOpen && asksDirection())) focus(first(r));
   const lost = hp !== null && G.hpOld !== null && G.hpOld < hp;
   hp = G.hpOld;
   if (lost) hold = true;
@@ -172,7 +171,7 @@ export function pollPad(now: number) {
   } else if (d !== dir || (!hold && now > dirAt && frames > 3)) {
     // pierwszy krok od razu, następne po chwili i dopiero gdy gra skończy poprzedni
     const again = d === dir;
-    if (r && !asksDirection()) {
+    if (r && !(!G.helpOpen && asksDirection())) {
       if (!again || now > dirAt) move(r, d);
       dirAt = now + (again ? 110 : 380);
       dir = d;
@@ -181,7 +180,7 @@ export function pollPad(now: number) {
       const turn = (d === 2 || d === 6) && !over();
       dirAt = now + (turn ? (again ? 220 : 350) : again ? 130 : 300);
       dir = d;
-      if (asksDirection() || down[5]) hold = true;
+      if ((!G.helpOpen && asksDirection()) || down[5]) hold = true;
     }
   }
   down.forEach((x, i) => {
