@@ -1,11 +1,10 @@
 import * as S from './sound.js';
-import * as A from './assets.js';
 import { G, cells, dirty, heard, key, queue, torches } from './state.js';
 import { asksDirection, modalKey, openReq } from './dialogs.js';
 import { closeModal } from './modal.js';
 import { clearMap, placeGlow, setCell, steps } from './terrain.js';
 import { drawInv, msg, status } from './hud.js';
-import { heroEnt, sync } from './entities.js';
+import { forgetHero, heroLook, sync } from './entities.js';
 import { $ } from './dom.js';
 import { drawMini } from './minimap.js';
 import { context } from './touch.js';
@@ -113,8 +112,7 @@ export function handle(o: EngineMessage) {
     case 'inv': {
       G.inv = o.i;
       drawInv();
-      const e = heroEnt(),
-        hk = e ? A.heroSpec(e.n, G.inv)?.key || '' : '';
+      const hk = heroLook();
       if (hk !== G.heroKey) {
         G.heroKey = hk;
         dirty.add(key(G.hx, G.hy));
@@ -210,6 +208,7 @@ es.onerror = () => {
 };
 export function resetAll() {
   G.lvl = -1;
+  forgetHero();
   clearMap();
   sync();
   $('log').textContent = '';

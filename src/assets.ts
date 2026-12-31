@@ -44,6 +44,8 @@ export interface Spec extends Paint {
   extra?: (g: THREE.Group) => void;
   /** centaur: tułów tej postaci zamiast szyi konia */
   rider?: Spec;
+  /** wierzchowiec: jeździec siedzi w siodle, a szyja zostaje */
+  saddle?: boolean;
   key?: string;
 }
 /** Odtwarzane klipy postaci. */
@@ -265,11 +267,14 @@ export function creature(o: Spec) {
   g.userData.top = sz.y * k + (o.fly || 0);
   o.extra?.(g);
   if (rider) {
-    s.getObjectByName('Neck1')?.scale.setScalar(0.001);
-    rider.position.set(0, 0.2, 0.26);
+    if (o.saddle) rider.position.set(0, sz.y * k * 0.34 + (o.fly || 0), -0.04);
+    else {
+      s.getObjectByName('Neck1')?.scale.setScalar(0.001);
+      rider.position.set(0, 0.2, 0.26);
+    }
     g.add(rider);
     g.userData.rider = rider;
-    g.userData.top = rider.userData.top + 0.2;
+    g.userData.top = rider.userData.top + rider.position.y;
   }
   return g;
 }
@@ -748,6 +753,11 @@ export const weaponFor = (n: string) => {
   for (const [re, w] of WEAPON) if (re.test(n)) return typeof w === 'function' ? w(n) : w;
   return null;
 };
+/** Bohater na wierzchowcu; nogi modelu stoją prosto, więc w siodle ich nie widać. */
+export function mounted(steed: Spec, hero: Spec): Spec {
+  const off = hero.off ? hero.off.source + '|' : '';
+  return { ...steed, saddle: true, rider: { ...hero, h: 0.8, off: new RegExp(off + '_(LegLeft|LegRight|Cape)$') } };
+}
 export function heroSpec(role: string, inv?: InvItem[] | null) {
   const b = ROLE[role.toLowerCase()];
   if (!b) return null;

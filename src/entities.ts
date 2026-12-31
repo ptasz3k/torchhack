@@ -53,14 +53,37 @@ function outline(g: THREE.Object3D, col: number) {
     o.parent!.add(q);
   }
 }
+/** Ostatnio widziany bohater: jego pole i rola. Silnik nie rysuje go, gdy sam siebie nie widzi. */
+let self: Cell | null = null;
+let ridden = '';
+const GHOST = 'ghost';
+const faint = new WeakMap<THREE.Material, THREE.Material>();
+/** Przezroczysta kopia materiałów niewidzialnego bohatera. */
+function fade(g: THREE.Object3D) {
+  const f = (m: THREE.Material) => {
+    let q = faint.get(m);
+    if (!q) {
+      q = m.clone();
+      q.transparent = true;
+      q.opacity = 0.32;
+      faint.set(m, q);
+    }
+    return q;
+  };
+  g.traverse(o => {
+    if (isMesh(o)) o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material);
+  });
+}
 const stone = mat(0x8d9299, { roughness: 0.95 });
 function model3d(c: Cell, w: THREE.Group) {
   // model z paczki; zanim się wczyta, stoi zastępczy
-  const spec =
+  let spec =
     (c.f & 1 && String.fromCharCode(c.ch) === '@' && A.heroSpec(c.n, G.playing ? G.inv : null)) ||
     (c.ch === 64 && A.heroSpec(c.n)) ||
     A.monsterSpec(c.ch, c.c, c.n);
   if (!spec) return null;
+  const up = c.f & 1 && c.f & RIDDEN && ridden && A.heroSpec(ridden, G.inv);
+  if (up) spec = A.mounted(spec, up);
   const g = A.creature(spec);
   if (!g) {
     w.userData.wait = A.missing(spec);
@@ -93,7 +116,9 @@ function model3d(c: Cell, w: THREE.Group) {
   }
   return g;
 }
-function build(c: Cell) {
+/** bohater siedzi na tym potworze */
+const RIDDEN = 0x20;
+function build(c: Cell, unseen = false) {
   const w = new THREE.Group();
   let g: THREE.Object3D | null = 'mpsb'.includes(c.k) ? model3d(c, w) : c.k === 'o' ? A.itemModel(c.i, c.n, c.c) : null;
   if (g) {
@@ -112,6 +137,7 @@ function build(c: Cell) {
     g.add(m);
   } else return w;
   w.add(g);
+  if (unseen) fade(g);
   if (c.k === 'm' || c.k === 'p') outline(g, c.f & 1 ? 0xffd070 : c.k === 'p' ? 0x2f9a58 : 0x5a1010);
   const ring = (col: number, r: number, op: number) => {
     const m = new THREE.Mesh(ringG, mat(col, { glow: 1.1, opacity: op }));
@@ -134,22 +160,74 @@ export const ringG = new THREE.RingGeometry(0.4, 0.46, 32);
 /** Opis wyglądu pola: póki się nie zmieni, model zostaje. */
 const sig = (c?: Cell) =>
   c && c.f & 1 && 'mp'.includes(c.k)
-    ? 'H' + c.n + c.c + G.heroKey
+    ? 'H' + c.n + c.c + (c.f & RIDDEN) + G.heroKey
     : c && 'mposbiwz'.includes(c.k)
       ? c.k + c.i + '|' + c.n + '|' + c.c + (c.f & 0x80 ? '+' : '')
       : '';
 A.onLoad(n => {
   for (const [k, e] of ents)
     if (e.g.userData.wait === n) {
-      const c = cells.get(k);
+      const c = k === GHOST ? self : cells.get(k);
       if (!c) continue;
-      const g = build(c);
+      const g = build(c, k === GHOST);
       g.position.copy(e.g.position);
       g.rotation.copy(e.g.rotation);
       world.remove(e.g);
       world.add((e.g = g));
     }
 });
+/** Pilnuje, żeby niewidzialny bohater też stał na mapie, tylko przezroczysty. */
+function haunt(step: boolean, gone: Entity[]) {
+  let shown = !G.playing;
+  for (const c of cells.values())
+    if (c.f & 1 && (c.k === 'm' || c.k === 'p')) {
+      shown = true;
+      if (!G.playing) break;
+      if (c.ch === 64) ridden = c.n;
+      self = { ...c };
+    } else if (c.k === 'z') shown = true;
+  let e = ents.get(GHOST);
+  if (shown || step) {
+    // w trakcie tury pole bohatera bywa jeszcze nieprzerysowane
+    if (e && shown) {
+      ents.delete(GHOST);
+      world.remove(e.g);
+    }
+    return;
+  }
+  const c: Cell = { ...(self ?? { ch: 64, c: 7, i: 0, t: 19, k: 'm', f: 1, n: 'human', eff: null }), x: G.hx, y: G.hy },
+    s = sig(c);
+  self = c;
+  const was = gone.findIndex(q => q.s[0] === 'H'),
+    old = was < 0 ? e : gone.splice(was, 1)[0];
+  if (!e || e.s !== s) {
+    const g = build(c, true);
+    g.position.set(c.x, 0, c.y);
+    if (old) {
+      g.position.copy(old.g.position);
+      g.rotation.copy(old.g.rotation);
+      world.remove(old.g);
+    }
+    world.add(g);
+    e = { s, x: c.x, y: c.y, n: c.n, k: c.k, g, rot: old?.rot ?? 0.3, born: 0 };
+    if (old) Object.assign(e, { x: old.x, y: old.y });
+    ents.set(GHOST, e);
+  }
+  if (e.x === c.x && e.y === c.y) return;
+  const far = Math.hypot(e.x - c.x, e.y - c.y) > 3;
+  if (far) e.g.position.set(c.x, 0, c.y);
+  else {
+    e.rot = Math.atan2(c.x - e.x, c.y - e.y);
+    if (G.autoTurn && !over()) G.yawT = near(Math.atan2(e.x - c.x, e.y - c.y), G.yawT);
+  }
+  e.x = c.x;
+  e.y = c.y;
+}
+/** Zapomina bohatera poprzedniej gry. */
+export function forgetHero() {
+  self = null;
+  ridden = '';
+}
 /** Dopasowuje postacie i przedmioty do mapy; step = w trakcie tury (pokaż lot przedmiotów). */
 export function sync(step = false) {
   if (G.terrDirty) buildTerrain();
@@ -226,6 +304,7 @@ export function sync(step = false) {
     }
     ents.set(k, e);
   }
+  haunt(step, gone);
   const killed = heard.filter(m => /kill|destroy|dies|slay|slain|dissolve|shatter/.test(m));
   for (const e of gone) {
     if (!'mp'.includes(e.s[0])) {
@@ -277,6 +356,11 @@ function nearest(t: string) {
 }
 const strip = (g: THREE.Object3D) => {
   for (const o of [...g.children].slice(1)) g.remove(o);
+};
+/** Strój zmienia wygląd bohatera, także w siodle. */
+export const heroLook = () => {
+  const e = heroEnt();
+  return (e && (A.heroSpec(e.n, G.inv) ?? A.heroSpec(ridden, G.inv))?.key) || '';
 };
 export const heroEnt = () => [...ents.values()].find(e => e.s[0] === 'H');
 const box = new THREE.Box3();
