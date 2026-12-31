@@ -88,6 +88,43 @@ function result(l: string[]): Result {
     stats: stats.filter((q): q is [string, string] => q[1] !== undefined),
   };
 }
+/** Wiersze tabeli wyników silnika: miejsce, punkty, imię, opis; null = nieznany układ, pokaż jak jest. */
+function ranking(rows: string[]) {
+  const out: { no: string; pts: string; text: string; hp: string }[] = [];
+  for (const r of rows.slice(1)) {
+    const m = /^\s*(\d*)\s+(\d+)\s\s(\S.*)$/.exec(r);
+    if (m && !/^\s{15}/.test(r)) out.push({ no: m[1], pts: m[2], text: m[3], hp: '' });
+    else if (out.length && /^\s/.test(r)) out.at(-1)!.text += ' ' + r.trim();
+    else return null;
+  }
+  for (const o of out) {
+    const hp = /\s+(-|\d+)\s+\[(-?\d+)\]/.exec(o.text);
+    if (hp) {
+      o.hp = `${hp[1] === '-' ? 0 : hp[1]} of ${hp[2]} health`;
+      o.text = (o.text.slice(0, hp.index) + o.text.slice(hp.index + hp[0].length)).replace(/\s+/g, ' ');
+    }
+  }
+  return out.length && /Points/.test(rows[0]) ? out : null;
+}
+function scoreTable(rows: string[]) {
+  const l = ranking(rows);
+  if (!l) return el('pre', { textContent: rows.join('\n') });
+  return el(
+    'div',
+    { className: 'ranks' },
+    ...l.map(o => {
+      const m = /^([^\s-]+)(?:-\w{3}){2,4}\s+(.*)$/.exec(o.text);
+      return el(
+        'div',
+        { className: 'hero' },
+        el('b', { textContent: (o.no ? o.no + '. ' : '') + (m?.[1] ?? '') }),
+        el('span', { textContent: o.hp }),
+        el('b', { className: 'pts', textContent: o.pts + (o.pts === '1' ? ' point' : ' points') }),
+        el('p', { textContent: cap(m?.[2] ?? o.text) }),
+      );
+    }),
+  );
+}
 function resultView(r: Result) {
   const rows = scores.map(s => s.trimEnd());
   while (rows.length && !rows[0]) rows.shift();
@@ -100,7 +137,7 @@ function resultView(r: Result) {
       { className: 'stats' },
       ...r.stats.map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))),
     ),
-    ...(rows.length ? [el('h4', { textContent: 'High scores' }), el('pre', { textContent: rows.join('\n') })] : []),
+    ...(rows.length ? [el('h4', { textContent: 'High scores' }), scoreTable(rows)] : []),
   ];
 }
 const leave = () => {

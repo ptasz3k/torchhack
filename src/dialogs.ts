@@ -4,7 +4,7 @@ import { afterHelp, btn, closeModal, open } from './modal.js';
 import { icon } from './icons.js';
 import { menuNote } from './info.js';
 import { invRow } from './hud.js';
-import { PAD_HELP } from './gamepad.js';
+import { PAD_HELP, padHere } from './gamepad.js';
 import { reply } from './protocol.js';
 import type { ExtCommand, MenuReq, YnReq } from './types.js';
 
@@ -282,66 +282,65 @@ function openExt() {
   draw();
   if (!phone()) i.focus();
 }
-const touchHelp = () => `Walk            the arrow pad; hold an arrow to run
-Attack          walk into an enemy or tap it
-Travel          tap a square, or tap the minimap twice
-Look at square  touch and hold it
-Turn the view   drag with one finger
-Zoom            pinch with two fingers
-Views           Iso, Top, TPP and FPP buttons; tap the current one again to reset it
-Items           tap an item to see what you can do with it
-Character       tap the health bar for details
-Explore         walks to unexplored places; also under More
-Everything else More (Nearby, Level map, all actions)
-
-In TPP and FPP the left and right arrows turn you in place, which takes no time.
-
-${PAD_HELP}`;
+type Rows = [string, string][];
+const TOUCH: Rows = [
+  ['Walk', 'the arrow pad; hold an arrow to run'],
+  ['Attack', 'walk into an enemy or tap it'],
+  ['Travel', 'tap a square, or tap the minimap twice'],
+  ['Look at a square', 'touch and hold it'],
+  ['Turn the view', 'drag with one finger'],
+  ['Zoom', 'pinch with two fingers'],
+  ['Views', 'Iso, Top, TPP and FPP buttons; tap the current one again to reset it'],
+  ['TPP and FPP', 'the left and right arrows turn you in place, which takes no time'],
+  ['Items', 'tap an item to see what you can do with it'],
+  ['Character', 'tap the health bar for details'],
+  ['Explore', 'walks to unexplored places; also under More'],
+  ['Everything else', 'More: Nearby, Level map, all actions'],
+];
+const KEYS: Rows = [
+  ['Move', 'arrow keys, number pad or h j k l y u b n'],
+  ['Run', 'Shift + direction'],
+  ['Attack', 'walk into an enemy'],
+  ['Travel', 'left-click a square or the minimap'],
+  ['Look at a square', 'right-click'],
+  ['View', 'F2 cycles: isometric, top-down, third person (TPP), first person (FPP)'],
+  ['Labels', 'F3 shows or hides monster names'],
+  ['Nearby', 'F4 lists what you know about; click an item to go and pick it up'],
+  ['Explore', 'F6 walks to unexplored places until something happens; any key stops it'],
+  ['Level map', 'F7 shows the levels you know, with shops, altars and fountains'],
+  ['Item info', 'hold the mouse over an item'],
+  ['Rotate camera', "drag with the mouse; Home, or a click on the current view's name, resets it"],
+  ['Zoom', 'mouse wheel'],
+  ['In TPP and FPP', '← → turn, ↑ forward, ↓ back, Shift+← → sidestep'],
+];
+/** [klawisz, co robi], po kilka w wierszu */
+const COMMANDS: Rows = [
+  ['i', 'inventory'], [',', 'pick up'], ['d', 'drop'], ['e', 'eat'], ['q', 'quaff'],
+  ['w', 'wield weapon'], ['W', 'wear armor'], ['T', 'take off'], ['P', 'put on'], ['a', 'apply'],
+  ['f', 'fire'], ['t', 'throw'], ['z', 'zap wand'], ['Z', 'cast'], ['r', 'read'],
+  ['o', 'open'], ['c', 'close'], ['s', 'search'], ['_', 'travel'], [';', 'what is it?'],
+  ['< >', 'stairs'], ['#', 'commands'], ['Ctrl+P', 'log'], ['S', 'save'], ['Ctrl+D', 'kick'],
+];
+const rows = (l: Rows, c = 'keys') =>
+  el('dl', { className: c }, ...l.map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
 export function help() {
-  if (phone()) {
-    open(
-      false,
-      el('h3', { textContent: 'Controls' }),
-      el('pre', { textContent: touchHelp() }),
-      el(
-        'div',
-        { className: 'btns' },
-        btn('Close', closeHelp, 1),
-        el('a', { href: 'about.html', className: 'about', textContent: 'About & credits' }),
-      ),
-    );
-    G.helpOpen = true;
-    return;
-  }
+  const tel = phone();
   open(
     false,
     el('h3', { textContent: 'Controls' }),
-    el('pre', {
-      textContent: `Move            arrow keys, number pad or h j k l y u b n
-Run             Shift + direction
-Attack          walk into an enemy
-Travel          left-click a square or the minimap
-Look at square  right-click
-View            F2 cycles: isometric, top-down, third person (TPP), first person (FPP)
-Labels          F3 shows or hides monster names
-Nearby          F4 lists what you know about; click an item to go and pick it up
-Explore         F6 walks to unexplored places until something happens; any key stops it
-Level map       F7 shows the levels you know, with shops, altars and fountains
-Item info       hold the mouse over an item
-Rotate camera   drag with the mouse; Home, or a click on the current view's name, resets it
-Zoom            mouse wheel
-In TPP and FPP  ← → turn, ↑ forward, ↓ back, Shift+← → sidestep
-
-i inventory     , pick up       d drop         e eat        q quaff
-w wield weapon  W wear armor    T take off     P put on     a apply
-f fire          t throw         z zap wand     Z cast       r read
-o open          c close         s search       _ travel     ; what is it?
-< > stairs      # commands      Ctrl+P log     S save       Ctrl+D kick
-
-Arrow keys follow the camera. The letters hjkl always count from north.
-
-${PAD_HELP}`,
-    }),
+    el(
+      'div',
+      { className: 'items help' },
+      rows(tel ? TOUCH : KEYS),
+      ...(tel
+        ? []
+        : [
+            el('h4', { textContent: 'Commands' }),
+            rows(COMMANDS, 'cmds'),
+            el('p', { textContent: 'Arrow keys follow the camera. The letters hjkl always count from north.' }),
+          ]),
+      ...(padHere() ? [el('h4', { textContent: 'Gamepad' }), rows(PAD_HELP)] : [el('p', { textContent: 'A gamepad works too: connect one to see its buttons here.' })]),
+    ),
     el(
       'div',
       { className: 'btns' },

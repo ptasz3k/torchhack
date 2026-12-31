@@ -109,7 +109,7 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 .m .set .og>span{width:100%;padding:0}.m .set .og small{margin-left:0}.m .set .vol{grid-template-columns:90px 1fr}
 .count{display:flex;gap:6px;justify-content:center}.count button{background:#262b3a;border:1px solid var(--line);border-radius:6px;min-width:52px;min-height:44px}.count button:hover{background:#343b50}#box .count input{width:110px;text-align:center;font-size:18px}
 .end{min-width:min(460px,80vw)}.end .big{font-size:34px;color:var(--gold)}.end .who{margin:6px 0 0;color:var(--ink);font-size:16px}.end .who b,.end .who span{display:block}.end .who span{color:var(--dim)}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:16px 0}.stats dt{color:var(--dim);font-size:12.5px}.stats dd{margin:0;font:600 22px var(--serif);font-variant-numeric:tabular-nums}.end h4{margin-left:0}.end pre{font-size:12.5px;white-space:pre}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:16px 0}.stats dt{color:var(--dim);font-size:12.5px}.stats dd{margin:0;font:600 22px var(--serif);font-variant-numeric:tabular-nums}.end h4{margin-left:0}#box .end pre{font-size:12.5px;white-space:pre;overflow-x:auto}
 .sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;overflow:auto;width:min(620px,80vw)}.sheet button{min-height:40px;background:#262b3a;border:1px solid var(--line);border-radius:7px;padding:4px 6px}.sheet button:hover{background:#343b50}.m .sheet{width:auto}
 #views #set-b{display:flex;align-items:center;padding:5px 9px}.gp :focus{outline:3px solid var(--gold);outline-offset:1px}.gp canvas#gl:focus{outline:0}
 .m #go,.m #near,.m #views #set-b{display:none}.m #hint{left:var(--l);right:var(--r);top:auto;bottom:calc(var(--b) + 176px);transform:none;max-width:none;font-size:calc(13.5px * var(--ui))}
@@ -144,3 +144,7 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 @media (max-height:480px){#sf{width:min(760px,100%)}#sf h2{display:none}#quick button:not(.go){flex-basis:20%}.m #make .name{display:flex;align-items:center;gap:12px;white-space:nowrap}.m #make .name input{margin:0}.m #opts{display:flex;flex-wrap:wrap;gap:0 18px}#opts .og>span{width:auto}#roles{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}#roles .ch{padding:8px 7px}}
 .look{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .intro{max-width:460px}.intro p{margin:10px 8px;line-height:1.5}.intro p b{color:var(--gold)}
+/* pomoc */
+.help{width:min(620px,80vw)}.keys,.cmds{margin:0 8px}.keys>div{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:4px 0}.keys dt,.cmds dt{color:var(--gold)}.keys dd,.cmds dd{margin:0}
+.cmds{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:4px 10px}.cmds>div{display:flex;gap:8px}.cmds dt{min-width:16px;font-weight:650}.help p{color:var(--dim)}
+.m .help{width:auto}.m .keys>div{grid-template-columns:104px 1fr;gap:10px}

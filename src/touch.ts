@@ -8,7 +8,7 @@ import { asksDirection, closeHelp, help, modalKey, moveFocus } from './dialogs.j
 import { nearbyPanel, stairs, stairsLabel } from './nearby.js';
 import { settingsPanel } from './settings.js';
 import { btn, open } from './modal.js';
-import { explore, exploring } from './explore.js';
+import { explore, exploring, lockedDoor } from './explore.js';
 import { askLevels } from './levels.js';
 import { prefs } from './prefs.js';
 import { push } from './protocol.js';
@@ -86,6 +86,8 @@ const SHEET: [string, number | string][] = [
   ['Close', 99],
   ['Kick', 4],
   ['Search', 115],
+  ['Apply', 97],
+  ['Fire', 102],
   ['Look here', 58],
   ['Travel', 95],
   ['Pray', 'pray'],
@@ -151,14 +153,17 @@ export function sheet() {
 const idleReq = (f: () => void) => () => {
   if (G.req?.kind === 'key') f();
 };
-let ctxCode = 111;
-const ctx = btn('Open', () => (ctxCode ? act(ctxCode) : explore()));
+let ctxCode = 111,
+  kick = '';
+const ctx = btn('Open', () => (kick ? act(4, kick.charCodeAt(0)) : ctxCode ? act(ctxCode) : explore()));
+/** Gdy pierwszy przycisk zajmuje schody albo drzwi, zwiedzanie jest tutaj; Apply jest też pod More. */
+const spare = btn('Apply', () => (ctxCode && prefs.explore ? explore() : act(97)));
 $('tact').append(
   btn('Pick up', () => act(44)),
   btn('Items', () => act(105)),
   ctx,
   btn('Fire', () => act(102)),
-  btn('Apply', () => act(97)),
+  spare,
   btn('More', idleReq(sheet)),
 );
 export function context() {
@@ -169,7 +174,10 @@ export function context() {
   const shut = [15, 16].some(d => [tAt(G.hx - 1, G.hy), tAt(G.hx + 1, G.hy), tAt(G.hx, G.hy - 1), tAt(G.hx, G.hy + 1)].includes(d));
   // zamknięte drzwi obok: otwórz; poza tym zwiedzaj dalej
   ctxCode = up ? 60 : down ? 62 : shut || !prefs.explore ? 111 : 0;
-  ctx.textContent = exploring() && !ctxCode ? 'Stop' : up ? 'Go up' : down ? 'Go down' : ctxCode ? 'Open' : 'Explore';
+  kick = shut && !up && !down ? lockedDoor() : '';
+  const go = exploring() ? 'Stop' : 'Explore';
+  ctx.textContent = up ? 'Go up' : down ? 'Go down' : kick ? 'Kick door' : ctxCode ? 'Open' : go;
+  spare.textContent = ctxCode && prefs.explore ? go : 'Apply';
   ctx.classList.toggle('hot', up || down);
 }
 $('stat').onclick = () => {

@@ -36,12 +36,14 @@ interface Memory {
   been: Set<string>;
   doors: Set<string>;
   walls: Set<string>;
+  /** drzwi, o których wiadomo, że są na klucz */
+  locked: Set<string>;
 }
 let memory = new Map<string, Memory>();
 const mem = () => {
   const k = G.born + ':' + G.lvl;
   let m = memory.get(k);
-  if (!m) memory.set(k, (m = { been: new Set(), doors: new Set(), walls: new Set() }));
+  if (!m) memory.set(k, (m = { been: new Set(), doors: new Set(), walls: new Set(), locked: new Set() }));
   return m;
 };
 export const exploring = () => on;
@@ -63,8 +65,18 @@ const CLOSE = 5;
 /** Komunikaty, które nie przerywają drogi. */
 const DULL =
   /^(You (see|feel) (here|no objects)|There (is|are) |[a-zA-Z$] - |You hear |You swap places|You stop\.|The door (opens|resists)|You have a little trouble|Something is (written|engraved)|You are still in a pit|You (crawl|climb|ride) to the edge)|You see here|^(Your|The) .* (eats|devours|picks up|drops) /;
+/** Zamknięte na klucz drzwi obok: klawisz kierunku; pusty = nie ma. */
+export function lockedDoor() {
+  const { locked } = mem();
+  return STEPS.find(([dx, dy]) => (!dx || !dy) && [15, 16].includes(tAt(G.hx + dx, G.hy + dy)) && locked.has(key(G.hx + dx, G.hy + dy)))?.[2] ?? '';
+}
 export function overheard(s: string) {
-  if (/^You succeed in (unlocking|picking)|door unlocks/.test(s)) mem().doors.clear(); // te drzwi już się otworzą
+  if (/^This door is locked/.test(s))
+    for (const [dx, dy] of STEPS) if (!dx || !dy) mem().locked.add(key(G.hx + dx, G.hy + dy));
+  if (/^You succeed in (unlocking|picking)|door unlocks/.test(s)) {
+    mem().doors.clear(); // te drzwi już się otworzą
+    mem().locked.clear();
+  }
   if (!on) return;
   if (/^You stop\. /.test(s)) busy = true;
   if (/cannot pass that way|carrying too much to get through|too large to fit through/.test(s)) tight = true;

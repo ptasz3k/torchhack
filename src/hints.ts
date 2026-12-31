@@ -43,13 +43,13 @@ const HINTS: Hint[] = [
     id: 'hungry',
     max: 3,
     when: () => hunger(/Hungry/),
-    text: ['You are hungry. Press e to eat.', 'You are hungry. Choose Eat in the actions.'],
+    text: ['You are hungry. Press e to eat.', 'You are hungry. Tap More, then Eat.'],
   },
   {
     id: 'locked',
     max: 3,
     when: () => heard(/door is locked/),
-    text: ['The door is locked. Kick it open with Ctrl+D.', 'The door is locked. Choose Kick in the actions.'],
+    text: ['The door is locked. Kick it open with Ctrl+D.', 'The door is locked. Tap Kick door to break it open; it may take a few tries.'],
   },
   {
     id: 'heavy',
@@ -57,7 +57,7 @@ const HINTS: Hint[] = [
     when: () => /Burdened|Stressed|Strained|Overtaxed|Overloaded/.test(v[9] ?? ''),
     text: [
       'You carry too much, which makes you slow. Drop something with d.',
-      'You carry too much, which makes you slow. Choose Drop in the actions.',
+      'You carry too much, which makes you slow. Tap More, then Drop.',
     ],
   },
   {

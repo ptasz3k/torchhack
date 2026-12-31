@@ -141,7 +141,7 @@ function pressInGame(i: number) {
 }
 /** Wołane w każdej klatce. */
 export function pollPad(now: number) {
-  const p = navigator.getGamepads?.().find(q => q?.connected && q.mapping === 'standard');
+  const p = pad();
   if (!p) return;
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
@@ -206,11 +206,19 @@ export function pollPad(now: number) {
     sync();
   }
 }
-export const PAD_HELP = `Gamepad
-Left stick, D-pad   walk; hold RB to run
-Right stick         camera; press it to reset the view
-A                   take the stairs or pick up     B    search and wait
-X                   apply a tool                   Y    inventory
-LB                  what is nearby                 LT   all actions
-RT                  fire                           Back view   Start settings
-In windows          A chooses, B cancels, X confirms, LB and RB scroll`;
+export const PAD_HELP: [string, string][] = [
+  ['Left stick, D-pad', 'walk; hold RB to run'],
+  ['Right stick', 'camera; press it to reset the view'],
+  ['A', 'take the stairs or pick up'],
+  ['B', 'search and wait'],
+  ['X', 'apply a tool'],
+  ['Y', 'inventory'],
+  ['LB', 'what is nearby'],
+  ['LT', 'all actions'],
+  ['RT', 'fire'],
+  ['Back', 'view'],
+  ['Start', 'settings'],
+  ['In windows', 'A chooses, B cancels, X confirms, LB and RB scroll'],
+];
+const pad = () => navigator.getGamepads?.().find(q => q?.connected && q.mapping === 'standard');
+export const padHere = () => !!pad();
