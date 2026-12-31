@@ -230,7 +230,7 @@ const M_: Record<string, (c: number, n: string) => B> = {
       ? humanoid(0x3a8a58, { ears: 1, hair: 0xe9d9a0, sword: 1, cape: 0x23603c })
       : /wizard|shopkeeper/.test(n)
         ? humanoid(0x5548b8, { robe: 1, hat: 0x3b3192, beard: 0xe8e8ee, staff: 0x7fd0ff })
-        : /priest|monk|healer/.test(n)
+        : /priest|cleric|monk|healer/.test(n)
           ? humanoid(0xd8d0ba, { robe: 1, hair: 0x5a4028, staff: 0xffe08a })
           : /watch|soldier|knight/.test(n)
             ? humanoid(0x57708f, { helm: 0xb9c4d2, sword: 1, shield: 0x8d3a35 })
@@ -452,7 +452,7 @@ export function monster(ch: number, colorIdx: number, name = '') {
   }
   if (/^(baby|little|small)/.test(name) || /kitten|pony|newt/.test(name)) b.g.scale.multiplyScalar(0.78);
   if (/unicorn/.test(name)) b.a('cone', 0xfff2c0, [0, 1, 0.42], [0.06, 0.34, 0.06], [0.5, 0, 0], { glow: 0.8 });
-  if (/large|giant|king|lord|captain/.test(name)) b.g.scale.multiplyScalar(1.12);
+  if (/large|giant|king|queen|ruler|tyrant|lord|lady|leader|noble|captain/.test(name)) b.g.scale.multiplyScalar(1.12);
   return b.g;
 }
 export function statue(ch: number, name: string) {

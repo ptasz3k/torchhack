@@ -725,7 +725,10 @@ w3_print_glyph(winid w UNUSED, coordxy x, coordxy y, const glyph_info *g,
     if (glyph_is_monster(glyph)) {
         k = glyph_is_pet(glyph) ? 'p' : 'm';
         id = glyph_to_mon(glyph);
-        nm = mons[id].pmnames[NEUTRAL];
+        /* what the game itself calls it: "dwarf lord", not "dwarf leader" */
+        nm = pmname(&mons[id], (g->gm.glyphflags & MG_FEMALE) ? FEMALE
+                               : (g->gm.glyphflags & MG_MALE) ? MALE
+                                 : NEUTRAL);
     } else if (glyph_is_statue(glyph)) {
         k = 's';
         id = glyph_to_statue_corpsenm(glyph);

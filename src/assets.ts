@@ -470,7 +470,7 @@ const R: Record<string, Rule[]> = {
   ],
   '&': [
     [/djinn/, () => ({ m: 'mage', h: 1.15, off: BARE, skin: 0xe0b030, t: 0xf0c050, ta: 0.4 })],
-    [/succubus|incubus|erinys/, () => ({ m: 'c_demon', h: 1, t: 0xc04a70, ta: 0.6 })],
+    [/succubus|incubus|amorous|erinys/, () => ({ m: 'c_demon', h: 1, t: 0xc04a70, ta: 0.6 })],
     [
       /./,
       c => ({
@@ -499,7 +499,7 @@ const R: Record<string, Rule[]> = {
         wide: 1.2,
         t: c.c,
         ta: 0.4,
-        r: /king/.test(c.n) ? 'k_axe_2handed' : 'k_axe_1handed',
+        r: /king|queen|ruler/.test(c.n) ? 'k_axe_2handed' : 'k_axe_1handed',
         l: 'k_shield_round',
       }),
     ],
@@ -512,7 +512,7 @@ const R: Record<string, Rule[]> = {
       /./,
       c => ({
         m: 'rogue_hooded',
-        h: /large|lord/.test(c.n) ? 0.74 : 0.62,
+        h: /large|lord|lady|leader/.test(c.n) ? 0.74 : 0.62,
         skin: mixc(c.c, 0xc06030, 0.4),
         t: c.c,
         ta: 0.35,
@@ -557,7 +557,7 @@ const R: Record<string, Rule[]> = {
       /./,
       c => ({
         m: 'mage',
-        h: /king|lord/.test(c.n) ? 0.72 : 0.64,
+        h: /king|queen|ruler|lord|lady|leader/.test(c.n) ? 0.72 : 0.64,
         t: c.c,
         ta: 0.6,
         off: CAPE,
@@ -652,7 +652,7 @@ const R: Record<string, Rule[]> = {
     [/shopkeeper/, () => ({ m: 'mage', h: 0.95, off: BARE, t: 0xc89858, ta: 0.45 })],
     [/Wizard of Yendor/, () => ({ m: 'mage', h: 1.08, t: 0x7038c0, ta: 0.7, r: 'k_staff' })],
     [
-      /priest|Oracle|nurse|guide|abbot|acolyte|student|apprentice|attendant/,
+      /priest|cleric|Oracle|nurse|guide|abbot|acolyte|student|apprentice|attendant/,
       () => ({ m: 'mage', h: 0.95, off: /_Hat$/, t: 0xf4ecd8, ta: 0.5 }),
     ],
     [/guard/, () => ({ m: 'knight', h: 0.98, t: 0x6080d0, ta: 0.5, r: 'k_sword_1handed' })],
@@ -678,6 +678,9 @@ const ROLE: Record<string, Spec> = {
   monk: { m: 'mage', t: 0xf09040, ta: 0.65, off: BARE },
   priest: { m: 'mage', t: 0xfff2d0, ta: 0.55, off: /_Hat$/ },
   priestess: { m: 'mage', t: 0xfff2d0, ta: 0.55, off: /_Hat$/ },
+  // nazwy bez płci, np. przy zwłokach i posągach
+  cleric: { m: 'mage', t: 0xfff2d0, ta: 0.55, off: /_Hat$/ },
+  'cave dweller': { m: 'barbarian', t: 0xc09060, ta: 0.5, off: BARE },
   rogue: { m: 'rogue_hooded' },
   ranger: { m: 'rogue_hooded', t: 0x70c070, ta: 0.5 },
   samurai: { m: 'knight', t: 0xd86050, ta: 0.55, all: true, off: BARE },
