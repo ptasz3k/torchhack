@@ -148,3 +148,5 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 .help{width:min(620px,80vw)}.keys,.cmds{margin:0 8px}.keys>div{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:4px 0}.keys dt,.cmds dt{color:var(--gold)}.keys dd,.cmds dd{margin:0}
 .cmds{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:4px 10px}.cmds>div{display:flex;gap:8px}.cmds dt{min-width:16px;font-weight:650}.help p{color:var(--dim)}
 .m .help{width:auto}.m .keys>div{grid-template-columns:104px 1fr;gap:10px}
+/* nazwy z mapy nie prześwitują przez listy */
+#side .glass{background:rgba(17,20,29,.95)}

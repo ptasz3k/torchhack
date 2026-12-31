@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { G, isWall, key, rocks, tAt } from './state.js';
-import { $, calm, remember } from './dom.js';
+import { $, calm, phone, remember } from './dom.js';
 import type { ViewMode } from './types.js';
 import { camera } from './scene.js';
 import { buildTerrain } from './terrain.js';
@@ -99,6 +99,21 @@ export function setMode(m: ViewMode) {
 }
 /** Postęp przejścia między widokami, od 0 do 1. */
 export const glide = (t: { t0: number }, now: number) => 1 - (1 - Math.min(1, (now - t.t0) / 550)) ** 3;
+/* Panele po prawej zasłaniają kawałek mapy, więc bohater stoi pośrodku tego, co zostaje. */
+let shift = 0,
+  framed = '';
+function frameMap(dt: number) {
+  const side = $('side'),
+    open = ['near', 'inv'].some(id => !$(id).classList.contains('min')),
+    want = G.playing && over() && !phone() && open ? (innerWidth - side.offsetLeft) / 2 : 0;
+  shift += (want - shift) * (calm || G.snapCam ? 1 : 1 - Math.exp(-dt * 6));
+  if (Math.abs(want - shift) < 0.5) shift = want;
+  const now = [innerWidth, innerHeight, Math.round(shift)].join();
+  if (now === framed) return;
+  framed = now;
+  if (Math.round(shift)) camera.setViewOffset(innerWidth, innerHeight, Math.round(shift), 0, innerWidth, innerHeight);
+  else camera.clearViewOffset();
+}
 let lift = 0;
 /** Jak daleko za bohatera może odejść kamera, zanim wejdzie w ścianę. */
 function blocked(d: number, pitch: number, sx: number, sz: number) {
@@ -109,6 +124,7 @@ function blocked(d: number, pitch: number, sx: number, sz: number) {
   return d;
 }
 export function placeCamera(gx: number, gz: number, dt: number, now: number) {
+  frameMap(dt);
   const c = cams[G.view],
     sx = Math.sin(G.yaw),
     sz = Math.cos(G.yaw);
