@@ -150,3 +150,5 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 .m .help{width:auto}.m .keys>div{grid-template-columns:104px 1fr;gap:10px}
 /* nazwy z mapy nie prześwitują przez listy */
 #side .glass{background:rgba(17,20,29,.95)}
+/* długie listy */
+#box .find{padding:7px 12px}.num{align-self:center;margin-left:auto;color:var(--gold)}.it.cur{outline:1px solid var(--gold)}

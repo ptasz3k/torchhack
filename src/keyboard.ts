@@ -1,7 +1,7 @@
 import { G, VIEWS, isView, queue } from './state.js';
 import { $, remember } from './dom.js';
 import { Q, over, resetView, setMode } from './camera.js';
-import { asksDirection, closeHelp, help, modalKey, moveFocus } from './dialogs.js';
+import { asksDirection, closeHelp, help, modalKey, moveFocus, reading, scrollBox } from './dialogs.js';
 import { sync } from './entities.js';
 import { drawMini } from './minimap.js';
 import { read } from './hud.js';
@@ -99,6 +99,10 @@ addEventListener('keydown', e => {
     e.preventDefault();
     return stopExplore();
   }
+  if (reading() && !e.ctrlKey && !e.altKey && !((e.key === ' ' || e.key === 'Enter') && (e.target as HTMLElement).tagName === 'BUTTON') && (e.target as HTMLElement).tagName !== 'INPUT' && scrollBox(e.key)) {
+    e.preventDefault();
+    return;
+  }
   if (G.helpOpen) {
     if (e.key !== 'Escape' && $('box').contains(document.activeElement)) return; // przyciski w oknie
     if (['Escape', 'Enter', ' '].includes(e.key)) {
@@ -112,7 +116,7 @@ addEventListener('keydown', e => {
   // tylko przycisk w oknie; ten pod spodem, kliknięty wcześniej, nie może przejąć odpowiedzi
   if (tag === 'BUTTON' && (e.key === 'Enter' || e.key === ' ') && $('box').contains(e.target as Node)) return;
   if (['Shift', 'Control', 'Alt', 'AltGraph', 'Tab'].includes(e.key) || /^F\d/.test(e.key)) return;
-  if (e.code === 'Home' || (e.key === 'Home' && !e.code)) return resetView();
+  if (G.req?.kind !== 'menu' && (e.code === 'Home' || (e.key === 'Home' && !e.code))) return resetView();
   if (e.ctrlKey && 'rcv'.includes(e.key) && e.key !== 'v') return; // odświeżanie i kopiowanie zostają przeglądarce
   e.preventDefault();
   const d = DIR[e.code] ?? DIR[e.key];

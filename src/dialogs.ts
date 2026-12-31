@@ -15,7 +15,7 @@ interface Row {
   e: HTMLElement;
 }
 /** Otwarte menu: wybrane pozycje (numer i ile sztuk), wskazany wiersz i wpisywana liczba. */
-let menu: { how: number; sel: Map<number, number>; rows: Row[]; cur: number; count: string } | null = null;
+let menu: { how: number; sel: Map<number, number>; rows: Row[]; cur: number; count: string; note: HTMLElement } | null = null;
 /** Pokazuje pytanie, na które czeka silnik. */
 export function openReq() {
   const req = G.req;
@@ -195,9 +195,11 @@ function openMenu(req: MenuReq) {
     rows.push(r);
     list.append(e);
   });
+  const num = el('span', { className: 'num' });
   open(
     false,
     ...(req.prompt ? [el('h3', { textContent: req.prompt })] : []),
+    ...(rows.length > LONG ? [finder(list, rows)] : []),
     ...(note ? [el('p', { className: 'note', textContent: note })] : []),
     list,
     el(
@@ -206,13 +208,48 @@ function openMenu(req: MenuReq) {
       ...(req.how === 1 ? [] : [btn(req.how ? 'Confirm (Enter)' : 'Continue (Enter)', confirm, 1)]),
       ...(req.how === 2 ? [btn('Select all (,)', () => modalKey(','))] : []),
       ...(req.how ? [btn('Cancel (Esc)', () => reply('x'))] : []),
+      num,
     ),
   );
-  menu = { how: req.how, sel, rows, cur: -1, count: '' };
+  menu = { how: req.how, sel, rows, cur: -1, count: '', note: num };
   paint();
+}
+/** Od tylu pozycji menu ma pole szukania. */
+const LONG = 14;
+function finder(list: HTMLElement, rows: Row[]) {
+  const i = el('input', { type: 'search', placeholder: 'Search this list (:)', autocomplete: 'off', className: 'find' });
+  i.setAttribute('aria-label', 'Search this list');
+  i.oninput = () => {
+    const q = i.value.trim().toLowerCase();
+    let head: HTMLElement | null = null;
+    for (const e of list.children as HTMLCollectionOf<HTMLElement>) {
+      const row = e.tagName === 'BUTTON';
+      e.hidden = !!q && !(row && (e.querySelector('span')?.textContent ?? '').toLowerCase().includes(q));
+      if (e.tagName === 'H4') head = e;
+      else if (row && !e.hidden && head) head.hidden = false; // nagłówek zostaje nad tym, co znaleziono
+    }
+    if (menu) menu.cur = q ? rows.findIndex(r => !r.e.hidden) : -1;
+    paint();
+  };
+  i.onkeydown = e => {
+    if (e.key === 'Tab') return;
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+      i.value = '';
+      i.dispatchEvent(new Event('input'));
+      i.blur();
+    } else if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      i.blur();
+      if (e.key !== 'Enter') modalKey(e.key);
+      else if (menu && menu.how === 1 && menu.cur >= 0) choose(rows[menu.cur]);
+    }
+  };
+  return i;
 }
 function paint() {
   if (!menu) return;
+  menu.note.textContent = menu.count ? `Count: ${menu.count}` : '';
   for (const r of menu.rows) {
     const n = menu.sel.get(r.idx) ?? -1;
     r.e.classList.toggle('on', menu.sel.has(r.idx));
@@ -357,10 +394,20 @@ export function closeHelp() {
 }
 /** Pytanie o kierunek; w innych pytaniach strzałki nie są literami. */
 export const asksDirection = () => G.req?.kind === 'yn' && /direction/i.test(G.req.q);
+/** Klawisze przewijania w oknie do czytania; fałsz, gdy nie ma czego przewinąć. */
+export function scrollBox(k: string) {
+  const p = [...$('box').querySelectorAll<HTMLElement>('.items,pre,.sheet')].find(e => e.scrollHeight > e.clientHeight + 4);
+  if (!p) return false;
+  const page = 0.85 * p.clientHeight,
+    by: Record<string, number> = { ArrowUp: -60, ArrowDown: 60, PageUp: -page, PageDown: page, '<': -page, '>': page, ' ': page, Home: -1e6, End: 1e6, '^': -1e6, '|': 1e6 };
+  if (!(k in by) || (k === ' ' && p.scrollTop + p.clientHeight > p.scrollHeight - 4)) return false; // spacja na końcu zamyka
+  p.scrollBy(0, by[k]);
+  return true;
+}
+/** Okno tylko do czytania. */
+export const reading = () => G.helpOpen || G.req?.kind === 'text' || (G.req?.kind === 'menu' && !G.req.how);
 /** Strzałka w oknie: przechodzi między przyciskami, zamiast odpowiadać za gracza. */
 export function moveFocus(d: number) {
-  const p = $('box').querySelector('pre');
-  if (p && p.scrollHeight > p.clientHeight + 4) return p.scrollBy(0, (d < 2 || d > 5 ? -1 : 1) * (d % 2 ? 0.8 * p.clientHeight : 60));
   const l = [...$('box').querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input')];
   if (!l.length) return;
   const i = l.indexOf(document.activeElement as HTMLElement),
@@ -389,24 +436,34 @@ export function modalKey(k: string) {
     const { sel, rows } = menu;
     if (k === 'Escape') return reply('x');
     if (k === 'Enter' || k === ' ') {
-      if (menu.how === 1 && menu.cur >= 0) return choose(rows[menu.cur]);
+      // spacja zaznacza wskazany wiersz, także taki bez litery
+      if (menu.cur >= 0 && (menu.how === 1 || k === ' ')) return choose(rows[menu.cur]);
       return confirm();
     }
-    if (k === 'ArrowDown' || k === 'ArrowUp') {
-      const n = rows.length;
-      if (n) {
-        menu.cur = (menu.cur + (k === 'ArrowDown' ? 1 : n - (menu.cur < 0 ? 0 : 1))) % n;
-        paint();
-        rows[menu.cur].e.scrollIntoView({ block: 'nearest' });
-      }
+    const own = rows.find(r => r.ch === k || r.g === k);
+    const jump = own ? undefined : { ArrowDown: 1, ArrowUp: -1, PageDown: 10, '>': 10, PageUp: -10, '<': -10, Home: -1e4, '^': -1e4, End: 1e4, '|': 1e4 }[k];
+    if (jump) {
+      const seen = rows.filter(r => !r.e.hidden),
+        n = seen.length,
+        at = seen.indexOf(rows[menu.cur]);
+      if (!n) return;
+      const to = Math.abs(jump) === 1 ? (at < 0 ? (jump > 0 ? 0 : n - 1) : (at + jump + n) % n) : Math.max(0, Math.min(n - 1, Math.max(at, 0) + jump));
+      menu.cur = rows.indexOf(seen[to]);
+      paint();
+      seen[to].e.scrollIntoView({ block: 'nearest' });
       return;
     }
+    if (k === 'Backspace') {
+      menu.count = menu.count.slice(0, -1);
+      return paint();
+    }
     if (k.length !== 1) return;
+    if (k === ':' && !own) return $('box').querySelector<HTMLElement>('.find')?.focus();
     const r = rows.find(r => r.ch === k);
     if (r) return choose(r);
     if (/\d/.test(k)) {
-      menu.count += k;
-      return;
+      menu.count = (menu.count + k).slice(0, 5);
+      return paint();
     }
     const g = rows.filter(r => r.g === k);
     if (g.length) {
@@ -419,6 +476,9 @@ export function modalKey(k: string) {
       paint();
     } else if (menu.how === 2 && k === '-') {
       sel.clear();
+      paint();
+    } else if (menu.how === 2 && k === '@') {
+      rows.forEach(r => (sel.has(r.idx) ? sel.delete(r.idx) : sel.set(r.idx, -1)));
       paint();
     }
   }
