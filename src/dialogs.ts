@@ -225,6 +225,12 @@ function paintItem(e: HTMLElement, it: MenuItem) {
   if (css.length) e.style.cssText = css.join(';');
   return e;
 }
+/** Na telefonie odstępy między kolumnami, puste we wszystkich wierszach, zwęża do jednego znaku. */
+function columns(l: string[]) {
+  if (!phone()) return l;
+  const blank = (x: number) => l.every(s => (s[x] ?? ' ') === ' ');
+  return l.map(s => [...s].filter((_, x) => !(blank(x) && blank(x + 1))).join(''));
+}
 function openMenu(req: MenuReq) {
   const auto = [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'],
     used = new Set(req.items.map(i => i.ch));
@@ -233,12 +239,13 @@ function openMenu(req: MenuReq) {
     rows: Row[] = [];
   // silnik wyrównuje kolumny spacjami, więc takie listy potrzebują pisma o stałej szerokości
   const table = req.items.filter(i => /\S {2,}\S/.test(i.s)).length > 1,
+    text = table ? columns(req.items.map(i => (i.sel && req.how ? i.s : i.s.replace(/^ {4}/, '')))) : req.items.map(i => i.s),
     list = el('div', { className: 'items' + (table ? ' table' : '') }),
     note = req.prompt ? menuNote(req.prompt) : '';
   req.items.forEach((it, idx) => {
     if (!it.sel || req.how === 0) {
       // cztery spacje na początku zostawiają w terminalu miejsce na literę
-      list.append(paintItem(el(it.a ? 'h4' : 'p', { textContent: (table ? it.s.replace(/^ {4}/, '') : it.s) || ' ' }), it));
+      list.append(paintItem(el(it.a ? 'h4' : 'p', { textContent: text[idx] || ' ' }), it));
       return;
     }
     const ch = it.ch || free.shift() || '',
@@ -247,7 +254,7 @@ function openMenu(req: MenuReq) {
         { className: 'it', type: 'button', onclick: () => choose(r) },
         el('kbd', { textContent: ch }),
         ...(it.o ? [icon(it.o[0], it.o[2], it.o[1])] : []),
-        paintItem(el('span', { textContent: it.s }), it),
+        paintItem(el('span', { textContent: text[idx] }), it),
         el('b', { className: 'n' }),
       ),
       r: Row = { idx, ch, g: it.g, e };
