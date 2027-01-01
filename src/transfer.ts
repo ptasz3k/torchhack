@@ -8,11 +8,11 @@ const tell = (s: string, bad = false) => {
 };
 const reason = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-export function download(name: string, file: Blob) {
+export function download(name: string, file: Blob, ext = 'save') {
   const url = URL.createObjectURL(file),
     d = new Date(),
     day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'),
-    a = el('a', { href: url, download: `torchhack-${name}-${day}.save` });
+    a = el('a', { href: url, download: `torchhack-${name}-${day}.${ext}` });
   document.body.append(a);
   a.click();
   a.remove();

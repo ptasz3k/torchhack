@@ -140,6 +140,25 @@ function resultView(r: Result) {
     ...(rows.length ? [el('h4', { textContent: 'High scores' }), scoreTable(rows)] : []),
   ];
 }
+/** Cały zapis bohatera jako zwykły tekst: wynik, rzeczy, pokonane potwory, zasady, lochy i ostatnie komunikaty. */
+function record(r: Result) {
+  const part = (name: string, l: string[]) => (l.length ? ['', name, '-'.repeat(name.length), ...l.map(s => s.trimEnd())] : []),
+    log = [...$('log').children].slice(-40).map(e => e.textContent ?? '');
+  return [
+    `TorchHack ${document.querySelector('.ver')?.textContent?.trim() ?? ''}, ${new Date().toLocaleString('en-GB')}`,
+    '',
+    r.title,
+    r.who,
+    r.how,
+    ...part('Result', r.stats.map(([k, v]) => `${k}: ${v}`)),
+    ...pages.flatMap(([n, l]) => part(n, l)),
+    ...part('Last messages', log),
+    ...part('High scores', scores.filter(s => s.trim())),
+    '',
+  ].join('\r\n');
+}
+const saveRecord = (r: Result) =>
+  download((r.who.split(' ')[0] || 'hero').replace(/[^\w-]/g, '_') + '-record', new Blob([record(r)], { type: 'text/plain;charset=utf-8' }), 'txt');
 const leave = () => {
   closeModal();
   resetAll();
@@ -236,7 +255,7 @@ export function endScreen(why: string, lost = false) {
         1,
       ),
       ...(why ? [reportLink('Report this', why)] : []),
-      ...(r ? [btn('Make a picture', () => cardPanel(r, again)), btn('Past heroes', () => historyPanel(leave))] : []),
+      ...(r ? [btn('Make a picture', () => cardPanel(r, again)), btn('Save the full record', () => saveRecord(r)), btn('Past heroes', () => historyPanel(leave))] : []),
     ),
   );
   // nie od razu: Enter wciśnięty jeszcze przy komunikatach o śmierci zamknąłby ten ekran
