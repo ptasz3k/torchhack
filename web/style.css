@@ -174,3 +174,6 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 .m .table .it>span,.m .table h4,.m .table p{font-size:11px}
 /* telefon bez krzyżaka: przyciski w jednym rzędzie, więcej mapy */
 .m.nopad #dpad{display:none}@media(max-aspect-ratio:1/1){.m.nopad #tact{left:var(--l);width:auto;grid-template-columns:repeat(6,1fr);grid-auto-rows:48px}.m.nopad #tact button{font-size:11.5px}}
+/* telefon: pasek wskazywania pola stoi nad przyciskami, bo krzyżak rusza wtedy znacznikiem */
+.m #modal.low:has(.pickbar){padding-bottom:calc(var(--b) + 174px)}.m.nopad #modal.low:has(.pickbar){padding-bottom:calc(var(--b) + 56px)}
+.m .pickbar{flex-wrap:wrap}.m .pickbar h3{margin:0}.m .pickbar span{flex:1 1 100%;margin:0}.m .pickbar button{flex:1;min-height:42px}

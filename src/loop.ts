@@ -8,6 +8,7 @@ import { drawCompass } from './minimap.js';
 import { B, T } from './textures.js';
 import { pollPad } from './gamepad.js';
 import { drawHand } from './hand.js';
+import { drawPick } from './pick.js';
 import { drawAim } from './aim.js';
 import { drawBig } from './bigmap.js';
 import { checkAim } from './pointer.js';
@@ -186,6 +187,7 @@ export function frame(now: number) {
   B.flame.material.color.setRGB(2.6, 1.5 + (calm ? 0 : Math.sin(t * 17) * 0.15), 0.45);
   drawLabels();
   drawAim();
+  drawPick();
   drawBig(now);
   tune(idle ? 0 : now);
   composer.render(dt);

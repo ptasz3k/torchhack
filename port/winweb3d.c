@@ -800,9 +800,23 @@ w3_poskey(coordxy *x, coordxy *y, int *mod)
 #endif
     for (;;) {
         id = begin_req("key");
-        printf(",\"cmd\":%d,\"pos\":%d}\n",
+        printf(",\"cmd\":%d,\"pos\":%d",
                (program_state.input_state == commandInp) ? 1 : 0,
                (program_state.input_state == getposInp) ? 1 : 0);
+        if (program_state.input_state == getposInp) {
+            /* squares in reach of a polearm, a jump and so on */
+            const char *sep = "";
+
+            printf(",\"ok\":[");
+            for (a = 1; a < COLNO; a++)
+                for (b = 0; b < ROWNO; b++)
+                    if (mapxy_valid((coordxy) a, (coordxy) b)) {
+                        printf("%s%d,%d", sep, a, b);
+                        sep = ",";
+                    }
+            putchar(']');
+        }
+        puts("}");
         if ((p = answer(id)) == 0)
             return '\033';
         /* neither of these is a key: they take no time */

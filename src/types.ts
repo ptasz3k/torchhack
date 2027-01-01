@@ -61,7 +61,12 @@ interface Req<K extends string> {
   kind: K;
 }
 /** cmd = polecenie, pos = pole na mapie, żadne = dalsze cyfry liczby; silnik sprzed 1.8 nie podaje pos */
-export type KeyReq = Req<'key'> & { cmd: number; pos?: number };
+export type KeyReq = Req<'key'> & {
+  cmd: number;
+  pos?: number;
+  /** przy wskazywaniu: pola, które gra przyjmie, jako x, y, x, y...; puste = gra nie mówi */
+  ok?: number[];
+};
 export type TextReq = Req<'text'> & { lines: string[] };
 export type LineReq = Req<'line'> & { q: string };
 /** r = dozwolone odpowiedzi (brak = dowolny znak), d = domyślna */

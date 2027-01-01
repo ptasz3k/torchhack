@@ -1,5 +1,6 @@
 import { $, el, phone } from './dom.js';
-import { G, counting, queue } from './state.js';
+import { pickBar } from './pick.js';
+import { G, counting, picking, queue } from './state.js';
 import { afterHelp, btn, closeModal, open } from './modal.js';
 import { icon } from './icons.js';
 import { menuNote } from './info.js';
@@ -36,6 +37,7 @@ export function openReq() {
   if (req.kind === 'key') {
     closeModal();
     if (counting() && asked) return openYn(asked);
+    if (picking() && !queue.length) return pickBar();
     if (req.cmd && !queue.length) G.tapGo = false;
     return;
   }
