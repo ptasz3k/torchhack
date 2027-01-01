@@ -87,7 +87,7 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 #stat,#side,#log,#acts,#hint,#box,#tip,#labels b,#sf{zoom:var(--ui)}
 #box{max-width:min(860px,calc(94vw / var(--ui)));max-height:calc(84vh / var(--ui))}
 #acts{max-width:calc(100vw / var(--ui) - 32px)}#log{width:min(500px,calc(42vw / var(--ui)));max-height:calc(32vh / var(--ui))}#log.open{max-height:calc(70vh / var(--ui))}
-.m #box{max-width:none;max-height:calc((100dvh - 24px) / var(--ui))}.m #acts{max-width:none}.m #log{width:auto;max-height:84px}.m #log.open{max-height:calc(52vh / var(--ui))}
+.m #box{max-width:none;max-height:calc((100dvh - var(--t) - var(--b)) / var(--ui))}.m #acts{max-width:none}.m #log{width:auto;max-height:84px}.m #log.open{max-height:calc(52vh / var(--ui))}
 .m #stat,.m #side,.m #log,.m #hint{zoom:1}.m #log p{font-size:calc(14px * var(--ui))!important}
 /* przedmioty */
 .it{align-items:center}.it>span{flex:1;min-width:0;overflow-wrap:anywhere}.ico{width:26px;height:26px;flex:none;margin:-2px 0}#box .ico{width:32px;height:32px}
