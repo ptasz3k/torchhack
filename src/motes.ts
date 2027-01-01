@@ -1,7 +1,7 @@
 // Kurz wirujący w świetle pochodni; w Gehennomie zamiast niego iskry unoszące się z ziemi.
 import * as THREE from 'three';
 import { calm, lite } from './dom.js';
-import { eco, scene, torch } from './scene.js';
+import { camera, eco, scene, torch } from './scene.js';
 import { G, seen, tAt } from './state.js';
 
 const N = lite ? 40 : 90,
@@ -57,7 +57,9 @@ export function drawMotes(now: number, dt: number) {
       px = Math.round(x),
       pz = Math.round(z),
       away = Math.hypot(x - cx, z - cz) / R,
-      k = away < 1 && tAt(px, pz) > 11 && seen(px, pz) ? (1 - away) ** 1.3 * (0.35 + 0.65 * Math.sin(t * d.v + d.t * 7) ** 2) * Math.min(1, y * 8, (TOP - y) * 8) : 0;
+      // tuż przed okiem byłyby z nich wielkie kule
+      close = Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z),
+      k = away < 1 && close > 0.9 && tAt(px, pz) > 11 && seen(px, pz) ? (1 - away) ** 1.3 * (0.35 + 0.65 * Math.sin(t * d.v + d.t * 7) ** 2) * Math.min(1, y * 8, (TOP - y) * 8, (close - 0.9) * 2) : 0;
     pos.setXYZ(i, x, y, z);
     if (hell) tint.setXYZ(i, 1.6 * k, 0.45 * k, 0.1 * k);
     else tint.setXYZ(i, 0.75 * k, 0.6 * k, 0.4 * k);
