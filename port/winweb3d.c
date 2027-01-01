@@ -920,9 +920,17 @@ w3_ext_cmd(void)
 }
 
 static void
-w3_number_pad(int n)
+w3_number_pad(int n UNUSED)
 {
-    printf("{\"t\":\"numpad\",\"v\":%d}\n", n);
+    /* the page always sends hjklyubn, for the arrow keys, the number pad and
+       the buttons; any other layout would turn steps into commands */
+    if (!iflags.num_pad && !iflags.num_pad_mode)
+        return;
+    iflags.num_pad = FALSE;
+    iflags.num_pad_mode = 0;
+    reset_commands(FALSE);
+    if (iflags.window_inited)
+        pline("number_pad stays off: the arrow keys and the number pad work without it.");
 }
 
 static void
