@@ -177,3 +177,4 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 /* telefon: pasek wskazywania pola stoi nad przyciskami, bo krzyżak rusza wtedy znacznikiem */
 .m #modal.low:has(.pickbar){padding-bottom:calc(var(--b) + 174px)}.m.nopad #modal.low:has(.pickbar){padding-bottom:calc(var(--b) + 56px)}
 .m .pickbar{flex-wrap:wrap}.m .pickbar h3{margin:0}.m .pickbar span{flex:1 1 100%;margin:0}.m .pickbar button{flex:1;min-height:42px}
+@media(min-aspect-ratio:1/1){.m #modal.low:has(.pickbar){padding-bottom:var(--b);padding-left:calc(var(--l) + 172px);padding-right:calc(var(--r) + 238px)}.m.nopad #modal.low:has(.pickbar){padding-bottom:var(--b);padding-left:var(--l)}.m #box:has(.pickbar){min-width:0;justify-self:stretch}}
