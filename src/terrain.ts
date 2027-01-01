@@ -192,6 +192,32 @@ export function buildTerrain() {
       (q * Math.PI) / 2,
     );
   };
+  /* na pierwszych poziomach zielono, głębiej roślin coraz mniej, a pęknięć i grzybów więcej */
+  const deep = Math.max(0, G.depth - 1),
+    lush = G.theme === 'quest' ? 0.8 : G.theme === 'main' ? Math.max(0, 1 - deep / 9) : G.theme === 'mines' ? 0.3 : 0,
+    damp = /main|mines|quest/.test(G.theme) ? Math.min(1, deep / 5) : 0,
+    worn = G.theme === 'main' ? Math.min(1, deep / 24) : 0;
+  const grow = (x: number, y: number, f: number) => {
+    // tylko tuż pod ścianą, żeby nie udawały przedmiotów
+    const sides = [
+      [0, -1],
+      [-1, 0],
+      [1, 0],
+      [0, 1],
+    ].filter(([a, b]) => isWall(tAt(x + a, y + b)));
+    if (!sides.length) return;
+    const h = (x * 2654435 + y * 7046029 + G.lvl * 104729) >>> 0,
+      r = (n: number) => ((h >>> n) % 101) / 101,
+      [a, b] = sides[h % sides.length],
+      along = (r(3) - 0.5) * 0.7,
+      px = x + a * 0.37 + (a ? 0 : along),
+      py = y + b * 0.37 + (b ? 0 : along),
+      s = 0.8 + r(5) * 0.6,
+      q = r(7);
+    if (q < 0.2 * lush) put('tuft', px, 0, py, s, s, s, 0xffffff, f, r(2) * 6.3);
+    else if (q < 0.33 * lush) put('fern', px, 0, py, s, s, s, 0xffffff, f, r(2) * 6.3);
+    else if (q > 1 - 0.05 * damp) put('shroom', px, 0, py, s, s, s, 0xffffff, f, r(2) * 6.3);
+  };
   const near = feel();
   if (!over())
     for (const c of cells.values())
@@ -218,7 +244,7 @@ export function buildTerrain() {
   for (const c of cells.values()) {
     const { x, y, t } = c;
     if (t <= 0) continue;
-    const j = 0.94 + ((x * 73 + y * 151) % 13) / 100,
+    const j = (0.94 + ((x * 73 + y * 151) % 13) / 100) * (1 - worn * 0.16),
       f = (seen(x, y) ? 1.12 : fpp ? 0.85 : 0.42) * j;
     if (isWall(t)) {
       const low = cutaway(x, y);
@@ -228,7 +254,7 @@ export function buildTerrain() {
       } else {
         const [p, q] = PIECE[t],
           h = (x * 31 + y * 17) % 11,
-          pc = p === 'wall' && h === 3 ? 'crack' : p;
+          pc = p === 'wall' && (h === 3 || (h === 7 && worn > 0.25) || (h === 5 && worn > 0.6)) ? 'crack' : p;
         put(pc, x, 0, y, 1, low ? 0.3 : top, 1, th.wall, f, (q * Math.PI) / 2);
         floor(x, y, f * 0.8);
         const s = tAt(x, y + 1);
@@ -236,7 +262,8 @@ export function buildTerrain() {
           put('torch', x, 0.56, y + 0.12, 1, 1, 1, 0xffffff, f);
           put('flame', x, 0.78, y + 0.32, 0.11, 0.17, 0.11, 0xffffff, 1);
           torches.push({ x, y: y + 0.45, t: -1 });
-        }
+        } else if (t === 2 && !low && s >= 19 && s <= 21 && ((x * 7 + y * 11 + G.lvl) % 10) / 10 < 0.2 * lush)
+          put('vine', x, 0, y + 0.13, 1, top, 1, 0xffffff, f);
       }
       put('ao', x, 0.012, y, 1.9, 1, 1.9, 0xffffff, 1);
     } else if (t === 38 || t === 48) put('water', x, -0.16, y, 1, 0.1, 1, 0x4f9cf0, f);
@@ -250,6 +277,7 @@ export function buildTerrain() {
     else if (t === 46) put('ice', x, -0.4, y, 0.98, 0.04, 0.98, 0x5a7fae, f);
     else {
       floor(x, y, (t === 20 ? 0.72 : 1) * f);
+      if (t >= 19 && t <= 21) grow(x, y, f);
       if (th.ember && (x * 13 + y * 29) % 8 === 0)
         put('ember', x, 0.02, y, 1, 1, 1, 0xffffff, seen(x, y) ? 0.75 : 0.3, x + y);
     }

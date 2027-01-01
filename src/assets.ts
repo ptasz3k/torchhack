@@ -290,7 +290,10 @@ export function creature(o: Spec) {
       w = b && it && held(it);
     if (b && w) b.add(w);
     if (b) g.userData.hands = true;
-    if (b && side === 'handslotr') g.userData.arm = it ?? '';
+    if (b && side === 'handslotr') {
+      g.userData.arm = it ?? '';
+      g.userData.blade = w;
+    }
   }
   const mixer = new THREE.AnimationMixer(s),
     act: Rig['act'] = {};

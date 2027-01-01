@@ -105,8 +105,10 @@ export function drawHand(now: number, dt: number, moving: boolean) {
 }
 /** Rodzaj bieżącego ciosu, bez rozróżniania jednej i dwóch rąk. */
 const move = () => ((heroEnt()?.g.children[0]?.userData.rig as A.Rig | undefined)?.move ?? '').replace('2', '');
+/** Broń, którą widać w prawej ręce. */
+export const inHand = () => right.children[0]?.children[0];
 /** Postęp ciosu, 0–1; ten sam, który w innych widokach robi postać. */
-function swing(now: number) {
+export function swing(now: number) {
   const r = heroEnt()?.g.children[0]?.userData.rig as { one?: unknown; until?: number; act: Record<string, unknown> } | undefined;
   if (!r?.one || r.one === r.act.hit || r.one === r.act.death) return 0;
   return Math.max(0, Math.min(1, 1 - ((r.until ?? 0) - now) / 550));

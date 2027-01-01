@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fernG, shroomG, tuftG, vineG } from './plants.js';
 import * as A from './assets.js';
 import { G, H, W, dirty, ents, feats } from './state.js';
 import { scene, world } from './scene.js';
@@ -158,6 +159,12 @@ B.ember = batch(
 B.ember.renderOrder = 2;
 B.flame = batch(new THREE.MeshBasicMaterial({ color: 0xffb040 }), false, new THREE.SphereGeometry(0.5, 8, 6));
 B.flame.material.color.multiplyScalar(2.6);
+const leafy = (o: THREE.MeshStandardMaterialParameters = {}) =>
+  new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, ...o });
+B.tuft = batch(leafy(), false, tuftG());
+B.fern = batch(leafy(), false, fernG());
+B.vine = batch(leafy(), false, vineG());
+B.shroom = batch(leafy({ emissive: 0x1c6a90, emissiveIntensity: 0.55 }), false, shroomG());
 const KIT = {
   wall: 'wall',
   crack: 'wall_cracked',

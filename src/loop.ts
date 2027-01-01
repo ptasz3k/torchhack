@@ -9,6 +9,8 @@ import { B, T } from './textures.js';
 import { pollPad } from './gamepad.js';
 import { drawHand } from './hand.js';
 import { drawStains } from './stains.js';
+import { drawMotes } from './motes.js';
+import { drawGlint } from './glint.js';
 import { drawPick } from './pick.js';
 import { drawAim } from './aim.js';
 import { drawBig } from './bigmap.js';
@@ -189,6 +191,7 @@ export function frame(now: number) {
   torch.intensity = power * (calm ? 1 : 1 + Math.sin(t * 9) * 0.04 + Math.sin(t * 23) * 0.03);
   drawHand(now, dt, !!hp && Math.hypot(hp.x - G.hx, hp.z - G.hy) > 0.06);
   drawStains(dt);
+  drawMotes(now, dt);
   drawCompass();
   if (!calm) {
     T.liquid.offset.set(t * 0.03, Math.sin(t * 0.4) * 0.1);
@@ -204,6 +207,7 @@ export function frame(now: number) {
   drawPick();
   drawBig(now);
   tune(idle ? 0 : now);
+  drawGlint(now);
   composer.render(dt);
 }
 const pool = Array.from({ length: 10 }, () => {
