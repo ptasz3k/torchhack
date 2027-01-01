@@ -4,7 +4,7 @@ import { asksDirection, modalKey, openReq } from './dialogs.js';
 import { closeModal } from './modal.js';
 import { clearMap, placeGlow, setCell, steps } from './terrain.js';
 import { drawInv, fitLog, msg, status } from './hud.js';
-import { forgetHero, heroLook, sync } from './entities.js';
+import { faceKey, forgetHero, heroLook, sync } from './entities.js';
 import { $ } from './dom.js';
 import { drawMini } from './minimap.js';
 import { context } from './touch.js';
@@ -23,6 +23,11 @@ import type { EngineMessage, Hero, Point } from './types.js';
 export function reply(p: string) {
   if (!G.req) return;
   if (G.req.kind === 'yn') S.answer(G.req.q, p);
+  // od razu, bo ruch w ścianę nic w silniku nie zmienia i nie zużywa tury
+  if ((G.req.kind === 'key' && G.req.cmd) || asksDirection()) {
+    const c = /^k?(\d+)$/.exec(p);
+    if (c) faceKey(+c[1]);
+  }
   const id = G.req.id;
   G.req = null;
   closeModal();

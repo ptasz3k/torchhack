@@ -362,6 +362,15 @@ export const heroLook = () => {
   const e = heroEnt();
   return (e && (A.heroSpec(e.n, G.inv) ?? A.heroSpec(ridden, G.inv))?.key) || '';
 };
+const WAYS = 'ykuh.lbjn';
+/** Obraca bohatera w stronę klawisza kierunku, także gdy nie da się tam wejść. W TPP i FPP kierunek wyznacza kamera. */
+export function faceKey(code: number) {
+  const k = String.fromCharCode(code < 32 ? code | 96 : code).toLowerCase(),
+    i = WAYS.indexOf(k),
+    e = heroEnt();
+  if (i < 0 || k === '.' || !e || !over()) return;
+  e.rot = Math.atan2((i % 3) - 1, Math.floor(i / 3) - 1);
+}
 export const heroEnt = () => [...ents.values()].find(e => e.s[0] === 'H');
 const box = new THREE.Box3();
 /** Wysokość modelu nad podłogą. */
