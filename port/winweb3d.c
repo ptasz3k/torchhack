@@ -489,6 +489,22 @@ w3_init_nhwindows(int *argcp UNUSED, char **argv UNUSED)
         js(extcmdlist[i].ef_desc);
         putchar(']');
     }
+    /* level, speed, armor class and attacks of every kind of monster */
+    printf("],\"mons\":[");
+    for (i = 0; i < NUMMONS; i++) {
+        int k, n = 0;
+
+        printf("%s[%d,%d,%d,%d,[", i ? "," : "", mons[i].mlevel,
+               mons[i].mmove, mons[i].ac, touch_petrifies(&mons[i]) ? 1 : 0);
+        for (k = 0; k < NATTK; k++) {
+            const struct attack *t = &mons[i].mattk[k];
+
+            if (t->aatyp || t->adtyp || t->damn || t->damd)
+                printf("%s%d,%d,%d,%d", n++ ? "," : "", (int) t->aatyp,
+                       (int) t->adtyp, (int) t->damn, (int) t->damd);
+        }
+        printf("]]");
+    }
     puts("]}");
     fflush(stdout);
 }

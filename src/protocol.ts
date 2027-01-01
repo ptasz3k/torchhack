@@ -15,6 +15,7 @@ import { gotLevels, greeted, recordLevel, resetLevels, showLevels } from './leve
 import { arrived, drawNearby } from './nearby.js';
 import { resetLog, restoreLog, saveLog } from './logbook.js';
 import { gotCorpses, prayed, trackPrayer } from './help.js';
+import { gotKinds } from './beasts.js';
 import { prefs } from './prefs.js';
 import { clearHint, hintMessage, hintStatus, updateHint } from './hints.js';
 import { showIntro } from './intro.js';
@@ -69,6 +70,7 @@ export function handle(o: EngineMessage) {
       break;
     case 'init':
       G.ext = o.ext;
+      gotKinds(o.mons ?? []);
       if (!G.playing) {
         const said = early.splice(0);
         resetAll();

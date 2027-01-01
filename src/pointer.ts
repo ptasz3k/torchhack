@@ -1,3 +1,4 @@
+import { beast } from './beasts.js';
 import * as THREE from 'three';
 import { O, camera, scene } from './scene.js';
 import { G, H, W, cells, counting, ents, feats, isWall, itemName, key, tAt } from './state.js';
@@ -312,7 +313,7 @@ cv.addEventListener('pointermove', e => {
   showPath(c);
   mark(q ? c : null);
   if (!q || !n) return hideTip();
-  if (q.k !== 'o') return showTip(e.clientX, e.clientY, n);
+  if (q.k !== 'o') return showTip(e.clientX, e.clientY, n, q.k === 'm' || q.k === 'p' ? beast(q.i) : '');
   const here = q.x === G.hx && q.y === G.hy;
   showTip(
     e.clientX,

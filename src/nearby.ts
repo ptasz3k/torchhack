@@ -5,6 +5,7 @@ import { btn, open } from './modal.js';
 import { closeHelp } from './dialogs.js';
 import { push } from './protocol.js';
 import { read } from './hud.js';
+import { beast } from './beasts.js';
 import type { Cell, Point } from './types.js';
 
 /** Miejsca warte pokazania: [nazwa, znak]. */
@@ -73,8 +74,9 @@ function look({ x, y }: Point) {
   read();
   push(59, `c${x} ${y} 1`);
 }
-function row(s: Spot, kind: 'being' | 'item' | 'place', after: () => void) {
+function row(s: Spot, kind: 'being' | 'item' | 'place', after: () => void, full: boolean) {
   const c = s.c,
+    text = kind === 'being' && 'mp'.includes(c.k) ? beast(c.i) : '',
     sign =
       kind === 'item' && c.k === 'o'
         ? icon(c.i, c.n, c.c)
@@ -89,7 +91,7 @@ function row(s: Spot, kind: 'being' | 'item' | 'place', after: () => void) {
     {
       className: 'it',
       type: 'button',
-      title: kind === 'being' ? 'What is it?' : kind === 'item' ? 'Go and pick up' : 'Go there',
+      title: kind === 'being' ? text || 'What is it?' : kind === 'item' ? 'Go and pick up' : 'Go there',
       onclick: () => {
         after();
         if (kind === 'being') look(s);
@@ -105,16 +107,16 @@ function row(s: Spot, kind: 'being' | 'item' | 'place', after: () => void) {
       },
     },
     sign,
-    el('span', { textContent: s.n }),
+    el('span', { textContent: s.n }, ...(full && text ? [el('small', { className: 'beast', textContent: text })] : [])),
     el('small', {}, s.d ? String(s.d) : 'here', arrow),
   );
 }
-function lists(max: number, after: () => void) {
+function lists(max: number, after: () => void, full = false) {
   const { beings, items, places } = scan(),
     out: HTMLElement[] = [];
   const part = (t: string, l: Spot[], k: 'being' | 'item' | 'place') => {
     if (!l.length) return;
-    out.push(el('h4', { textContent: t }), ...l.slice(0, max).map(s => row(s, k, after)));
+    out.push(el('h4', { textContent: t }), ...l.slice(0, max).map(s => row(s, k, after, full)));
     if (l.length > max) out.push(el('p', { textContent: `and ${l.length - max} more` }));
   };
   part('Creatures', beings, 'being');
@@ -169,7 +171,7 @@ export function drawNearby() {
 }
 /** To samo w oknie: telefon, pad i klawisz F4. */
 export function nearbyPanel() {
-  const l = lists(30, closeHelp);
+  const l = lists(30, closeHelp, true);
   open(
     false,
     el('h3', { textContent: 'Nearby' }),

@@ -19,6 +19,7 @@ export const prefs = {
   danger: true,
   corpses: true,
   prayer: true,
+  beasts: true,
   food: false,
   score: false,
   /** automatyczne podnoszenie: klasy przedmiotów, '*' = wszystko, '' = nic, null = gracz jeszcze nie wybierał */
@@ -35,6 +36,7 @@ try {
   if (typeof o.danger === 'boolean') prefs.danger = o.danger;
   if (typeof o.corpses === 'boolean') prefs.corpses = o.corpses;
   if (typeof o.prayer === 'boolean') prefs.prayer = o.prayer;
+  if (typeof o.beasts === 'boolean') prefs.beasts = o.beasts;
   if (typeof o.food === 'boolean') prefs.food = o.food;
   if (typeof o.score === 'boolean') prefs.score = o.score;
   if (typeof o.hints === 'boolean') prefs.hints = o.hints;

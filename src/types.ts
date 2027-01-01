@@ -112,13 +112,15 @@ export interface Options {
   pickup: number;
   types: string;
 }
+/** Zwykłe cechy gatunku; ataki po cztery liczby: rodzaj (AT_), działanie (AD_), kostki i ścianki. */
+export type MonsterKind = [level: number, speed: number, ac: number, stone: number, attacks: number[]];
 export type CorpseInfo = [where: string, name: string, risk: number, why: string];
 /** [nazwa, opis] */
 export type ExtCommand = [string, string];
 
 export type EngineMessage =
   | { t: 'hello'; running: boolean }
-  | { t: 'init'; ext: ExtCommand[] }
+  | { t: 'init'; ext: ExtCommand[]; mons?: MonsterKind[] }
   | ({ t: 'g' } & Glyph)
   | { t: 'clear' }
   | { t: 'vis'; v: string }

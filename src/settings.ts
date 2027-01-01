@@ -162,6 +162,7 @@ export function settingsPanel() {
       },
       'Counts the turns since your last prayer and tells you when it is too early.',
     ),
+    choice('Describe creatures', () => prefs.beasts, onOff, v => savePrefs({ beasts: v }), 'Level, speed and dangers, when you point at a creature or open Nearby.'),
     choice(
       'Food bar',
       () => prefs.food,
