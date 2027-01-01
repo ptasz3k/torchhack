@@ -14,6 +14,7 @@ import { exploreNext, overheard, resetExplore, stand, stopExplore } from './expl
 import { gotLevels, greeted, recordLevel, resetLevels, showLevels } from './levels.js';
 import { arrived, drawNearby } from './nearby.js';
 import { resetLog, restoreLog, saveLog } from './logbook.js';
+import { prefs } from './prefs.js';
 import { clearHint, hintMessage, hintStatus, updateHint } from './hints.js';
 import { showIntro } from './intro.js';
 import { sendSettings, startSettings } from './settings.js';
@@ -191,6 +192,10 @@ export function handle(o: EngineMessage) {
       const told = o.kind === 'text' && summary(o.lines) ? 't' : disclosure(o);
       if (told) {
         reply(told); // pokaże to ekran końcowy, razem z wynikami
+        break;
+      }
+      if (o.kind === 'yn' && o.help && !prefs.danger) {
+        reply('121'); // ostrzeżenia wyłączone
         break;
       }
       if (sendSettings()) break;

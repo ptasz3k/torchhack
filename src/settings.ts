@@ -150,6 +150,7 @@ export function settingsPanel() {
       },
       'Walks to unexplored places for you.',
     ),
+    choice('Warn before deadly attacks', () => prefs.danger, onOff, v => savePrefs({ danger: v }), 'Asks before you hit a creature that can kill or paralyze you for it.'),
     choice(
       'Food bar',
       () => prefs.food,

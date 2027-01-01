@@ -151,9 +151,11 @@ function openYn(req: YnReq) {
   }
   if (req.r) {
     const r = req.r.split('\x1b')[0];
+    const why = req.help;
     return open(
       true,
       h,
+      ...(why ? [el('p', { className: 'note why', textContent: why })] : []),
       el(
         'div',
         { className: 'btns' },

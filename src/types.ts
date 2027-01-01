@@ -70,7 +70,13 @@ export type KeyReq = Req<'key'> & {
 export type TextReq = Req<'text'> & { lines: string[] };
 export type LineReq = Req<'line'> & { q: string };
 /** r = dozwolone odpowiedzi (brak = dowolny znak), d = domyślna */
-export type YnReq = Req<'yn'> & { q: string; r?: string; d: string };
+export type YnReq = Req<'yn'> & {
+  q: string;
+  r?: string;
+  d: string;
+  /** pytanie od naszego ostrzeżenia, a nie z gry: wyjaśnienie */
+  help?: string;
+};
 /** how: 0 = tylko do czytania, 1 = jedna pozycja, 2 = wiele */
 export type MenuReq = Req<'menu'> & { how: number; prompt: string; items: MenuItem[] };
 /** Na co czeka silnik. Odpowiedź to `<id> <treść>`. */

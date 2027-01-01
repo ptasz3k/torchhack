@@ -803,13 +803,82 @@ w3_raw_print(const char *s)
     fflush(stdout);
 }
 
+/* why hitting the creature shown at x,y with what is in hand may be fatal;
+   only what the player sees and the hero could know: the displayed kind */
+static const char *
+risky_melee(coordxy x, coordxy y)
+{
+    int glyph, mnum, hp = Upolyd ? u.mh : u.uhp;
+    struct permonst *ptr;
+    struct monst *mtmp;
+
+    if (!isok(x, y) || Hallucination || u.uswallow)
+        return 0;
+    glyph = glyph_at(x, y);
+    if (!glyph_is_monster(glyph) || glyph_is_pet(glyph))
+        return 0;
+    if ((mtmp = m_at(x, y)) == 0 || mtmp->mtame || mtmp->mpeaceful)
+        return 0;
+    mnum = glyph_to_mon(glyph);
+    ptr = &mons[mnum];
+    if (touch_petrifies(ptr) && !uwep && !Stone_resistance
+        && (!uarmg || (martial_bonus() && !uarmf)))
+        return "Touching it turns you to stone. Wield a weapon or wear gloves.";
+    if (mnum == PM_FLOATING_EYE && !Blind && !Free_action && !Reflecting)
+        return "Hitting it up close can paralyze you for a very long time. "
+               "Throw or fire something from a distance.";
+    if (mnum == PM_GELATINOUS_CUBE && !Free_action)
+        return "Hitting it up close can paralyze you.";
+    if (hp <= 30) {
+        if ((mnum == PM_BROWN_MOLD || mnum == PM_BLUE_JELLY)
+            && !Cold_resistance)
+            return "Hitting it up close can freeze you to death. "
+                   "It never moves, so you can walk around it.";
+        if (mnum == PM_GREEN_MOLD && !Acid_resistance)
+            return "Hitting it up close can burn you with acid. "
+                   "It never moves, so you can walk around it.";
+        if (mnum == PM_RED_MOLD && !Fire_resistance)
+            return "Hitting it up close can burn you. "
+                   "It never moves, so you can walk around it.";
+    }
+    return 0;
+}
+
+static char w3_yn(const char *, const char *, char);
+/* text under a question that the page may answer itself: see "help" */
+static const char *yn_help = 0;
+
+/* ask before a step or a click that would hit such a creature;
+   the page says yes by itself if the player turned the warnings off */
+static boolean
+melee_ok(coordxy x, coordxy y)
+{
+    static unsigned agreed = 0;
+    const char *why = risky_melee(x, y);
+    struct monst *mtmp;
+    char q[BUFSZ], c;
+
+    if (!why || (mtmp = m_at(x, y)) == 0 || mtmp->m_id == agreed)
+        return TRUE;
+    Sprintf(q, "Really attack the %s?",
+            pmname(&mons[glyph_to_mon(glyph_at(x, y))], NEUTRAL));
+    yn_help = why;
+    c = w3_yn(q, "yn", 'n');
+    yn_help = 0;
+    if (c == 'y')
+        agreed = mtmp->m_id;
+    return c == 'y';
+}
+
 static int
 w3_poskey(coordxy *x, coordxy *y, int *mod)
 {
     int id, a, b, c;
     char *p;
+    boolean cmd;
 
     sync_state();
+    cmd = (program_state.input_state == commandInp);
 #if defined(__EMSCRIPTEN__) && defined(INSURANCE)
     {
         /* a tab can vanish without notice: checkpoint after every turn;
@@ -860,13 +929,27 @@ w3_poskey(coordxy *x, coordxy *y, int *mod)
     }
     if (*p == 'c' && x && sscanf(p + 1, "%d %d %d", &a, &b, &c) == 3
         && isok(a, b)) {
+        if (cmd && c != 2 && distu(a, b) <= 2
+            && !melee_ok((coordxy) a, (coordxy) b))
+            return '\033';
         *x = (coordxy) a;
         *y = (coordxy) b;
         *mod = (c == 2) ? CLICK_2 : CLICK_1;
         return 0;
     }
-    if (*p == 'k' && (a = atoi(p + 1)) > 0 && a < 256)
+    if (*p == 'k' && (a = atoi(p + 1)) > 0 && a < 256) {
+        if (cmd) {
+            schar dx = u.dx, dy = u.dy, dz = u.dz;
+            coordxy tx, ty;
+            boolean step = movecmd((char) a, MV_WALK) && !u.dz;
+
+            tx = u.ux + u.dx, ty = u.uy + u.dy;
+            u.dx = dx, u.dy = dy, u.dz = dz;
+            if (step && !melee_ok(tx, ty))
+                return '\033';
+        }
         return a;
+    }
     return '\033';
 }
 
@@ -907,6 +990,10 @@ w3_yn(const char *q, const char *resp, char def)
     }
     printf(",\"d\":");
     js(d);
+    if (yn_help) {
+        printf(",\"help\":");
+        js(yn_help);
+    }
     puts("}");
     esc = !resp ? '\033'
           : strchr(resp, 'q') ? 'q' : strchr(resp, 'n') ? 'n' : def;
