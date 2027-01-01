@@ -26,6 +26,7 @@ I made it by prompting Claude. It's not an official NetHack release.
 - "Past heroes" on the start screen lists your finished games.
 - Autopickup, text size, brightness, camera speed, battery saver, tips and sound are in Settings (top bar, or More on a phone). On a phone you can also hide the direction pad there.
 - The weapon, shield and armor you use are visible on the hero, also in first person.
+- Some help that the original game doesn't have: a warning before you hit a creature that can kill you for it, a note if a corpse is safe to eat, advice when to pray, and short descriptions of creatures. You can also turn on a food bar and the current score. Each one has its own switch in Settings.
 - When a game ends, you can save the full record of the hero to a text file.
 - The game is saved in your browser after every turn, so you can close the tab and come back later.
 - Saves stay in that browser. To move a game to another device, or just to keep a copy, use "Save to file" and "Load from file" on the start screen.
