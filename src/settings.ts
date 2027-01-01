@@ -8,7 +8,7 @@ import { afterHelp, btn, open } from './modal.js';
 import { closeHelp } from './dialogs.js';
 import { ownOptions, rcButton } from './rc.js';
 import { reply } from './protocol.js';
-import { drawVitals } from './hud.js';
+import { drawPrayer, drawVitals } from './hud.js';
 import { clearHint, resetHints } from './hints.js';
 import { drawExplore, stopExplore } from './explore.js';
 import { context } from './touch.js';
@@ -152,6 +152,16 @@ export function settingsPanel() {
     ),
     choice('Warn before deadly attacks', () => prefs.danger, onOff, v => savePrefs({ danger: v }), 'Asks before you hit a creature that can kill or paralyze you for it.'),
     choice('Judge corpses', () => prefs.corpses, onOff, v => savePrefs({ corpses: v }), 'When you eat: is the corpse fresh, and is it poisonous.'),
+    choice(
+      'Prayer advice',
+      () => prefs.prayer,
+      onOff,
+      v => {
+        savePrefs({ prayer: v });
+        drawPrayer();
+      },
+      'Counts the turns since your last prayer and tells you when it is too early.',
+    ),
     choice(
       'Food bar',
       () => prefs.food,

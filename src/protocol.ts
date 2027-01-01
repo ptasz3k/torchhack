@@ -3,7 +3,7 @@ import { G, cells, dirty, heard, key, queue, torches } from './state.js';
 import { asksDirection, counted, modalKey, openReq } from './dialogs.js';
 import { closeModal } from './modal.js';
 import { clearMap, placeGlow, setCell, steps } from './terrain.js';
-import { drawInv, fitLog, msg, status, vitals } from './hud.js';
+import { drawInv, fitLog, msg, drawPrayer, status, vitals } from './hud.js';
 import { faceKey, forgetHero, heroLook, sync } from './entities.js';
 import { $ } from './dom.js';
 import { drawMini } from './minimap.js';
@@ -14,7 +14,7 @@ import { exploreNext, overheard, resetExplore, stand, stopExplore } from './expl
 import { gotLevels, greeted, recordLevel, resetLevels, showLevels } from './levels.js';
 import { arrived, drawNearby } from './nearby.js';
 import { resetLog, restoreLog, saveLog } from './logbook.js';
-import { gotCorpses } from './help.js';
+import { gotCorpses, prayed, trackPrayer } from './help.js';
 import { prefs } from './prefs.js';
 import { clearHint, hintMessage, hintStatus, updateHint } from './hints.js';
 import { showIntro } from './intro.js';
@@ -156,6 +156,7 @@ export function handle(o: EngineMessage) {
       msg(o.s, !!((o.a ?? 0) & 16));
       if (o.t === 'msg') {
         heard.push(o.s);
+        prayed(o.s);
         hintMessage(o.s);
         overheard(o.s);
         greeted(o.s);
@@ -209,6 +210,8 @@ export function handle(o: EngineMessage) {
         arrivedOn = false;
         updateHint();
         recordLevel();
+        trackPrayer();
+        drawPrayer();
         restoreLog();
         saveLog();
       }

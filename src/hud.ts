@@ -4,6 +4,7 @@ import { $, calm, el, phone } from './dom.js';
 import { G } from './state.js';
 import { camera } from './scene.js';
 import { push } from './protocol.js';
+import { prayerLine } from './help.js';
 import { prefs } from './prefs.js';
 import { help, modalKey } from './dialogs.js';
 import { icon } from './icons.js';
@@ -66,6 +67,11 @@ export function drawVitals() {
   $('b-food').style.width = Math.max(0, Math.min(100, vit.food / 10)) + '%';
   $('s-food').textContent = `Food ${vit.food}`;
   s.replaceChildren('Score ', el('b', { textContent: String(vit.score) }));
+}
+export function drawPrayer() {
+  const t = prayerLine();
+  $('s-pray').hidden = !t;
+  $('s-pray').textContent = t;
 }
 const HUNGER: Record<string, string> = { Satiated: 'sat', Hungry: 'hungry', Weak: 'weak', Fainting: 'weak', Fainted: 'weak', Starved: 'weak' };
 export function status({ v, cond }: Status) {

@@ -7,7 +7,7 @@ import { menuNote } from './info.js';
 import { invRow } from './hud.js';
 import { PAD_HELP, padHere } from './gamepad.js';
 import { reply } from './protocol.js';
-import { corpseNote, packCorpse } from './help.js';
+import { corpseNote, packCorpse, prayerNote } from './help.js';
 import { aimOnMap, padKey } from './aim.js';
 import { over } from './camera.js';
 import type { ExtCommand, MenuItem, MenuReq, YnReq } from './types.js';
@@ -156,7 +156,7 @@ function openYn(req: YnReq) {
     return open(
       true,
       h,
-      ...(why ? [el('p', { className: 'note why', textContent: why })] : corpseNote(req.q)),
+      ...(why ? [el('p', { className: 'note why', textContent: why })] : [...corpseNote(req.q), ...prayerNote(req.q)]),
       el(
         'div',
         { className: 'btns' },
