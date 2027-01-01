@@ -151,6 +151,7 @@ export function settingsPanel() {
       'Walks to unexplored places for you.',
     ),
     choice('Warn before deadly attacks', () => prefs.danger, onOff, v => savePrefs({ danger: v }), 'Asks before you hit a creature that can kill or paralyze you for it.'),
+    choice('Judge corpses', () => prefs.corpses, onOff, v => savePrefs({ corpses: v }), 'When you eat: is the corpse fresh, and is it poisonous.'),
     choice(
       'Food bar',
       () => prefs.food,

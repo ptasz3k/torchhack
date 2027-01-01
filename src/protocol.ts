@@ -14,6 +14,7 @@ import { exploreNext, overheard, resetExplore, stand, stopExplore } from './expl
 import { gotLevels, greeted, recordLevel, resetLevels, showLevels } from './levels.js';
 import { arrived, drawNearby } from './nearby.js';
 import { resetLog, restoreLog, saveLog } from './logbook.js';
+import { gotCorpses } from './help.js';
 import { prefs } from './prefs.js';
 import { clearHint, hintMessage, hintStatus, updateHint } from './hints.js';
 import { showIntro } from './intro.js';
@@ -118,6 +119,9 @@ export function handle(o: EngineMessage) {
       break;
     case 'cur':
       G.cur = o;
+      break;
+    case 'corpses':
+      gotCorpses(o.v);
       break;
     case 'vit':
       vitals(o);
@@ -235,6 +239,7 @@ es.onerror = () => {
 export function resetAll() {
   resetLog();
   vitals(null);
+  gotCorpses([]);
   G.lvl = -1;
   forgetHero();
   clearMap();

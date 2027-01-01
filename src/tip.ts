@@ -1,5 +1,6 @@
 import { $, el, phone } from './dom.js';
 import { about, holy, uses } from './info.js';
+import { corpseText } from './help.js';
 import type { InvItem } from './types.js';
 
 /** Dymek przy wskaźniku: nazwa, opis i podpowiedź, co można zrobić. */
@@ -31,7 +32,7 @@ export function itemTip(e: HTMLElement, i: InvItem) {
       v.clientX,
       v.clientY,
       i.n,
-      [about(i.c, i.m), holy(i)].filter(Boolean).join(' '),
+      [corpseText(i) || about(i.c, i.m), holy(i)].filter(Boolean).join(' '),
       uses(i).flatMap(([n, k]) => [el('kbd', { textContent: k }), ` ${n}  `]),
     );
   };

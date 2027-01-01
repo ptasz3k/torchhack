@@ -112,6 +112,7 @@ export interface Options {
   pickup: number;
   types: string;
 }
+export type CorpseInfo = [where: string, name: string, risk: number, why: string];
 /** [nazwa, opis] */
 export type ExtCommand = [string, string];
 
@@ -127,6 +128,8 @@ export type EngineMessage =
   | { t: 'levels'; items: LevelLine[] }
   /** bieżący wynik i najedzenie (u.uhunger) */
   | { t: 'vit'; score: number; food: number }
+  /** trupy w plecaku (litera) i pod nogami ('.'): potwór, 0 = można zjeść, 1 = ryzyko, 2 = nie, i dlaczego */
+  | { t: 'corpses'; v: CorpseInfo[] }
   | { t: 'cur'; x: number; y: number }
   | Status
   | { t: 'inv'; i: InvItem[] }

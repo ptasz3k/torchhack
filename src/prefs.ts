@@ -17,6 +17,7 @@ export const prefs = {
   explore: true,
   /** pasek najedzenia i bieżący wynik; oryginał ich nie pokazuje */
   danger: true,
+  corpses: true,
   food: false,
   score: false,
   /** automatyczne podnoszenie: klasy przedmiotów, '*' = wszystko, '' = nic, null = gracz jeszcze nie wybierał */
@@ -31,6 +32,7 @@ try {
   if (typeof o.explore === 'boolean') prefs.explore = o.explore;
   if (typeof o.pad === 'boolean') prefs.pad = o.pad;
   if (typeof o.danger === 'boolean') prefs.danger = o.danger;
+  if (typeof o.corpses === 'boolean') prefs.corpses = o.corpses;
   if (typeof o.food === 'boolean') prefs.food = o.food;
   if (typeof o.score === 'boolean') prefs.score = o.score;
   if (typeof o.hints === 'boolean') prefs.hints = o.hints;

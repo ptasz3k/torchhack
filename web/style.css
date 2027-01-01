@@ -184,3 +184,5 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 #s-score{margin-top:3px;color:var(--dim);font-size:13px}#s-score b{color:var(--ink);font-weight:600}
 .m #stat .food,.m #s-score{grid-column:1/-1}.m #stat .food{margin-top:5px;height:16px}.m #stat .food span{line-height:16px}.m #stat:not(.open) .hun.ok{display:none}
 #box .note.why{max-width:420px;color:var(--ink)}
+#box .note.eat{color:var(--ink);max-width:420px}.note.eat b{color:#6be38a}.note.eat.r1 b{color:#f0a040}.note.eat.r2 b{color:#ff7468}
+.it em.eat{background:#24543a;color:#fff}.it em.eat.r1{background:#a85a12}.it em.eat.r2{background:#c02a1c}

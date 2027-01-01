@@ -295,6 +295,93 @@ game_id(void)
     return id;
 }
 
+/* can this corpse be eaten: 0 = yes, 1 = risky, 2 = no; the limits are
+   those of eatcorpse() for the worst roll */
+static int
+corpse_risk(struct obj *o, const char **why)
+{
+    int mnum = o->corpsenm;
+    struct permonst *ptr = &mons[mnum];
+    long rot = 0L;
+
+    if (mnum != PM_LIZARD && mnum != PM_LICHEN && !is_rider(ptr)
+        && mnum != PM_ACID_BLOB) {
+        rot = (svm.moves - peek_at_iced_corpse_age(o)) / 10L;
+        if (o->bknown)
+            rot += o->cursed ? 2L : o->blessed ? -2L : 0L;
+        if (obj_has_timer(o, ZOMBIFY_MON))
+            rot += 5L;
+    }
+    if (is_rider(ptr))
+        return (*why = "Eating it kills you."), 2;
+    if (flesh_petrifies(ptr) && !Stone_resistance
+        && !poly_when_stoned(gy.youmonst.data))
+        return (*why = "Eating it turns you to stone."), 2;
+    if (mnum == PM_GREEN_SLIME && !Unchanging
+        && !slimeproof(gy.youmonst.data))
+        return (*why = "Eating it turns you into slime."), 2;
+    if (rot > 5L && !Sick_resistance)
+        return (*why = "Too old. It can give you deadly food poisoning."), 2;
+    if (!(Role_if(PM_CAVE_DWELLER) || Race_if(PM_ORC))) {
+        if (your_race(ptr))
+            return (*why = "Your own kind. Eating it is cannibalism."), 2;
+        if (mnum == PM_LITTLE_DOG || mnum == PM_DOG || mnum == PM_LARGE_DOG
+            || mnum == PM_KITTEN || mnum == PM_HOUSECAT
+            || mnum == PM_LARGE_CAT)
+            return (*why = "Eating dogs and cats angers monsters for good."),
+                   2;
+    }
+    if (is_were(ptr) && !Protection_from_shape_changers)
+        return (*why = "Eating it makes you a werecreature."), 2;
+    if (poisonous(ptr) && !Poison_resistance)
+        return (*why = "Poisonous. It costs strength and health."), 1;
+    if (acidic(ptr) && !Acid_resistance)
+        return (*why = "Acidic. It costs up to 15 health."), 1;
+    if (mnum == PM_BAT || mnum == PM_GIANT_BAT || mnum == PM_VAMPIRE_BAT)
+        return (*why = "Eating it stuns you for a while."), 1;
+    if (dmgtype(ptr, AD_HALU) || mnum == PM_VIOLET_FUNGUS)
+        return (*why = "Eating it makes you hallucinate."), 1;
+    if (ptr->mlet == S_MIMIC)
+        return (*why = "Eating it leaves you helpless for a while."), 1;
+    if (rot > 3L)
+        return (*why = "Getting old. It may make you ill."), 1;
+    return (*why = "Fresh enough to eat."), 0;
+}
+
+/* corpses in the pack and on the hero's square */
+static void
+send_corpses(void)
+{
+    static char last[BUFLINE];
+    char b[BUFLINE], one[BUFSZ];
+    struct obj *o;
+    const char *why;
+    int pass, n = 0, risk;
+    size_t len = 0;
+
+    b[0] = '\0';
+    for (pass = 0; pass < 2; pass++)
+        for (o = pass ? svl.level.objects[u.ux][u.uy] : gi.invent; o;
+             o = pass ? o->nexthere : o->nobj) {
+            if (o->otyp != CORPSE || !ismnum(o->corpsenm) || Hallucination
+                || (pass && Blind && !o->dknown))
+                continue;
+            risk = corpse_risk(o, &why);
+            Sprintf(one, "%s[\"%c\",\"%s\",%d,\"%s\"]", n ? "," : "",
+                    pass ? '.' : letter(o->invlet) ? o->invlet : '?',
+                    mons[o->corpsenm].pmnames[NEUTRAL], risk, why);
+            if (len + strlen(one) + 1 >= sizeof b)
+                break;
+            Strcpy(b + len, one);
+            len += strlen(one);
+            n++;
+        }
+    if (!strcmp(b, last))
+        return;
+    Strcpy(last, b);
+    printf("{\"t\":\"corpses\",\"v\":[%s]}\n", b);
+}
+
 /* the running score, counted like botl_score(), which is not compiled in,
    and the nutrition; the page shows them only if the player asks for it */
 static void
@@ -329,6 +416,7 @@ sync_state(void)
                u.ux, u.uy, theme(), depth(&u.uz), ledger_no(&u.uz),
                game_id(), In_tutorial(&u.uz) ? 1 : 0);
         send_vitals();
+        send_corpses();
         send_peace();
         send_vis();
         send_inv();

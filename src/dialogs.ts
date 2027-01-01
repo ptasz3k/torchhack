@@ -7,6 +7,7 @@ import { menuNote } from './info.js';
 import { invRow } from './hud.js';
 import { PAD_HELP, padHere } from './gamepad.js';
 import { reply } from './protocol.js';
+import { corpseNote, packCorpse } from './help.js';
 import { aimOnMap, padKey } from './aim.js';
 import { over } from './camera.js';
 import type { ExtCommand, MenuItem, MenuReq, YnReq } from './types.js';
@@ -155,7 +156,7 @@ function openYn(req: YnReq) {
     return open(
       true,
       h,
-      ...(why ? [el('p', { className: 'note why', textContent: why })] : []),
+      ...(why ? [el('p', { className: 'note why', textContent: why })] : corpseNote(req.q)),
       el(
         'div',
         { className: 'btns' },
@@ -175,7 +176,12 @@ function openYn(req: YnReq) {
   }
   const its = G.inv
     .filter(i => lets.has(i.l))
-    .map(i => invRow(i, () => send(i.l)));
+    .map(i => {
+      const r = invRow(i, () => send(i.l)),
+        c = /eat/.test(req.q) && packCorpse(i);
+      if (c) r.append(el('em', { className: 'eat r' + c[2], textContent: ['safe', 'risky', 'do not eat'][c[2]], title: c[3] }));
+      return r;
+    });
   const b = el('div', { className: 'btns' });
   if (lets.has('-')) b.append(btn('Nothing / hands (-)', () => send('-')));
   if (m && m[1].includes('*')) b.append(btn('Show all (*)', () => send('*')));
