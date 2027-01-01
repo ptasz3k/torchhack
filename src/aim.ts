@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { G } from './state.js';
 import { $, el, phone } from './dom.js';
 import { camera } from './scene.js';
-import { over } from './camera.js';
+import { dirKey } from './keyboard.js';
 import { asksDirection } from './dialogs.js';
 import { reply } from './protocol.js';
 
@@ -10,7 +10,9 @@ import { reply } from './protocol.js';
 const KEYS = 'ykuhlbjn',
   WAY = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 /** Czy strzałki na mapie wystarczą, bez krzyżaka w oknie. */
-export const aimOnMap = () => over() && !phone();
+export const aimOnMap = () => G.view !== 'fpp' && !phone();
+/** Klawisz dla pola krzyżaka: w TPP i FPP góra to przód bohatera, tak jak przy strzałkach na klawiaturze. */
+export const padKey = (i: number) => (i === 4 ? '.' : dirKey([7, 0, 1, 6, -1, 2, 5, 4, 3][i]));
 const answer = (k: string) => reply(String(k.charCodeAt(0)));
 const layer = el('div', { id: 'aim', hidden: true });
 const arrows = WAY.map((_, i) => {
@@ -33,6 +35,8 @@ export function drawAim() {
   const [cx, cy] = spot(G.hx, G.hy);
   arrows.forEach((b, i) => {
     const [x, y] = spot(G.hx + WAY[i][0], G.hy + WAY[i][1]);
+    // za plecami kamery nie ma czego pokazać
+    b.hidden = v.z > 1;
     b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;
     (b.firstChild as HTMLElement).style.transform = `rotate(${Math.atan2(y - cy, x - cx).toFixed(2)}rad)`;
   });

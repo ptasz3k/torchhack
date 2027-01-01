@@ -6,7 +6,8 @@ import { menuNote } from './info.js';
 import { invRow } from './hud.js';
 import { PAD_HELP, padHere } from './gamepad.js';
 import { reply } from './protocol.js';
-import { aimOnMap } from './aim.js';
+import { aimOnMap, padKey } from './aim.js';
+import { over } from './camera.js';
 import type { ExtCommand, MenuReq, YnReq } from './types.js';
 
 interface Row {
@@ -101,11 +102,27 @@ function openYn(req: YnReq) {
     const pad = el(
       'div',
       { className: 'pad' },
-      ...[...'ykuh.lbjn'].map((c, i) => btn('↖↑↗←•→↙↓↘'[i], () => reply(String(c.charCodeAt(0))))),
+      ...[...'↖↑↗←•→↙↓↘'].map((c, i) => btn(c, () => reply(String(padKey(i).charCodeAt(0))))),
     );
+    // z oczu bohatera jeden niski pasek, żeby było widać cel
+    if (!phone())
+      return open(
+        true,
+        el(
+          'div',
+          { className: 'aimbar' },
+          pad,
+          h,
+          el('span', { textContent: '↑ is straight ahead' }),
+          btn('Up <', () => send('<')),
+          btn('Down >', () => send('>')),
+          btn('Cancel (Esc)', () => reply('27')),
+        ),
+      );
     return open(
       true,
       h,
+      ...(over() ? [] : [el('p', { className: 'note', textContent: '↑ is straight ahead' })]),
       pad,
       el(
         'div',
