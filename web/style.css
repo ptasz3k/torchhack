@@ -55,7 +55,7 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 .m #snd-b,.m #inv,.m #acts,.m #compass,.m #views kbd{display:none}
 .m #stat{left:var(--l);right:var(--r);top:var(--t);width:auto;padding:6px 10px;display:grid;grid-template-columns:auto 1fr 1fr;gap:0 8px;align-items:center;cursor:pointer}
 .m #stat .bar{margin:0;height:22px}.m #stat .bar span{line-height:22px}.m #s-cond{grid-column:1/-1}.m #s-cond span{margin-top:6px}
-.m #stat:not(.open) #s-title,.m #stat:not(.open) #s-attr,.m #stat:not(.open) #s-more{display:none}
+.m #stat:not(.open) #s-title,.m #stat:not(.open) #s-attr{display:none}.m #s-more{grid-column:1/-1}.m #stat:not(.open) #s-more{margin:4px 0 0;font-size:12.5px;line-height:1.3;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}.m #stat:not(.open) #s-more .al{display:none}
 .m #stat.open .row,.m #stat.open #s-attr,.m #stat.open #s-more{grid-column:1/-1}.m #stat.open .row{margin-bottom:6px}.m #stat.open .hp{grid-column:1/3}
 .m #cam{left:var(--l);top:var(--row);transform:none}.m #views button{font-size:0;padding:0;min-width:42px;height:36px}.m #views button::before{content:attr(data-s);font-size:13px}
 .m #side{top:var(--row);right:var(--r);bottom:auto;width:auto}.m #mini{width:min(168px,calc(100vw - 206px));height:46px}
@@ -172,3 +172,5 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 /* listy z kolumnami */
 .table .it>span,.table h4,.table p{font:13px/1.45 ui-monospace,Consolas,"DejaVu Sans Mono",monospace;white-space:pre;overflow-wrap:normal}.table h4{font-weight:600;margin-left:calc(8px + 14px + 8px)}.table p{margin-left:30px}.table .it kbd{flex:none;width:14px}
 .m .table .it>span,.m .table h4,.m .table p{font-size:11px}
+/* telefon bez krzyżaka: przyciski w jednym rzędzie, więcej mapy */
+.m.nopad #dpad{display:none}@media(max-aspect-ratio:1/1){.m.nopad #tact{left:var(--l);width:auto;grid-template-columns:repeat(6,1fr);grid-auto-rows:48px}.m.nopad #tact button{font-size:11.5px}}

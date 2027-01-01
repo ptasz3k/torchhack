@@ -70,7 +70,7 @@ export function status({ v, cond }: Status) {
     ['Turn', v[16]],
     ['', v[7]],
   ].filter(a => a[1]);
-  $('s-more').replaceChildren(...more.map(([a, b]) => el('span', {}, a ? a + ' ' : '', el('b', { textContent: b }))));
+  $('s-more').replaceChildren(...more.map(([a, b]) => el('span', { className: a ? '' : 'al' }, a ? a + ' ' : '', el('b', { textContent: b }))));
   $('s-cond').replaceChildren(
     ...[v[17], v[9], ...cond].filter(s => s?.trim()).map(s => el('span', { textContent: s.trim(), className: DOOM.test(s.trim()) ? 'doom' : '' })),
   );

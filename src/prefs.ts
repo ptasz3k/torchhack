@@ -11,6 +11,8 @@ export const prefs = {
   /** szybkość kamery */
   cam: 1,
   hints: true,
+  /** krzyżak na telefonie */
+  pad: true,
   /** przycisk Explore */
   explore: true,
   /** automatyczne podnoszenie: klasy przedmiotów, '*' = wszystko, '' = nic, null = gracz jeszcze nie wybierał */
@@ -23,6 +25,7 @@ try {
   if (o.light >= 0.5 && o.light <= 2.5) prefs.light = o.light;
   if (typeof o.eco === 'boolean') prefs.eco = o.eco;
   if (typeof o.explore === 'boolean') prefs.explore = o.explore;
+  if (typeof o.pad === 'boolean') prefs.pad = o.pad;
   if (typeof o.hints === 'boolean') prefs.hints = o.hints;
   if (typeof o.pickup === 'string') prefs.pickup = o.pickup;
 } catch {}

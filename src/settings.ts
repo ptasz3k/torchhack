@@ -1,5 +1,5 @@
 import * as S from './sound.js';
-import { $, el, small } from './dom.js';
+import { $, el, phone, small } from './dom.js';
 import { G, queue } from './state.js';
 import { reportLink } from './report.js';
 import { PICKUP, prefs, savePrefs } from './prefs.js';
@@ -50,6 +50,8 @@ const applyText = () => {
   fit();
 };
 applyText();
+const applyPad = () => document.documentElement.classList.toggle('nopad', !prefs.pad);
+applyPad();
 if (prefs.eco) setEco(true);
 setLight(prefs.light);
 
@@ -171,6 +173,20 @@ export function settingsPanel() {
       ],
       v => savePrefs({ cam: v }),
     ),
+    ...(phone()
+      ? [
+          choice(
+            'Direction pad',
+            () => prefs.pad,
+            onOff,
+            v => {
+              savePrefs({ pad: v });
+              applyPad();
+            },
+            'Without it: tap a square to walk there, drag to look around.',
+          ),
+        ]
+      : []),
     choice(
       'Battery saver',
       () => prefs.eco,
