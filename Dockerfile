@@ -36,7 +36,7 @@ RUN v="$(sed -n 's/.*"version": "\(.*\)".*/\1/p' /tmp/package.json)" \
  && grep -q "v$v ($REVISION)" /site/index.html && grep -q "v$v ($REVISION)" /site/about.html
 # lista plików do gry bez internetu; wersja z ich treści, więc nowa pojawia się tylko po prawdziwej zmianie
 RUN cd /site \
- && core="$(find . -type f ! -name sw.js ! -name og.jpg ! -name '*.md' ! -path './licenses/*' ! -path './models/LICENSE*' \( ! -name '*.glb' -o -name items.glb -o -name dungeon.glb -o -name knight.glb -o -name barbarian.glb -o -name mage.glb -o -name rogue.glb -o -name rogue_hooded.glb -o -name shibainu.glb -o -name o_dragon.glb \) | sort)" \
+ && core="$(find . -type f ! -name sw.js ! -name og.jpg ! -name '*.md' ! -path './licenses/*' ! -path './models/LICENSE*' \( ! -name '*.glb' -o -name items.glb -o -name dungeon.glb -o -name moves.glb -o -name knight.glb -o -name barbarian.glb -o -name mage.glb -o -name rogue.glb -o -name rogue_hooded.glb -o -name shibainu.glb -o -name o_dragon.glb \) | sort)" \
  && more="$(find models -name '*.glb' | sort)" \
  && sum="$(cat $core $more | sha256sum | cut -c1-12)" \
  && list() { printf "'%s'," $1 | sed "s|'\./|'|g; s|'index.html'|''|"; } \

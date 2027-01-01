@@ -189,6 +189,9 @@ export interface Entity {
   y: number;
   n: string;
   k: CellKind;
+  /** litera klasy i kolor, jak w Glyph */
+  ch: number;
+  c: number;
   g: THREE.Object3D;
   rot: number;
   born: number;

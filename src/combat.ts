@@ -21,8 +21,11 @@ const face = (a?: Entity, b?: Entity | null) => {
 };
 function strike(e: Entity | undefined, clip = 'attack') {
   if (!e || calm) return;
-  if (!A.play(e.g.children[0], clip, 0.5) && !A.play(e.g.children[0], 'attack', 0.5)) e.lunge = performance.now();
+  if (!A.play(e.g.children[0], clip, clip in LONG ? LONG[clip] : 0.5) && !A.play(e.g.children[0], 'attack', 0.5)) e.lunge = performance.now();
 }
+/** Ciosy z zamachem potrzebują więcej czasu, żeby było je widać. */
+const LONG: Record<string, number> = { thrust: 0.65, thrust2: 0.65, smash2: 0.7, punch: 0.6 };
+const armed = (e: Entity | undefined, m: string) => A.moveFor(e?.g.children[0], /\bkick/i.test(m));
 function wince(e: Entity) {
   if (!e || calm) return;
   if (!A.play(e.g.children[0], 'hit', 0.4)) e.shake = performance.now();
@@ -47,7 +50,7 @@ export function fight() {
       if (RE_YOU.test(m)) {
         const t = who(m);
         face(h, t);
-        strike(h);
+        strike(h, armed(h, m));
         const no = /miss/.test(m);
         if (t && !no) wince(t);
         S.play(no ? 'miss' : 'hit', { v: 0.8, ...at(t) });
@@ -61,7 +64,7 @@ export function fight() {
       const t = who(q[3], a) || (/^[ !.]|you/i.test(q[3]) || !q[3] ? h : null);
       S.play(/^miss/.test(q[2]) ? 'miss' : t === h ? 'hurt' : 'hit', { v: t === h ? 0.9 : 0.6, ...at(a) });
       face(a, t);
-      strike(a);
+      strike(a, armed(a, q[2]));
       if (t && t !== h && q[2] !== 'miss') wince(t);
     }, i * 110),
   );

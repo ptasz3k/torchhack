@@ -209,7 +209,7 @@ function haunt(step: boolean, gone: Entity[]) {
       world.remove(old.g);
     }
     world.add(g);
-    e = { s, x: c.x, y: c.y, n: c.n, k: c.k, g, rot: old?.rot ?? 0.3, born: 0 };
+    e = { s, x: c.x, y: c.y, n: c.n, k: c.k, ch: c.ch, c: c.c, g, rot: old?.rot ?? 0.3, born: 0 };
     if (old) Object.assign(e, { x: old.x, y: old.y });
     ents.set(GHOST, e);
   }
@@ -272,7 +272,7 @@ export function sync(step = false) {
       if (bd > 3) e.g.position.set(c.x, 0, c.y);
       else e.rot = Math.atan2(c.x - e.x, c.y - e.y);
       if (s[0] === 'H' && bd <= 3 && G.autoTurn && !over()) G.yawT = near(Math.atan2(e.x - c.x, e.y - c.y), G.yawT);
-      Object.assign(e, { s, x: c.x, y: c.y, n: c.n, k: c.k });
+      Object.assign(e, { s, x: c.x, y: c.y, n: c.n, k: c.k, ch: c.ch, c: c.c });
       if (s[0] === 'o') {
         e.air = performance.now() + 160;
         e.rot = Math.atan2(e.x - e.g.position.x, e.y - e.g.position.z);
@@ -284,6 +284,8 @@ export function sync(step = false) {
         y: c.y,
         n: c.n,
         k: c.k,
+        ch: c.ch,
+        c: c.c,
         g: build(c),
         rot:
           s[0] === 'm'

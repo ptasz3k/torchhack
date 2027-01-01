@@ -82,15 +82,32 @@ export function drawHand(now: number, dt: number, moving: boolean) {
   const sway = calm ? 0 : Math.sin(bob) * 0.02 * walk + Math.sin(now / 900) * 0.004,
     q = calm ? 0 : swing(now),
     hit = Math.sin(Math.min(1, q * 1.15) * Math.PI);
-  right.position.set(x - hit * 0.25 * tan, -0.78 * tan + sway + hit * 0.12, -0.8 - hit * 0.25);
-  right.rotation.set(-0.5 - hit * 1.15, 0.15, 0.22 + hit * 0.5);
+  const way = move();
+  if (way === 'thrust' || way === 'punch') {
+    // cofnięcie i pchnięcie przed siebie
+    const push = q < 0.35 ? -Math.sin((q / 0.35) * Math.PI) * 0.12 : Math.sin(((q - 0.35) / 0.65) * Math.PI) * 0.5;
+    right.position.set(x - Math.max(0, push) * 0.9 * tan, -0.78 * tan + sway + Math.max(0, push) * 0.35, -0.8 - push);
+    right.rotation.set(-0.5 - Math.max(0, push) * 1.9, 0.15, 0.22 + Math.max(0, push) * 0.5);
+  } else if (way === 'smash') {
+    // najpierw w górę, potem z całej siły w dół
+    const up = q < 0.45 ? Math.sin((q / 0.45) * (Math.PI / 2)) : Math.cos(Math.min(1, (q - 0.45) / 0.2) * (Math.PI / 2)),
+      down = q < 0.45 ? 0 : Math.sin(((q - 0.45) / 0.55) * Math.PI);
+    right.position.set(x - (up * 0.1 + down * 0.3) * tan, -0.78 * tan + sway + up * 0.28, -0.8 - down * 0.25);
+    right.rotation.set(-0.5 + up * 0.5 - down * 1.3, 0.15, 0.22 + down * 0.25);
+  } else {
+    // cięcie po skosie, od prawej do lewej
+    right.position.set(x - hit * 0.55 * tan, -0.78 * tan + sway + hit * 0.16, -0.8 - hit * 0.2);
+    right.rotation.set(-0.5 - hit * 0.95, 0.15 + hit * 0.3, 0.22 + hit * 1.15);
+  }
   left.position.set(-Math.min(1.0 * tan, 0.8 * half), -0.82 * tan - sway, -0.85);
   left.rotation.set(-0.1, 0.35, 0);
   root.scale.setScalar(NEAR);
 }
+/** Rodzaj bieżącego ciosu, bez rozróżniania jednej i dwóch rąk. */
+const move = () => ((heroEnt()?.g.children[0]?.userData.rig as A.Rig | undefined)?.move ?? '').replace('2', '');
 /** Postęp ciosu, 0–1; ten sam, który w innych widokach robi postać. */
 function swing(now: number) {
   const r = heroEnt()?.g.children[0]?.userData.rig as { one?: unknown; until?: number; act: Record<string, unknown> } | undefined;
   if (!r?.one || r.one === r.act.hit || r.one === r.act.death) return 0;
-  return Math.max(0, Math.min(1, 1 - ((r.until ?? 0) - now) / 500));
+  return Math.max(0, Math.min(1, 1 - ((r.until ?? 0) - now) / 550));
 }

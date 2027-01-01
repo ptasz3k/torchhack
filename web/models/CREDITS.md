@@ -2,6 +2,7 @@
 
 - **KayKit, Kay Lousberg** (www.kaylousberg.com): Adventurers, Skeletons, Dungeon Remastered.
   Source: github.com/KayKit-Game-Assets. Licences: `LICENSE-KayKit-*.txt`.
+  `moves.glb` holds only the attack animations of the Adventurers (made with `models/moves.mjs`).
 - **Quaternius** (quaternius.com): Animated Monster Pack and Cute Animated Monsters (OpenGameArt, files `o_*` and `c_*`),
   Ultimate Animated Animals, Easy Enemies, Animated Dinosaurs, Cute Fish, Modular Weapons, Ultimate RPG
   (GLB copies from github.com/trebeljahr/quaternius-showcase, licences in its LICENSES.md).

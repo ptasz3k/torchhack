@@ -55,6 +55,8 @@ export interface Rig {
   act: Record<string, THREE.AnimationAction>;
   cur: string;
   one?: THREE.AnimationAction | null;
+  /** nazwa ostatniego klipu jednorazowego */
+  move?: string;
   until?: number;
 }
 
@@ -83,6 +85,21 @@ export const ready = Promise.allSettled([
 ]).then(r => {
   for (const x of r) if (x.status === 'rejected') console.warn('Modele:', x.reason.message);
 });
+/** Ciosy wspólne dla postaci o szkielecie KayKit; każdy zależy od broni. */
+const moves: Clips = {};
+load('moves')
+  .then(g => {
+    for (const c of g.animations) moves[c.name] = c;
+  })
+  .catch(e => console.warn('Ciosy:', e.message));
+/** Cios bronią w ręce modelu (nazwa klipu z moves.glb); kick = kopniak. */
+export function moveFor(g: THREE.Object3D | undefined, kick = false) {
+  const w: string = (g?.userData.rider ?? g)?.userData.arm ?? '';
+  if (kick) return 'kick';
+  if (!w) return 'punch';
+  const two = /2handed|staff|scythe/.test(w) ? '2' : '';
+  return (/spear|dagger/.test(w) ? 'thrust' : /sword|scythe/.test(w) ? 'slash' : 'smash') + two;
+}
 export const kitPart = (n: string) => kit?.get(n);
 export const itemNames = () => (items ? [...items.keys()] : []);
 
@@ -269,9 +286,11 @@ export function creature(o: Spec) {
     ['handslotr', o.r],
     ['handslotl', o.l],
   ] as const) {
-    const b = it && s.getObjectByName(side),
-      w = b && held(it);
+    const b = s.getObjectByName(side),
+      w = b && it && held(it);
     if (b && w) b.add(w);
+    if (b) g.userData.hands = true;
+    if (b && side === 'handslotr') g.userData.arm = it ?? '';
   }
   const mixer = new THREE.AnimationMixer(s),
     act: Rig['act'] = {};
@@ -307,13 +326,19 @@ export function play(g: THREE.Object3D, name: string, len?: number) {
     if (name === 'death') return false; // obie części mają upaść razem
     play(g.userData.rider, name, len);
   }
-  const r: Rig | undefined = g.userData.rig,
-    a = r?.act[name];
+  const r: Rig | undefined = g.userData.rig;
+  if (r && !r.act[name] && moves[name] && g.userData.hands) {
+    const a = (r.act[name] = r.mixer.clipAction(moves[name]));
+    a.setLoop(THREE.LoopOnce, 1);
+  }
+  const a = r?.act[name];
   if (!r || !a) return false;
   a.reset();
   a.timeScale = len ? a.getClip().duration / len : 1;
   a.setEffectiveWeight(1).fadeIn(0.06).play();
+  if (r.one && r.one !== a) r.one.fadeOut(0.06);
   r.one = a;
+  r.move = name;
   r.until = performance.now() + (len || a.getClip().duration) * 1000;
   return true;
 }
