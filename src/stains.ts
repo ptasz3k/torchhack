@@ -317,10 +317,41 @@ function fall(dt: number) {
   }
 }
 
+/* ---- ślady magii ---- */
+const MARK: Record<Exclude<StainKind, 'blood'>, [tiles: number[], color: number]> = {
+  fire: [SOOT, 0x0b0806],
+  frost: [RIME, 0xdcefff],
+  bolt: [FORK, 0x0e0c10],
+  acid: [BLOT, 0x4a5210],
+};
+const THAW = 8,
+  DRIED = 20;
+/** Ślad na polu; rot = kierunek promienia, null = wybuch. */
+export function scorch(kind: Exclude<StainKind, 'blood'>, x: number, z: number, rot: number | null) {
+  const l = here(),
+    old = l.findIndex(s => s.kind !== 'blood' && Math.round(s.x) === x && Math.round(s.z) === z && (s.kind === kind || s.kind === 'frost' || kind === 'frost'));
+  if (old >= 0) l.splice(old, 1);
+  const [tiles, color] = MARK[kind],
+    // promień na ukos ma do przejścia dłuższą drogę
+    k = rot === null ? 1.35 : Math.abs(Math.sin(2 * rot)) > 0.5 ? 1.42 : 1.12,
+    j = () => (Math.random() - 0.5) * 0.08;
+  add(l, {
+    kind,
+    x: x + j(),
+    z: z + j(),
+    l: kind === 'bolt' ? k : 1.25,
+    w: kind === 'bolt' ? 0.8 : 1.25,
+    rot: kind === 'bolt' ? (rot ?? Math.random() * 6.3) + (Math.random() < 0.5 ? Math.PI : 0) : Math.random() * 6.3,
+    tile: any(tiles),
+    color,
+    born: G.turn,
+  });
+}
+
 /* ---- rysowanie ---- */
 const dark = new THREE.Color();
 /** Barwa, krycie i ewentualny żar plamy po tylu turach; null = już jej nie ma. */
-function look(s: Stain, age: number): { a: number; hot?: number } | null {
+function look(s: Stain, age: number): { a: number; hot?: number; tile?: number } | null {
   C.setHex(s.color);
   if (s.kind === 'blood') {
     // świeża błyszczy czerwienią, po kilkudziesięciu turach brunatnieje
@@ -328,7 +359,16 @@ function look(s: Stain, age: number): { a: number; hot?: number } | null {
     C.lerp(dark.setHex(0x1c0d08), q * 0.72);
     return { a: 0.92 - q * 0.27 };
   }
-  return null;
+  if (s.kind === 'frost') {
+    // topnieje, zostawia mokrą plamę, a ta wysycha
+    if (age < THAW) return { a: 0.8 * (1 - (age / THAW) ** 2 * 0.6) };
+    if (age >= DRIED) return null;
+    C.setHex(0x0a1018);
+    return { a: 0.55 * (1 - (age - THAW) / (DRIED - THAW)), tile: WET };
+  }
+  if (s.kind === 'fire') return { a: 0.95, hot: Math.max(0, 1 - age / 6) };
+  if (s.kind === 'bolt') return { a: 0.85, hot: Math.max(0, 1 - age / 2) };
+  return { a: 0.6 };
 }
 function lay() {
   stale = false;
@@ -348,7 +388,7 @@ function lay() {
     O.updateMatrix();
     flat.i.setMatrixAt(n, O.matrix);
     flat.i.setColorAt(n, lit ? C : C.multiplyScalar(0.45));
-    flat.tile.setXY(n++, s.tile, q.a);
+    flat.tile.setXY(n++, q.tile ?? s.tile, q.a);
     if (q.hot && lit) {
       glow.i.setMatrixAt(h, O.matrix);
       glow.i.setColorAt(h, C.setHex(s.kind === 'bolt' ? 0x90b8ff : 0xff5a18).multiplyScalar(2));

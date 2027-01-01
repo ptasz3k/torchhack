@@ -894,6 +894,14 @@ w3_print_glyph(winid w UNUSED, coordxy x, coordxy y, const glyph_info *g,
         k = (id >= 0) ? 'c' : 'n';
         if (id >= 0)
             nm = defsyms[id].explanation;
+        /* beams have no explanation; frost and lightning share a color */
+        if (glyph_is_cmap_zap(glyph)) {
+            static const char *const rays[NUM_ZAP] = {
+                "magic", "fire", "frost", "sleep",
+                "death", "lightning", "gas", "acid"
+            };
+            nm = rays[(glyph - GLYPH_ZAP_OFF) >> 2];
+        }
     }
     printf("{\"t\":\"g\",\"x\":%d,\"y\":%d,\"k\":\"%c\",\"i\":%d,\"ch\":%d,"
            "\"c\":%d,\"f\":%u,\"u\":%d,\"n\":",

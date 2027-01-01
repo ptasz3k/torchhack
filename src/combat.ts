@@ -8,6 +8,7 @@ import type { Entity, Glyph } from './types.js';
 import { heroEnt, ringG } from './entities.js';
 import { G, ents, fx, heard } from './state.js';
 import { wound } from './gore.js';
+import { scorch, type StainKind } from './stains.js';
 import { flash, world } from './scene.js';
 import { boxG } from './textures.js';
 
@@ -116,7 +117,12 @@ const addMat = (c: number) => {
   }
   return m;
 };
+/** Co zostawia promień (nazwa z silnika) albo wybuch (jego kolor). */
+const LEAVES: Record<string, Exclude<StainKind, 'blood'>> = { fire: 'fire', frost: 'frost', lightning: 'bolt', acid: 'acid', 9: 'fire', 15: 'frost' };
+const ALONG: Record<number, number> = { 74: Math.PI / 2, 75: 0, 76: -Math.PI / 4, 77: Math.PI / 4 };
 export function burst(o: Glyph) {
+  const left = o.i >= 96 ? LEAVES[o.c] : o.i <= 77 ? LEAVES[o.n] : undefined;
+  if (left) scorch(left, o.x, o.y, ALONG[o.i] ?? null);
   // promienie, wybuchy, tarcze: jasny rdzeń, poświata i błysk światła
   if (o.i >= 96) S.play('boom', { v: 0.8, x: o.x, y: o.y });
   else if (o.i >= 74 && o.i <= 77) S.play('magic', { v: 0.6, x: o.x, y: o.y });
