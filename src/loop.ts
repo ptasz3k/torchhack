@@ -86,6 +86,18 @@ export function frame(now: number) {
       m.position.x = q < 1 ? Math.sin(q * 25) * 0.06 * (1 - q) : 0;
       if (q >= 1) e.shake = 0;
     }
+    if (e.push) {
+      // szybko w tył, wolniej z powrotem; model jest obrócony, więc kierunek trzeba przeliczyć
+      const q = (now - e.push.t0) / 300,
+        f = q < 0.2 ? q / 0.2 : q < 1 ? ((1 - q) / 0.8) ** 2 : 0,
+        c = Math.cos(g.rotation.y),
+        s = Math.sin(g.rotation.y);
+      if (!e.lunge) m.position.z = 0;
+      if (!e.shake) m.position.x = 0;
+      m.position.x += (e.push.x * c - e.push.z * s) * f;
+      m.position.z += (e.push.x * s + e.push.z * c) * f;
+      if (q >= 1) e.push = undefined;
+    }
     if (!calm) {
       if (u.bob) m.position.y = Math.sin(t * 2.4 + e.x) * 0.07;
       if (u.spin) m.rotation.y += dt * u.spin;

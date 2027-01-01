@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { $, calm, el, phone } from './dom.js';
 import { G } from './state.js';
 import { camera } from './scene.js';
+import { jolt } from './camera.js';
 import { push } from './protocol.js';
 import { prayerLine } from './help.js';
 import { prefs } from './prefs.js';
@@ -131,6 +132,7 @@ export function status({ v, cond }: Status) {
   if (G.hpOld !== null && hp !== G.hpOld && v[19]) {
     const d = hp - G.hpOld;
     if (d < 0 && !calm) $('hurt').animate([{ opacity: Math.min(0.9, 0.25 - (d / mx) * 2) }, { opacity: 0 }], 500);
+    if (d < 0) jolt(0.15 - (d / mx) * 2.5);
     if (Math.abs(d) > 1 || d < 0) float((d > 0 ? '+' : '') + d, d < 0 ? '#ff6a5c' : '#6be38a');
   }
   G.hpOld = v[19] ? hp : null;

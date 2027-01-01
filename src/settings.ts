@@ -209,6 +209,7 @@ export function settingsPanel() {
       ],
       v => savePrefs({ cam: v }),
     ),
+    choice('Camera shake', () => prefs.shake, onOff, v => savePrefs({ shake: v }), 'When you are hit hard or something explodes.'),
     choice('Blood', () => prefs.blood, onOff, v => {
       savePrefs({ blood: v });
       restain();

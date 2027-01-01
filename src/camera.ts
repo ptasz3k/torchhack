@@ -4,6 +4,7 @@ import { $, calm, phone, remember } from './dom.js';
 import type { ViewMode } from './types.js';
 import { camera } from './scene.js';
 import { buildTerrain } from './terrain.js';
+import { prefs } from './prefs.js';
 
 export const CEIL = 1.4;
 const EYE = 0.8;
@@ -114,6 +115,12 @@ function frameMap(dt: number) {
   if (Math.round(shift)) camera.setViewOffset(innerWidth, innerHeight, Math.round(shift), 0, innerWidth, innerHeight);
   else camera.clearViewOffset();
 }
+let quake = 0;
+/** Szarpnięcie kamery po mocnym ciosie albo wybuchu; k od 0 do 1. */
+export function jolt(k: number) {
+  if (prefs.shake && !calm) quake = Math.max(quake, Math.min(1, k));
+}
+const nudge = new THREE.Vector3();
 let lift = 0;
 /** Jak daleko za bohatera może odejść kamera, zanim wejdzie w ścianę. */
 function blocked(d: number, pitch: number, sx: number, sz: number) {
@@ -171,6 +178,12 @@ export function placeCamera(gx: number, gz: number, dt: number, now: number) {
       fov = G.trans.fov + (fov - G.trans.fov) * q;
     }
   }
+  if (quake > 0.02) {
+    // w płaszczyźnie ekranu; z daleka większe, żeby było je widać tak samo
+    const k = quake * (G.view === 'fpp' ? 0.02 : G.view === 'tpp' ? 0.045 : 0.011 * cams[G.view].zoom);
+    camera.position.add(nudge.set(Math.sin(now * 0.09), Math.sin(now * 0.073 + 1), 0).multiplyScalar(k).applyQuaternion(camera.quaternion));
+    quake *= Math.exp(-dt * 9);
+  } else quake = 0;
   if (Math.abs(camera.fov - fov) > 0.01) {
     camera.fov = fov;
     camera.updateProjectionMatrix();

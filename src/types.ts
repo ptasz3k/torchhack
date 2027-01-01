@@ -199,6 +199,8 @@ export interface Entity {
   air?: number;
   lunge?: number;
   shake?: number;
+  /** odrzut po ciosie: kiedy i o ile, w osiach mapy */
+  push?: { t0: number; x: number; z: number };
   /** wysokość podpisu i model, dla którego ją zmierzono */
   top?: number;
   topOf?: THREE.Object3D;

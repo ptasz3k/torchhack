@@ -2,7 +2,7 @@ import * as A from './assets.js';
 import * as S from './sound.js';
 import * as THREE from 'three';
 import { mat, PAL } from './models.js';
-import { near } from './camera.js';
+import { jolt, near } from './camera.js';
 import { calm } from './dom.js';
 import type { Entity, Glyph } from './types.js';
 import { heroEnt, ringG } from './entities.js';
@@ -28,8 +28,16 @@ function strike(e: Entity | undefined, clip = 'attack') {
 /** Ciosy z zamachem potrzebują więcej czasu, żeby było je widać. */
 const LONG: Record<string, number> = { thrust: 0.65, thrust2: 0.65, smash2: 0.7, punch: 0.6 };
 const armed = (e: Entity | undefined, m: string) => A.moveFor(e?.g.children[0], /\bkick/i.test(m));
-function wince(e: Entity) {
+/** Cios odpycha trafionego; obuch mocniej. */
+function shove(e: Entity, by?: Entity) {
+  if (calm || !by || by === e) return;
+  const d = Math.hypot(e.x - by.x, e.y - by.y) || 1,
+    k = /^smash/.test(armed(by, '')) ? 0.3 : 0.18;
+  e.push = { t0: performance.now(), x: ((e.x - by.x) / d) * k, z: ((e.y - by.y) / d) * k };
+}
+function wince(e: Entity, by?: Entity) {
   if (!e || calm) return;
+  shove(e, by);
   if (!A.play(e.g.children[0], 'hit', 0.4)) e.shake = performance.now();
   spark(e.x, e.y);
 }
@@ -55,7 +63,7 @@ export function fight() {
         strike(h, armed(h, m));
         const no = /miss/.test(m);
         if (t && !no) {
-          wince(t);
+          wince(t, h);
           wound(h, t);
         }
         S.play(no ? 'miss' : 'hit', { v: 0.8, ...at(t) });
@@ -70,7 +78,8 @@ export function fight() {
       S.play(/^miss/.test(q[2]) ? 'miss' : t === h ? 'hurt' : 'hit', { v: t === h ? 0.9 : 0.6, ...at(a) });
       face(a, t);
       strike(a, armed(a, q[2]));
-      if (t && t !== h && q[2] !== 'miss') wince(t);
+      if (t && t !== h && q[2] !== 'miss') wince(t, a);
+      else if (t && q[2] !== 'miss') shove(t, a); // własny cios bohatera trwa dalej
       if (t && q[2] !== 'miss') wound(a, t);
     }, i * 110),
   );
@@ -151,5 +160,6 @@ export function burst(o: Glyph) {
   flash.color.setHex(c);
   flash.position.set(o.x, 0.9, o.y);
   flash.intensity = 7;
+  if (boom && Math.hypot(o.x - G.hx, o.y - G.hy) < 7) jolt(0.7);
 }
 const sphG = new THREE.SphereGeometry(0.6, 14, 10);
