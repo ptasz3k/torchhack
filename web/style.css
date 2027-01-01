@@ -132,7 +132,7 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 .nar #cam{left:16px;top:calc((28px + var(--st,190px)) * var(--ui));transform:none;align-items:flex-start}.nar #views kbd{display:none}.nar #views button[data-v]{font-size:0;padding:5px 9px}.nar #views button[data-v]::before{content:attr(data-s);font-size:13px}
 .nar #hint{left:322px;right:354px;top:16px;transform:none;max-width:none}
 .slim #hint{left:16px;right:auto;top:calc((28px + var(--st,190px)) + 80px / var(--ui));max-width:290px}
-.slim:has(#hint:not([hidden])) #log:not(.open){max-height:max(48px,min(calc(32vh / var(--ui)),calc(100vh / var(--ui) - var(--st,190px) - 370px)))}
+:root.slim:has(#hint:not([hidden])) #log:not(.open):not(#x){max-height:max(48px,min(calc(32vh / var(--ui)),calc(100vh / var(--ui) - var(--st,190px) - 370px)))}
 .panel{display:flex;flex-direction:column;gap:12px;min-height:0}
 .btns .report{align-self:center;margin-left:auto;padding:7px 4px;color:var(--dim)}.btns .report:hover{color:var(--ink)}.m .btns .report{min-height:44px;display:flex;align-items:center}
 .card{text-align:center}.card img{display:block;margin:0 auto;height:min(62vh,675px);max-width:100%;object-fit:contain;border-radius:6px}.card .hint{min-height:1.4em;margin:8px 0 0}
@@ -161,7 +161,11 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 #aim{position:fixed;inset:0;z-index:9;pointer-events:none}#aim button{position:absolute;left:0;top:0;width:30px;height:30px;padding:0;border:1px solid rgba(232,183,90,.55);border-radius:50%;background:rgba(12,10,14,.5);color:var(--gold);pointer-events:auto;line-height:1}#aim button:hover{background:var(--gold);color:#1c1508}#aim i{display:block;font-style:normal}
 /* poziomy ostrzeżeń i dziennik, w którym nic nie ginie */
 #labels .w0{color:#f0f0f0}#labels .w1{color:#60e070}#labels .w2{color:#f0e040}#labels .w3{color:#ff9020}#labels .w4{color:#ff6a5c}#labels .w5{color:#f08cff}
-#log.many:not(.open){max-height:min(60vh,calc(100vh - 380px));-webkit-mask:none;mask:none}.m #log.many:not(.open){max-height:min(190px,30vh)}
+/* dziennik nie wchodzi na panel stanu, a przy wielu nowych komunikatach rośnie tylko o nie */
+:root:not(.m){--free:max(90px,calc((100vh - 84px) / var(--ui) - var(--st,190px) - 58px))}
+:root:not(.m) #log:not(.open){max-height:min(calc(32vh / var(--ui)),var(--free))}
+:root:not(.m) #log.many:not(.open){max-height:min(max(calc(32vh / var(--ui)),var(--new)),var(--free));-webkit-mask:linear-gradient(transparent,#000 max(0px,calc(100% - var(--new))));mask:linear-gradient(transparent,#000 max(0px,calc(100% - var(--new))))}
+.m #log.many:not(.open){max-height:min(190px,30vh)}
 #log p{flex:none}#log-more{padding:3px 10px;border:1px solid var(--gold);border-radius:12px;background:rgba(17,20,29,.95);color:var(--gold);font-size:13px;font-weight:600;z-index:2}
 #s-cond .doom{background:#e02a1c;color:#fff;outline:2px solid #ff9a8c}
 /* duża mapa nad grą */

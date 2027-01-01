@@ -258,6 +258,8 @@ $('log').after(more);
 export function fitLog() {
   const l = $('log');
   l.classList.toggle('many', fresh.length > 3);
+  // tylko tyle miejsca, ile zajmują nowe; stare nad nimi zanikają jak zwykle
+  l.style.setProperty('--new', fresh.reduce((h, p) => h + p.offsetHeight + 4, 10) + 'px');
   l.scrollTop = 1e6;
   const top = l.getBoundingClientRect(),
     lost = l.classList.contains('open') ? 0 : fresh.filter(p => p.getBoundingClientRect().top < top.top - 2).length;
