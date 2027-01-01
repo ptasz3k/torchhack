@@ -169,3 +169,6 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 #big-b{position:absolute;right:calc(100% + 8px);top:0;width:36px;height:36px;padding:0;font-size:20px;line-height:1;color:var(--dim)}#big-b:hover{color:var(--ink)}#big-b[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
 .m #big-b{width:40px;height:46px}.m #mini{width:min(168px,calc(100vw - 254px))}.m #side.big #big-b{display:none}
 .aimbar .pad{grid-template-columns:repeat(3,34px);gap:3px}.aimbar .pad button{height:28px;padding:0;font-size:14px}
+/* listy z kolumnami */
+.table .it>span,.table h4,.table p{font:13px/1.45 ui-monospace,Consolas,"DejaVu Sans Mono",monospace;white-space:pre;overflow-wrap:normal}.table h4{font-weight:600;margin-left:calc(8px + 14px + 8px)}.table p{margin-left:30px}.table .it kbd{flex:none;width:14px}
+.m .table .it>span,.m .table h4,.m .table p{font-size:11px}

@@ -8,7 +8,7 @@ import { PAD_HELP, padHere } from './gamepad.js';
 import { reply } from './protocol.js';
 import { aimOnMap, padKey } from './aim.js';
 import { over } from './camera.js';
-import type { ExtCommand, MenuReq, YnReq } from './types.js';
+import type { ExtCommand, MenuItem, MenuReq, YnReq } from './types.js';
 
 interface Row {
   idx: number;
@@ -215,17 +215,28 @@ function askCount() {
   );
   i.select();
 }
+/** Kolory i wyróżnienia z MENUCOLORS; 8 to w NetHacku brak koloru, a czarny i granatowy są tu rozjaśnione. */
+const INK = ['#8c97b8', '#ff7468', '#62c870', '#c99763', '#7f9dff', '#d683ea', '#4fd0d0', '', '', '#ffa04c', '#7df07d', '#f5d94a', '#8fbcff', '#ff9be8', '#8ff4f4', '#ffffff'];
+const LOOK = ['', 'font-weight:700', 'opacity:.65', 'font-style:italic', 'text-decoration:underline', '', '', 'background:rgba(255,255,255,.16)'];
+function paintItem(e: HTMLElement, it: MenuItem) {
+  const css = [INK[it.c] ? 'color:' + INK[it.c] : '', it.sel ? LOOK[it.a] : ''].filter(Boolean);
+  if (css.length) e.style.cssText = css.join(';');
+  return e;
+}
 function openMenu(req: MenuReq) {
   const auto = [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'],
     used = new Set(req.items.map(i => i.ch));
   const free = auto.filter(c => !used.has(c));
   const sel = new Map<number, number>(),
     rows: Row[] = [];
-  const list = el('div', { className: 'items' }),
+  // silnik wyrównuje kolumny spacjami, więc takie listy potrzebują pisma o stałej szerokości
+  const table = req.items.filter(i => /\S {2,}\S/.test(i.s)).length > 1,
+    list = el('div', { className: 'items' + (table ? ' table' : '') }),
     note = req.prompt ? menuNote(req.prompt) : '';
   req.items.forEach((it, idx) => {
     if (!it.sel || req.how === 0) {
-      list.append(el(it.a ? 'h4' : 'p', { textContent: it.s || ' ' }));
+      // cztery spacje na początku zostawiają w terminalu miejsce na literę
+      list.append(paintItem(el(it.a ? 'h4' : 'p', { textContent: (table ? it.s.replace(/^ {4}/, '') : it.s) || ' ' }), it));
       return;
     }
     const ch = it.ch || free.shift() || '',
@@ -234,7 +245,7 @@ function openMenu(req: MenuReq) {
         { className: 'it', type: 'button', onclick: () => choose(r) },
         el('kbd', { textContent: ch }),
         ...(it.o ? [icon(it.o[0], it.o[2], it.o[1])] : []),
-        el('span', { textContent: it.s }),
+        paintItem(el('span', { textContent: it.s }), it),
         el('b', { className: 'n' }),
       ),
       r: Row = { idx, ch, g: it.g, e };
