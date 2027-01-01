@@ -213,6 +213,7 @@ export function handle(o: EngineMessage) {
         updateHint();
         recordLevel();
         trackPrayer();
+        S.hungry(G.hunger, G.turn);
         drawPrayer();
         restoreLog();
         saveLog();
@@ -245,6 +246,7 @@ export function resetAll() {
   resetLog();
   vitals(null);
   gotCorpses([]);
+  S.resetHunger();
   G.lvl = -1;
   forgetHero();
   clearMap();

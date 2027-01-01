@@ -203,7 +203,50 @@ function tone(f: number, at: number, len: number, v: number, type: OscillatorTyp
 }
 const run = (fs: number[], step: number, len: number, v: number, type: OscillatorType) => (o: PlayOptions) =>
   fs.forEach((f, i) => tone(f, i * step, len, v, type, o));
+/** Burczenie w brzuchu: niski, falujący ton pocięty na nierówne bąble, bez nagrania. */
+let belly: AudioBuffer | null = null;
+function rumble(ac: AudioContext) {
+  const rate = 22050,
+    n = Math.round(rate * 1.5),
+    b = ac.createBuffer(1, n, rate),
+    d = b.getChannelData(0);
+  let ph = 0,
+    hiss = 0,
+    env = 0,
+    goal = 0,
+    peak = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / rate,
+      f = 105 + 45 * Math.sin(t * 4.1) + 22 * Math.sin(t * 13.7 + 1);
+    if (i % 1100 === 0) goal = 0.25 + Math.random() * 0.75;
+    env += (goal - env) * 0.004;
+    ph += (2 * Math.PI * f) / rate;
+    hiss += (Math.random() * 2 - 1 - hiss) * 0.09;
+    d[i] = (Math.tanh(2.2 * Math.sin(ph) + 1.1 * Math.sin(2 * ph + 0.6)) * 0.7 + hiss * 1.3) * env * Math.sin((Math.PI * i) / n) ** 0.6;
+    peak = Math.max(peak, Math.abs(d[i]));
+  }
+  for (let i = 0; i < n; i++) d[i] /= peak || 1;
+  return b;
+}
+function growl(at: number, v: number, rate: number, o: PlayOptions) {
+  if (!ctx) return;
+  const s = ctx.createBufferSource(),
+    low = ctx.createBiquadFilter(),
+    g = route(ctx, { ...o, v });
+  s.buffer = belly ??= rumble(ctx);
+  s.playbackRate.value = rate;
+  low.type = 'lowpass';
+  low.frequency.value = 650;
+  s.connect(low).connect(g);
+  s.onended = () => g.disconnect();
+  s.start(ctx.currentTime + at);
+}
 const SYNTH: Record<string, (o: PlayOptions) => void> = {
+  hungry: o => growl(0, 0.55, 1.1, o),
+  starving: o => {
+    growl(0, 0.9, 0.95, o);
+    growl(1.3, 0.75, 0.8, o);
+  },
   levelup: run([392, 523, 659, 784, 1047], 0.09, 0.7, 0.22, 'triangle'),
   leveldown: run([523, 440, 349, 262], 0.13, 0.7, 0.22, 'triangle'),
   achieve: run([523, 784, 1047, 1319], 0.12, 1, 0.2, 'triangle'),
@@ -467,4 +510,23 @@ export function flush(where?: (text: string) => Point | undefined) {
       if (m) go(m[1], m[2], m[3]);
     }
   });
+}
+
+/* głód słychać, gdy się pogarsza, a groźny przypomina o sobie co jakiś czas */
+let hunger = -1,
+  heardAt = 0;
+export const resetHunger = () => {
+  hunger = -1;
+};
+/** Wołane, gdy gra czeka na polecenie; pierwszy raz po wczytaniu gry tylko zapamiętuje stan. */
+export function hungry(state: string, turn: number) {
+  const now = /^Hungry/.test(state) ? 1 : /^Weak/.test(state) ? 2 : /^(Faint|Starv)/.test(state) ? 3 : 0,
+    worse = hunger >= 0 && now > hunger,
+    again = now > 1 && turn - heardAt >= (now > 2 ? 20 : 50);
+  if (hunger < 0) heardAt = turn;
+  else if (worse || again) {
+    heardAt = turn;
+    play(now > 1 ? 'starving' : 'hungry', { ui: 1 });
+  }
+  hunger = now;
 }
