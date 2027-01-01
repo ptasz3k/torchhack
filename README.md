@@ -8,7 +8,11 @@ It's the original NetHack engine compiled to WebAssembly, with a new interface m
 
 | Third person | First person | On a phone |
 | --- | --- | --- |
-| ![Third person view](docs/tpp.jpg) | ![First person view](docs/fpp.jpg) | ![Switching views on a phone](docs/phone.gif) |
+| ![Third person view](docs/tpp.jpg) | ![First person view](docs/fpp.jpg) | ![Switching views and opening the large map on a phone](docs/phone.gif) |
+
+The large map (F8):
+
+![Large see-through map over the third person view](docs/map.jpg)
 
 I made it by prompting Claude. It's not an official NetHack release.
 
@@ -17,6 +21,7 @@ I made it by prompting Claude. It's not an official NetHack release.
 - Press F1 in the game for the controls. Keyboard, mouse, touch and gamepad all work.
 - New to NetHack? Start with "Tutorial" on the start screen. "Play now" gives you a Valkyrie right away.
 - Explore (F6) walks to unexplored places and stops when something happens. The original game doesn't have it; you can turn it off in Settings.
+- F8, or the button next to the minimap, shows a large see-through map of the level over the game. It stays open while you walk. Gold squares are places you haven't explored yet. Click a square to go there. On a phone you can drag the map.
 - F7 shows the levels you know, with maps. Hold the mouse over an item to see what it is.
 - "Past heroes" on the start screen lists your finished games.
 - Autopickup, text size, camera speed, battery saver, tips and sound are in Settings (top bar, or More on a phone).
