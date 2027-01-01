@@ -13,6 +13,7 @@ import { died, disclosure, endScreen, goodbye, resetEnd, scoreLine, summary } fr
 import { exploreNext, overheard, resetExplore, stand, stopExplore } from './explore.js';
 import { gotLevels, greeted, recordLevel, resetLevels, showLevels } from './levels.js';
 import { arrived, drawNearby } from './nearby.js';
+import { resetLog, restoreLog, saveLog } from './logbook.js';
 import { clearHint, hintMessage, hintStatus, updateHint } from './hints.js';
 import { showIntro } from './intro.js';
 import { sendSettings, startSettings } from './settings.js';
@@ -196,6 +197,8 @@ export function handle(o: EngineMessage) {
         arrivedOn = false;
         updateHint();
         recordLevel();
+        restoreLog();
+        saveLog();
       }
       openReq();
       fitLog();
@@ -222,6 +225,7 @@ es.onerror = () => {
   if (es.readyState !== 1 && G.playing) msg('Connection to the server lost, retrying…', true);
 };
 export function resetAll() {
+  resetLog();
   G.lvl = -1;
   forgetHero();
   clearMap();
