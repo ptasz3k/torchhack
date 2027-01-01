@@ -10,7 +10,7 @@ import { help, modalKey } from './dialogs.js';
 import { icon } from './icons.js';
 import { picked } from './info.js';
 import { hideTip, itemTip } from './tip.js';
-import type { InvItem, Status } from './types.js';
+import type { InvItem, Status, Vitals } from './types.js';
 
 let fresh: HTMLElement[] = [];
 /** Ton komunikatu: zły, ostrzeżenie, dobry, zdobycz. Pierwszy pasujący wygrywa. */
@@ -49,12 +49,39 @@ export function msg(s: string, urgent = false) {
   while (l.children.length > 200) l.firstChild!.remove();
   l.scrollTop = 1e6;
 }
-let vit: { score: number; food: number } | null = null;
+let vit: Vitals | null = null,
+  /** ostatni stan z silnika */
+  stat: string[] = [];
 /** Progi z newuhs() w silniku. */
 const foodTone = (n: number) => (n > 1000 ? 'sat' : n > 150 ? 'ok' : n > 50 ? 'hungry' : 'weak');
-export function vitals(o: typeof vit) {
+export function vitals(o: Vitals | null) {
+  const up = !!o && !!vit && o.lvl > vit.lvl;
   vit = o;
   drawVitals();
+  drawMore();
+  const b = $('xp');
+  b.hidden = !o;
+  if (!o) return;
+  $('b-xp').style.width = (o.next ? Math.max(0, Math.min(1, (o.exp - o.from) / (o.next - o.from))) : 1) * 100 + '%';
+  b.title = o.next ? `Experience: ${o.next - o.exp} more points to level ${o.lvl + 1}` : 'The highest level';
+  if (up && !calm) b.animate([{ boxShadow: '0 0 14px 4px #ffd76a', background: '#ffe9a8' }, { boxShadow: '0 0 0 0 #ffd76a' }], 1400);
+}
+function drawMore() {
+  const v = stat;
+  if (!v.length) return;
+  const lvl = vit ? String(vit.lvl) : v[13],
+    exp = vit ? vit.exp + (vit.next ? ' / ' + vit.next : '') : v[21].replace(/^\//, '');
+  const more = [
+    ['AC', v[14]],
+    ['Lvl', lvl],
+    // zmieniony w potwora: jego poziom obok poziomu bohatera
+    ['HD', v[13] ? '' : v[15]],
+    ['Exp', exp],
+    ['Gold', v[10].replace(/^.*:/, '')],
+    ['Turn', v[16]],
+    ['', v[7]],
+  ].filter(a => a[1]);
+  $('s-more').replaceChildren(...more.map(([a, b]) => el('span', { className: a === 'Exp' ? 'ex' : a ? '' : 'al' }, a ? a + ' ' : '', el('b', { textContent: b }))));
 }
 /** Dodatki włączane w ustawieniach: najedzenie i bieżący wynik. */
 export function drawVitals() {
@@ -90,14 +117,8 @@ export function status({ v, cond }: Status) {
   $('s-attr').replaceChildren(
     ...['St', 'Dx', 'Co', 'In', 'Wi', 'Ch'].map((n, i) => el('span', {}, el('small', { textContent: n }), v[i + 1])),
   );
-  const more = [
-    ['AC', v[14]],
-    ['Lvl', v[13] + (v[21] ? '/' + v[21].replace(/^\//, '') : '')],
-    ['Gold', v[10].replace(/^.*:/, '')],
-    ['Turn', v[16]],
-    ['', v[7]],
-  ].filter(a => a[1]);
-  $('s-more').replaceChildren(...more.map(([a, b]) => el('span', { className: a ? '' : 'al' }, a ? a + ' ' : '', el('b', { textContent: b }))));
+  stat = v;
+  drawMore();
   $('s-cond').replaceChildren(
     ...(v[19] ? [el('span', { textContent: v[17].trim() || 'Not hungry', className: 'hun ' + (v[17].trim() ? HUNGER[v[17].trim()] ?? '' : 'ok') })] : []),
     ...[v[9], ...cond].filter(s => s?.trim()).map(s => el('span', { textContent: s.trim(), className: DOOM.test(s.trim()) ? 'doom' : '' })),

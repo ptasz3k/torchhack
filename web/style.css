@@ -188,3 +188,6 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 .it em.eat{background:#24543a;color:#fff}.it em.eat.r1{background:#a85a12}.it em.eat.r2{background:#c02a1c}
 #s-pray{margin-top:3px;color:var(--dim);font-size:12.5px}.m #s-pray{grid-column:1/-1}.m #stat:not(.open) #s-pray{display:none}
 .it>span .beast{display:block;color:var(--dim);font-size:12.5px;line-height:1.35;font-weight:400}
+/* doświadczenie */
+#xp{height:5px;margin-top:6px;border-radius:3px;background:#05070b}#xp i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#b98a2e,#f4cf6a);transition:width .4s}
+.m #xp{grid-column:1/-1;height:4px;margin-top:5px}.m #stat:not(.open) .ex{display:none}

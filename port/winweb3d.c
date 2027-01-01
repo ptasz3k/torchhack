@@ -388,7 +388,8 @@ static void
 send_vitals(void)
 {
     static long oldscore = -1L;
-    static int oldfood = -99999;
+    static int oldfood = -99999, oldlevel = 0;
+    static long oldexp = -1L;
     long deepest = (long) deepest_lev_reached(FALSE),
          gold = money_cnt(gi.invent) + hidden_gold(FALSE) - u.umoney0,
          score;
@@ -400,11 +401,17 @@ send_vitals(void)
                            + ((deepest > 30L) ? 10000L
                               : (deepest > 20L) ? 1000L * (deepest - 20L)
                                 : 0L));
-    if (score == oldscore && u.uhunger == oldfood)
+    if (score == oldscore && u.uhunger == oldfood && u.ulevel == oldlevel
+        && u.uexp == oldexp)
         return;
+    oldlevel = u.ulevel;
+    oldexp = u.uexp;
     oldscore = score;
     oldfood = u.uhunger;
-    printf("{\"t\":\"vit\",\"score\":%ld,\"food\":%d}\n", score, oldfood);
+    printf("{\"t\":\"vit\",\"score\":%ld,\"food\":%d,\"lvl\":%d,\"exp\":%ld,"
+           "\"from\":%ld,\"next\":%ld}\n",
+           score, oldfood, oldlevel, oldexp, newuexp(u.ulevel - 1),
+           (u.ulevel < MAXULEV) ? newuexp(u.ulevel) : 0L);
 }
 
 static void

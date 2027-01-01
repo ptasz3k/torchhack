@@ -114,6 +114,16 @@ export interface Options {
 }
 /** Zwykłe cechy gatunku; ataki po cztery liczby: rodzaj (AT_), działanie (AD_), kostki i ścianki. */
 export type MonsterKind = [level: number, speed: number, ac: number, stone: number, attacks: number[]];
+/** Bieżący wynik, najedzenie (u.uhunger), poziom i doświadczenie; from i next = próg tego i następnego poziomu, next 0 = najwyższy. */
+export interface Vitals {
+  t: 'vit';
+  score: number;
+  food: number;
+  lvl: number;
+  exp: number;
+  from: number;
+  next: number;
+}
 export type CorpseInfo = [where: string, name: string, risk: number, why: string];
 /** [nazwa, opis] */
 export type ExtCommand = [string, string];
@@ -128,8 +138,7 @@ export type EngineMessage =
   /** pola widocznych spokojnych potworów */
   | { t: 'peace'; a: string[] }
   | { t: 'levels'; items: LevelLine[] }
-  /** bieżący wynik i najedzenie (u.uhunger) */
-  | { t: 'vit'; score: number; food: number }
+  | Vitals
   /** trupy w plecaku (litera) i pod nogami ('.'): potwór, 0 = można zjeść, 1 = ryzyko, 2 = nie, i dlaczego */
   | { t: 'corpses'; v: CorpseInfo[] }
   | { t: 'cur'; x: number; y: number }
