@@ -120,7 +120,9 @@ addEventListener('keydown', e => {
   const tag = (e.target as HTMLElement).tagName;
   if (tag === 'INPUT') return;
   // tylko przycisk w oknie; ten pod spodem, kliknięty wcześniej, nie może przejąć odpowiedzi
-  if (tag === 'BUTTON' && (e.key === 'Enter' || e.key === ' ') && $('box').contains(e.target as Node)) return;
+  // a w menu z zaznaczaniem Enter zatwierdza; na klikniętym przed chwilą wierszu odznaczałby go
+  const row = e.key === 'Enter' && G.req?.kind === 'menu' && G.req.how === 2 && (e.target as HTMLElement).classList.contains('it');
+  if (tag === 'BUTTON' && (e.key === 'Enter' || e.key === ' ') && !row && $('box').contains(e.target as Node)) return;
   if (['Shift', 'Control', 'Alt', 'AltGraph', 'Tab'].includes(e.key) || /^F\d/.test(e.key)) return;
   if (G.req?.kind !== 'menu' && (e.code === 'Home' || (e.key === 'Home' && !e.code))) return resetView();
   if (e.ctrlKey && 'rcv'.includes(e.key) && e.key !== 'v') return; // odświeżanie i kopiowanie zostają przeglądarce
