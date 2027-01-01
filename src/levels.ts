@@ -91,6 +91,8 @@ export function resetLevels() {
   lines = null;
   game = 0;
 }
+/** Sklepy i inne miejsca zapamiętane na tym poziomie. */
+export const marksHere = (): Mark[] => (G.born && G.lvl >= 0 ? (atlas().marks[G.lvl] ?? []) : []);
 /** Wołane, gdy silnik czeka na polecenie. */
 export function recordLevel() {
   if (!G.playing || !G.born || G.lvl < 0) return;

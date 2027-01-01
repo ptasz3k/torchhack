@@ -164,3 +164,7 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 #log.many:not(.open){max-height:min(60vh,calc(100vh - 380px));-webkit-mask:none;mask:none}.m #log.many:not(.open){max-height:min(190px,30vh)}
 #log p{flex:none}#log-more{padding:3px 10px;border:1px solid var(--gold);border-radius:12px;background:rgba(17,20,29,.95);color:var(--gold);font-size:13px;font-weight:600;z-index:2}
 #s-cond .doom{background:#e02a1c;color:#fff;outline:2px solid #ff9a8c}
+/* duża mapa nad grą */
+#big{border:1px solid rgba(206,214,236,.28);border-radius:6px;background:rgba(8,10,18,.38);pointer-events:auto;cursor:pointer;touch-action:none}#big[hidden]{display:none}
+#big-b{position:absolute;right:calc(100% + 8px);top:0;width:36px;height:36px;padding:0;font-size:20px;line-height:1;color:var(--dim)}#big-b:hover{color:var(--ink)}#big-b[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+.m #big-b{width:40px;height:46px}.m #mini{width:min(168px,calc(100vw - 254px))}.m #side.big #big-b{display:none}

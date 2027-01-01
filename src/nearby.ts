@@ -27,6 +27,7 @@ export const PLACES: Record<number, [string, string]> = {
 export const PORTAL = 65;
 /** Schody w górę na pierwszym poziomie kończą grę. */
 const wayOut = (t: number) => G.depth === 1 && (t === 25 || t === 29);
+export const placeName = (t: number) => (wayOut(t) ? 'way out of the dungeon' : t === PORTAL && G.tut ? 'portal: leave the tutorial' : PLACES[t][0]);
 interface Spot extends Point {
   n: string;
   d: number;
@@ -47,7 +48,7 @@ function scan() {
     else if (c.k === 'w') beings.push(s(`unseen, ${c.n}`));
     else if (c.k === 'o') items.push(s(itemName(c) + (c.f & 0x80 ? ' and more' : '')));
     else if (c.k === 'b') items.push(s(c.n + ' corpse'));
-    if (PLACES[c.t]) places.push(s(wayOut(c.t) ? 'way out of the dungeon' : c.t === PORTAL && G.tut ? 'portal: leave the tutorial' : PLACES[c.t][0]));
+    if (PLACES[c.t]) places.push(s(placeName(c.t)));
   }
   for (const l of [beings, items, places]) l.sort((a, b) => a.d - b.d);
   return { beings, items, places };

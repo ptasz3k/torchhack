@@ -376,6 +376,14 @@ cv.addEventListener(
   },
   { passive: false },
 );
+/** Kliknięcie pola na mapce: idź tam albo wskaż je, gdy gra o to pyta. */
+export function travel(x: number, y: number) {
+  if (G.req?.kind !== 'key' || x <= 0) return;
+  G.autoTurn = true;
+  read();
+  G.tapGo = G.req.cmd === 1 && walkable(x, y);
+  push(`c${x} ${y} 1`);
+}
 $('mini').onclick = e => {
   if (phone() && !$('side').classList.contains('big')) {
     $('side').classList.add('big');
@@ -385,9 +393,5 @@ $('mini').onclick = e => {
   const r = $('mini').getBoundingClientRect(),
     x = Math.floor(((e.clientX - r.left) / r.width) * W),
     y = Math.floor(((e.clientY - r.top) / r.height) * H);
-  G.autoTurn = true;
-  if (G.req?.kind === 'key' && x > 0) {
-    G.tapGo = G.req.cmd === 1 && walkable(x, y);
-    push(`c${x} ${y} 1`);
-  }
+  travel(x, y);
 };

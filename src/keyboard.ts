@@ -8,6 +8,7 @@ import { read } from './hud.js';
 import { push } from './protocol.js';
 import { nearbyPanel } from './nearby.js';
 import { explore, exploring, stopExplore } from './explore.js';
+import { toggleBig } from './bigmap.js';
 import { askLevels } from './levels.js';
 
 const awake = (e: Event) => {
@@ -93,6 +94,11 @@ addEventListener('keydown', e => {
     e.preventDefault();
     if (G.helpOpen) closeHelp();
     else askLevels();
+    return;
+  }
+  if (e.key === 'F8') {
+    e.preventDefault();
+    if (!e.repeat) toggleBig();
     return;
   }
   if (exploring()) {

@@ -10,7 +10,7 @@ import { drawMini } from './minimap.js';
 import { context } from './touch.js';
 import { loadSaves, showcase } from './start.js';
 import { died, disclosure, endScreen, goodbye, resetEnd, scoreLine, summary } from './end.js';
-import { exploreNext, overheard, resetExplore, stopExplore } from './explore.js';
+import { exploreNext, overheard, resetExplore, stand, stopExplore } from './explore.js';
 import { gotLevels, greeted, recordLevel, resetLevels, showLevels } from './levels.js';
 import { arrived, drawNearby } from './nearby.js';
 import { clearHint, hintMessage, hintStatus, updateHint } from './hints.js';
@@ -104,6 +104,7 @@ export function handle(o: EngineMessage) {
         G.theme = o.theme;
         G.terrDirty = true;
       }
+      stand();
       steps.push([o.x, o.y]);
       break;
     case 'peace':

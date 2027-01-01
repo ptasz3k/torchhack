@@ -38,12 +38,17 @@ interface Memory {
   walls: Set<string>;
   /** drzwi, o których wiadomo, że są na klucz */
   locked: Set<string>;
+  /** pola, na których bohater stał, także poza zwiedzaniem */
+  stood: Set<string>;
+  /** skoki: w długim marszu silnik pokazuje bohatera co kilka pól */
+  leaps: [XY, XY][];
+  last: XY | null;
 }
 let memory = new Map<string, Memory>();
 const mem = () => {
   const k = G.born + ':' + G.lvl;
   let m = memory.get(k);
-  if (!m) memory.set(k, (m = { been: new Set(), doors: new Set(), walls: new Set(), locked: new Set() }));
+  if (!m) memory.set(k, (m = { been: new Set(), doors: new Set(), walls: new Set(), locked: new Set(), stood: new Set(), leaps: [], last: null }));
   return m;
 };
 export const exploring = () => on;
@@ -107,6 +112,58 @@ const safe = (x: number, y: number, crowd: boolean) => {
 };
 const unknown = (x: number, y: number) => x > 0 && x < W && y >= 0 && y < H && tAt(x, y) < 0;
 const frontier = (x: number, y: number) => STEPS.some(([dx, dy]) => unknown(x + dx, y + dy));
+/** Bohater stanął na polu i widzi, co jest obok. */
+export function stand() {
+  const m = mem(),
+    at: XY = [G.hx, G.hy],
+    d = m.last ? Math.max(Math.abs(m.last[0] - at[0]), Math.abs(m.last[1] - at[1])) : 0;
+  const blind = G.cond.includes('Blind');
+  if (!blind) m.stood.add(key(...at));
+  if (!blind && d > 1 && d <= LEAP) m.leaps.push([m.last!, at]);
+  m.last = at;
+}
+const LEAP = 8;
+/** Pola między dwiema pozycjami z jednego marszu: najkrótsza znana droga. */
+function between([ax, ay]: XY, [bx, by]: XY) {
+  const prev = new Map<string, XY | null>([[key(ax, ay), null]]);
+  let edge: XY[] = [[ax, ay]];
+  for (let n = 0; n < LEAP && edge.length && !prev.has(key(bx, by)); n++) {
+    const next: XY[] = [];
+    for (const [x, y] of edge)
+      for (const [dx, dy] of STEPS) {
+        const k = key(x + dx, y + dy);
+        if (prev.has(k) || tAt(x + dx, y + dy) < 12) continue;
+        if (dx && dy && (door(tAt(x, y)) || door(tAt(x + dx, y + dy)))) continue;
+        prev.set(k, [x, y]);
+        next.push([x + dx, y + dy]);
+      }
+    edge = next;
+  }
+  const way: string[] = [];
+  for (let p = prev.get(key(bx, by)); p; p = prev.get(key(...p))) way.push(key(...p));
+  return way;
+}
+/** Pola, za którymi może być coś nowego: końce korytarzy, brzegi ciemnych pokoi i zamknięte drzwi. */
+export function openEnds() {
+  const { been, stood, doors, leaps } = mem(),
+    l = new Set<string>();
+  // dopiero teraz, bo teraz znane są już pola po drodze
+  for (const [a, b] of leaps.splice(0)) for (const k of between(a, b)) stood.add(k);
+  const was = (k: string) => been.has(k) || stood.has(k);
+  for (const c of cells.values()) {
+    const { x, y, t } = c,
+      k = key(x, y);
+    if (t === 15 || t === 16) {
+      if (!doors.has(k)) l.add(k);
+      continue;
+    }
+    if (was(k) || !safe(x, y, true) || !frontier(x, y)) continue;
+    // środek znanego korytarza też ma obok nieznaną skałę, ale prowadzi dalej w obie strony
+    const next = STEPS.filter(([dx, dy]) => tAt(x + dx, y + dy) >= 12);
+    if (next.length < 2 || next.some(([dx, dy]) => was(key(x + dx, y + dy))) || STEPS.some(([dx, dy]) => (!dx || !dy) && (t < 22 || t > 24) && unknown(x + dx, y + dy))) l.add(k);
+  }
+  return l;
+}
 /** Droga do celu: pierwszy krok i cel. Zamknięte drzwi też są celem, ale tylko na wprost. */
 function route(crowd = false) {
   const { been, doors, walls } = mem(),

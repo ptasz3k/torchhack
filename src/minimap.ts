@@ -51,7 +51,10 @@ export const terrainColor = (t: number, lit: boolean) =>
               : lit
                 ? '#4a4c58'
                 : '#2b2d38';
+/** Rośnie z każdą zmianą mapy. */
+export let drawn = 0;
 export function drawMini() {
+  drawn++;
   mc.clearRect(0, 0, 320, 84);
   for (const c of cells.values()) {
     if (c.t <= 0 && c.k !== 'z') continue;
