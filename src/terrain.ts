@@ -218,7 +218,7 @@ export function buildTerrain() {
     const { x, y, t } = c;
     if (t <= 0) continue;
     const j = 0.94 + ((x * 73 + y * 151) % 13) / 100,
-      f = (seen(x, y) ? 1.12 : 0.42) * j;
+      f = (seen(x, y) ? 1.12 : fpp ? 0.85 : 0.42) * j;
     if (isWall(t)) {
       const low = cutaway(x, y);
       if (th.rock || !G.kitOK) {

@@ -335,7 +335,7 @@ export function animate(g: THREE.Object3D, dt: number, moving: boolean, now: num
 }
 
 const FORE: Record<string, number> = { w_spear: 0.45, w_scythe: 0.45, w_bow_wooden: 0.5, w_bow_golden: 0.5 };
-function held(n: string) {
+export function held(n: string) {
   const src = items?.get(n);
   if (!src) return null;
   const g = src.clone();

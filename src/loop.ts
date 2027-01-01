@@ -7,6 +7,7 @@ import { CEIL, STAND, cams, glide, placeCamera, setView, tgt } from './camera.js
 import { drawCompass } from './minimap.js';
 import { B, T } from './textures.js';
 import { pollPad } from './gamepad.js';
+import { drawHand } from './hand.js';
 import { drawAim } from './aim.js';
 import { drawBig } from './bigmap.js';
 import { checkAim } from './pointer.js';
@@ -163,7 +164,7 @@ export function frame(now: number) {
     bz = hp ? hp.z : G.hy;
   setMood(
     fpp
-      ? [5, 24, 3.4, Math.cos(G.yaw) * 0.22, 1.12, -Math.sin(G.yaw) * 0.22]
+      ? [6, 26, 5.5, Math.cos(G.yaw) * 0.22, 1.12, -Math.sin(G.yaw) * 0.22]
       : [...(G.view === 'tpp' ? [9, 30] : G.view === 'top' ? [90, 140] : [18, 46]), 9, 0.25, 2.5, 0.45],
     now,
   );
@@ -172,6 +173,7 @@ export function frame(now: number) {
   fog.far = far2;
   torch.position.set(bx + tx, ty, bz + tz);
   torch.intensity = power * (calm ? 1 : 1 + Math.sin(t * 9) * 0.04 + Math.sin(t * 23) * 0.03);
+  drawHand(now, dt, !!hp && Math.hypot(hp.x - G.hx, hp.z - G.hy) > 0.06);
   drawCompass();
   if (!calm) {
     T.liquid.offset.set(t * 0.03, Math.sin(t * 0.4) * 0.1);

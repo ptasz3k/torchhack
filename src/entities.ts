@@ -357,11 +357,13 @@ function nearest(t: string) {
 const strip = (g: THREE.Object3D) => {
   for (const o of [...g.children].slice(1)) g.remove(o);
 };
-/** Strój zmienia wygląd bohatera, także w siodle. */
-export const heroLook = () => {
+/** Przepis na wygląd bohatera z tym, co ma na sobie; null, gdy jest zmieniony w potwora. */
+export const heroNow = () => {
   const e = heroEnt();
-  return (e && (A.heroSpec(e.n, G.inv) ?? A.heroSpec(ridden, G.inv))?.key) || '';
+  return e ? (A.heroSpec(e.n, G.inv) ?? A.heroSpec(ridden, G.inv)) : null;
 };
+/** Strój zmienia wygląd bohatera, także w siodle. */
+export const heroLook = () => heroNow()?.key || '';
 const WAYS = 'ykuh.lbjn';
 /** Obraca bohatera w stronę klawisza kierunku, także gdy nie da się tam wejść. W TPP i FPP kierunek wyznacza kamera. */
 export function faceKey(code: number) {
