@@ -119,6 +119,8 @@ export type EngineMessage =
   /** pola widocznych spokojnych potworów */
   | { t: 'peace'; a: string[] }
   | { t: 'levels'; items: LevelLine[] }
+  /** bieżący wynik i najedzenie (u.uhunger) */
+  | { t: 'vit'; score: number; food: number }
   | { t: 'cur'; x: number; y: number }
   | Status
   | { t: 'inv'; i: InvItem[] }

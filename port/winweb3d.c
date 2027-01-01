@@ -295,6 +295,31 @@ game_id(void)
     return id;
 }
 
+/* the running score, counted like botl_score(), which is not compiled in,
+   and the nutrition; the page shows them only if the player asks for it */
+static void
+send_vitals(void)
+{
+    static long oldscore = -1L;
+    static int oldfood = -99999;
+    long deepest = (long) deepest_lev_reached(FALSE),
+         gold = money_cnt(gi.invent) + hidden_gold(FALSE) - u.umoney0,
+         score;
+
+    if (gold < 0L)
+        gold = 0L;
+    score = nowrap_add(u.urexp,
+                       gold + 50L * (deepest - 1L)
+                           + ((deepest > 30L) ? 10000L
+                              : (deepest > 20L) ? 1000L * (deepest - 20L)
+                                : 0L));
+    if (score == oldscore && u.uhunger == oldfood)
+        return;
+    oldscore = score;
+    oldfood = u.uhunger;
+    printf("{\"t\":\"vit\",\"score\":%ld,\"food\":%d}\n", score, oldfood);
+}
+
 static void
 sync_state(void)
 {
@@ -303,6 +328,7 @@ sync_state(void)
                "\"depth\":%d,\"lvl\":%d,\"born\":%ld,\"tut\":%d}\n",
                u.ux, u.uy, theme(), depth(&u.uz), ledger_no(&u.uz),
                game_id(), In_tutorial(&u.uz) ? 1 : 0);
+        send_vitals();
         send_peace();
         send_vis();
         send_inv();

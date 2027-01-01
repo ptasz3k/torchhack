@@ -15,6 +15,9 @@ export const prefs = {
   pad: true,
   /** przycisk Explore */
   explore: true,
+  /** pasek najedzenia i bieżący wynik; oryginał ich nie pokazuje */
+  food: false,
+  score: false,
   /** automatyczne podnoszenie: klasy przedmiotów, '*' = wszystko, '' = nic, null = gracz jeszcze nie wybierał */
   pickup: null as string | null,
 };
@@ -26,6 +29,8 @@ try {
   if (typeof o.eco === 'boolean') prefs.eco = o.eco;
   if (typeof o.explore === 'boolean') prefs.explore = o.explore;
   if (typeof o.pad === 'boolean') prefs.pad = o.pad;
+  if (typeof o.food === 'boolean') prefs.food = o.food;
+  if (typeof o.score === 'boolean') prefs.score = o.score;
   if (typeof o.hints === 'boolean') prefs.hints = o.hints;
   if (typeof o.pickup === 'string') prefs.pickup = o.pickup;
 } catch {}

@@ -8,6 +8,7 @@ import { afterHelp, btn, open } from './modal.js';
 import { closeHelp } from './dialogs.js';
 import { ownOptions, rcButton } from './rc.js';
 import { reply } from './protocol.js';
+import { drawVitals } from './hud.js';
 import { clearHint, resetHints } from './hints.js';
 import { drawExplore, stopExplore } from './explore.js';
 import { context } from './touch.js';
@@ -131,6 +132,12 @@ export function settingsPanel() {
       },
       'Small magic items are scrolls, potions, wands, rings, amulets and spellbooks.',
     ),
+    choice('Tips for beginners', () => prefs.hints, onOff, v => {
+      savePrefs({ hints: v });
+      if (v) resetHints();
+      else clearHint();
+    }),
+    el('h4', { textContent: 'Extra help, not in the original game' }),
     choice(
       'Explore button',
       () => prefs.explore,
@@ -141,13 +148,28 @@ export function settingsPanel() {
         drawExplore();
         context();
       },
-      'Walks to unexplored places for you. The original game has no such help.',
+      'Walks to unexplored places for you.',
     ),
-    choice('Tips for beginners', () => prefs.hints, onOff, v => {
-      savePrefs({ hints: v });
-      if (v) resetHints();
-      else clearHint();
-    }),
+    choice(
+      'Food bar',
+      () => prefs.food,
+      onOff,
+      v => {
+        savePrefs({ food: v });
+        drawVitals();
+      },
+      'Shows exactly how well fed you are. You get hungry at 150 and weak at 50.',
+    ),
+    choice(
+      'Current score',
+      () => prefs.score,
+      onOff,
+      v => {
+        savePrefs({ score: v });
+        drawVitals();
+      },
+      'From experience, gold and depth. The final score can be different.',
+    ),
     el('h4', { textContent: 'Display' }),
     choice(
       'Text size',

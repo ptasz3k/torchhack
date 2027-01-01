@@ -4,6 +4,7 @@ import { $, calm, el, phone } from './dom.js';
 import { G } from './state.js';
 import { camera } from './scene.js';
 import { push } from './protocol.js';
+import { prefs } from './prefs.js';
 import { help, modalKey } from './dialogs.js';
 import { icon } from './icons.js';
 import { picked } from './info.js';
@@ -47,6 +48,26 @@ export function msg(s: string, urgent = false) {
   while (l.children.length > 200) l.firstChild!.remove();
   l.scrollTop = 1e6;
 }
+let vit: { score: number; food: number } | null = null;
+/** Progi z newuhs() w silniku. */
+const foodTone = (n: number) => (n > 1000 ? 'sat' : n > 150 ? 'ok' : n > 50 ? 'hungry' : 'weak');
+export function vitals(o: typeof vit) {
+  vit = o;
+  drawVitals();
+}
+/** Dodatki włączane w ustawieniach: najedzenie i bieżący wynik. */
+export function drawVitals() {
+  const b = $('food');
+  b.hidden = !prefs.food || !vit;
+  const s = $('s-score');
+  s.hidden = !prefs.score || !vit;
+  if (!vit) return;
+  b.className = 'bar food ' + foodTone(vit.food);
+  $('b-food').style.width = Math.max(0, Math.min(100, vit.food / 10)) + '%';
+  $('s-food').textContent = `Food ${vit.food}`;
+  s.replaceChildren('Score ', el('b', { textContent: String(vit.score) }));
+}
+const HUNGER: Record<string, string> = { Satiated: 'sat', Hungry: 'hungry', Weak: 'weak', Fainting: 'weak', Fainted: 'weak', Starved: 'weak' };
 export function status({ v, cond }: Status) {
   const hp = +v[18],
     mx = +v[19],
@@ -72,7 +93,8 @@ export function status({ v, cond }: Status) {
   ].filter(a => a[1]);
   $('s-more').replaceChildren(...more.map(([a, b]) => el('span', { className: a ? '' : 'al' }, a ? a + ' ' : '', el('b', { textContent: b }))));
   $('s-cond').replaceChildren(
-    ...[v[17], v[9], ...cond].filter(s => s?.trim()).map(s => el('span', { textContent: s.trim(), className: DOOM.test(s.trim()) ? 'doom' : '' })),
+    ...(v[19] ? [el('span', { textContent: v[17].trim() || 'Not hungry', className: 'hun ' + (v[17].trim() ? HUNGER[v[17].trim()] ?? '' : 'ok') })] : []),
+    ...[v[9], ...cond].filter(s => s?.trim()).map(s => el('span', { textContent: s.trim(), className: DOOM.test(s.trim()) ? 'doom' : '' })),
   );
   G.turn = +v[16] || 0;
   G.hunger = v[17].trim();

@@ -3,7 +3,7 @@ import { G, cells, dirty, heard, key, queue, torches } from './state.js';
 import { asksDirection, counted, modalKey, openReq } from './dialogs.js';
 import { closeModal } from './modal.js';
 import { clearMap, placeGlow, setCell, steps } from './terrain.js';
-import { drawInv, fitLog, msg, status } from './hud.js';
+import { drawInv, fitLog, msg, status, vitals } from './hud.js';
 import { faceKey, forgetHero, heroLook, sync } from './entities.js';
 import { $ } from './dom.js';
 import { drawMini } from './minimap.js';
@@ -118,6 +118,9 @@ export function handle(o: EngineMessage) {
     case 'cur':
       G.cur = o;
       break;
+    case 'vit':
+      vitals(o);
+      break;
     case 'st':
       status(o);
       hintStatus(o.v);
@@ -226,6 +229,7 @@ es.onerror = () => {
 };
 export function resetAll() {
   resetLog();
+  vitals(null);
   G.lvl = -1;
   forgetHero();
   clearMap();
