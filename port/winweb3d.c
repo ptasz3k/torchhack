@@ -800,8 +800,9 @@ w3_poskey(coordxy *x, coordxy *y, int *mod)
 #endif
     for (;;) {
         id = begin_req("key");
-        printf(",\"cmd\":%d}\n",
-               (program_state.input_state == commandInp) ? 1 : 0);
+        printf(",\"cmd\":%d,\"pos\":%d}\n",
+               (program_state.input_state == commandInp) ? 1 : 0,
+               (program_state.input_state == getposInp) ? 1 : 0);
         if ((p = answer(id)) == 0)
             return '\033';
         /* neither of these is a key: they take no time */

@@ -120,6 +120,10 @@ export const G: State = {
   tapGo: false,
 };
 
+/** Silnik czeka na dalsze cyfry albo literę po liczbie, np. po "d", "2". */
+export const counting = () => G.req?.kind === 'key' && !G.req.cmd && G.req.pos === 0;
+/** Silnik czeka na wskazanie pola. */
+export const picking = () => G.req?.kind === 'key' && !G.req.cmd && !counting();
 export const W = 80;
 export const H = 21;
 /** Mapa: klucz to "x,y". */

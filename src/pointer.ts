@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { O, camera, scene } from './scene.js';
-import { G, H, W, cells, ents, feats, isWall, itemName, key, tAt } from './state.js';
+import { G, H, W, cells, counting, ents, feats, isWall, itemName, key, tAt } from './state.js';
 import { LIM, cams, over } from './camera.js';
 import { B } from './textures.js';
 import { $, el, phone } from './dom.js';
@@ -248,7 +248,7 @@ cv.addEventListener('pointerdown', e => {
       if (drag !== d || d.m > d.tol) return;
       drag = null;
       const c = cellAt(e);
-      if (c && G.req?.kind === 'key') {
+      if (c && G.req?.kind === 'key' && !counting()) {
         navigator.vibrate?.(12);
         if (G.req.cmd) push(59, `c${c.x} ${c.y} 1`);
         else push(`c${c.x} ${c.y} 1`);
@@ -354,7 +354,7 @@ cv.addEventListener('pointerup', e => {
     if (c) aimAt(c.x, c.y);
     return;
   }
-  if (!d || !G.playing || G.req?.kind !== 'key') return;
+  if (!d || !G.playing || G.req?.kind !== 'key' || counting()) return;
   const c = cellAt(e);
   if (!c) return;
   G.autoTurn = true;
@@ -378,7 +378,7 @@ cv.addEventListener(
 );
 /** Kliknięcie pola na mapce: idź tam albo wskaż je, gdy gra o to pyta. */
 export function travel(x: number, y: number) {
-  if (G.req?.kind !== 'key' || x <= 0) return;
+  if (G.req?.kind !== 'key' || counting() || x <= 0) return;
   G.autoTurn = true;
   read();
   G.tapGo = G.req.cmd === 1 && walkable(x, y);

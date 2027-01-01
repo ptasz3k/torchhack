@@ -1,5 +1,5 @@
 import { $, el, phone } from './dom.js';
-import { G, queue } from './state.js';
+import { G, counting, queue } from './state.js';
 import { afterHelp, btn, closeModal, open } from './modal.js';
 import { icon } from './icons.js';
 import { menuNote } from './info.js';
@@ -18,12 +18,24 @@ interface Row {
 }
 /** Otwarte menu: wybrane pozycje (numer i ile sztuk), wskazany wiersz i wpisywana liczba. */
 let menu: { how: number; sel: Map<number, number>; rows: Row[]; cur: number; count: string; note: HTMLElement } | null = null;
+/** Pytanie o przedmiot, przy którym gracz wpisuje liczbę, i to, co już wpisał. */
+let asked: YnReq | null = null,
+  typed = '';
+export function counted(p: string) {
+  const c = +p.replace(/^k/, ''),
+    d = c >= 48 && c <= 57 ? String(c - 48) : '';
+  if (G.req?.kind === 'yn') {
+    asked = d ? G.req : null;
+    typed = d;
+  } else if (counting()) typed = c === 8 || c === 127 ? typed.slice(0, -1) : typed + d;
+}
 /** Pokazuje pytanie, na które czeka silnik. */
 export function openReq() {
   const req = G.req;
   if (!req) return;
   if (req.kind === 'key') {
     closeModal();
+    if (counting() && asked) return openYn(asked);
     if (req.cmd && !queue.length) G.tapGo = false;
     return;
   }
@@ -83,7 +95,9 @@ export function openReq() {
 function openYn(req: YnReq) {
   const h = el('h3', { textContent: req.q }),
     names: Record<string, string> = { y: 'Yes', n: 'No', q: 'Quit', a: 'All', '#': 'Count…' };
-  const send = (c: string) => (c === '#' ? askCount() : reply(String(c.charCodeAt(0))));
+  const more = counting(), // pytanie czeka, a silnik czyta już pojedyncze klawisze
+    answer = (code: number) => reply((more ? 'k' : '') + code),
+    send = (c: string) => (c === '#' ? askCount() : answer(c.charCodeAt(0)));
   if (asksDirection() && aimOnMap())
     return open(
       true,
@@ -161,8 +175,9 @@ function openYn(req: YnReq) {
   const b = el('div', { className: 'btns' });
   if (lets.has('-')) b.append(btn('Nothing / hands (-)', () => send('-')));
   if (m && m[1].includes('*')) b.append(btn('Show all (*)', () => send('*')));
-  b.append(btn('Cancel (Esc)', () => reply('27')));
-  open(true, h, ...(its.length ? [el('div', { className: 'items' }, ...its)] : []), b);
+  b.append(btn('Cancel (Esc)', () => answer(27)));
+  const count = more ? [el('p', { className: 'note', textContent: `Count: ${typed || '–'}. Now choose the item.` })] : [];
+  open(true, h, ...count, ...(its.length ? [el('div', { className: 'items' }, ...its)] : []), b);
 }
 function askCount() {
   // zostaje to samo pytanie silnika, więc anulowanie do niego wraca

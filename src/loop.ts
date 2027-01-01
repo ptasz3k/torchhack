@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import * as A from './assets.js';
 import { camera, composer, eco, flash, fog, renderer, scene, torch, tune, world } from './scene.js';
-import { G, ents, feats, fx, key, queue, tAt } from './state.js';
+import { G, ents, feats, fx, key, picking, queue, tAt } from './state.js';
 import { $, calm, el, lite } from './dom.js';
 import { CEIL, STAND, cams, glide, placeCamera, setView, tgt } from './camera.js';
 import { drawCompass } from './minimap.js';
@@ -138,7 +138,7 @@ export function frame(now: number) {
     } else f.g.scale.multiplyScalar(1 + dt * (f.grow ? f.grow : -2.2));
   }
   flash.intensity *= Math.exp(-dt * 9);
-  const far = G.req?.kind === 'key' && !G.req.cmd && !queue.length ? G.cur : null; // wybieranie pola na mapie
+  const far = picking() && !queue.length ? G.cur : null; // wybieranie pola na mapie
   const want = !G.playing
     ? 'iso'
     : far

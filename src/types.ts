@@ -60,7 +60,8 @@ interface Req<K extends string> {
   id: number;
   kind: K;
 }
-export type KeyReq = Req<'key'> & { cmd: number };
+/** cmd = polecenie, pos = pole na mapie, żadne = dalsze cyfry liczby; silnik sprzed 1.8 nie podaje pos */
+export type KeyReq = Req<'key'> & { cmd: number; pos?: number };
 export type TextReq = Req<'text'> & { lines: string[] };
 export type LineReq = Req<'line'> & { q: string };
 /** r = dozwolone odpowiedzi (brak = dowolny znak), d = domyślna */

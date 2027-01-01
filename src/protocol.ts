@@ -1,6 +1,6 @@
 import * as S from './sound.js';
 import { G, cells, dirty, heard, key, queue, torches } from './state.js';
-import { asksDirection, modalKey, openReq } from './dialogs.js';
+import { asksDirection, counted, modalKey, openReq } from './dialogs.js';
 import { closeModal } from './modal.js';
 import { clearMap, placeGlow, setCell, steps } from './terrain.js';
 import { drawInv, fitLog, msg, status } from './hud.js';
@@ -23,6 +23,7 @@ import type { EngineMessage, Hero, Point } from './types.js';
 export function reply(p: string) {
   if (!G.req) return;
   if (G.req.kind === 'yn') S.answer(G.req.q, p);
+  counted(p);
   // od razu, bo ruch w ścianę nic w silniku nie zmienia i nie zużywa tury
   if ((G.req.kind === 'key' && G.req.cmd) || asksDirection()) {
     const c = /^k?(\d+)$/.exec(p);
