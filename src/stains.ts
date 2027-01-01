@@ -102,7 +102,7 @@ function atlas() {
           x = Math.cos(t) * d,
           y = Math.sin(t) * d,
           q = g.createRadialGradient(x, y, 0, x, y, r);
-        q.addColorStop(0, 'rgba(255,255,255,.17)');
+        q.addColorStop(0, 'rgba(255,255,255,.26)');
         q.addColorStop(1, 'rgba(255,255,255,0)');
         g.fillStyle = q;
         g.fillRect(x - r, y - r, r * 2, r * 2);
@@ -146,10 +146,10 @@ function atlas() {
       grow(-62, 0, 0, 4, 135);
     });
   at(EMBER, () => {
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < 46; i++) {
       const t = rnd() * 7,
         d = rnd() ** 0.7 * 46;
-      dot(Math.cos(t) * d, Math.sin(t) * d, 0.8 + rnd() * 2.2, 0.4 + rnd() * 0.6);
+      dot(Math.cos(t) * d, Math.sin(t) * d, 0.6 + rnd() * 1.5, 0.3 + rnd() * 0.7);
     }
   });
   at(WET, () => blob(42, 0.4, 0.75));
@@ -264,7 +264,7 @@ export function bleed(x: number, z: number, dx: number, dz: number, how: Spray, 
     born: G.turn,
   });
   if (calm || document.hidden) return;
-  const n = Math.round((eco || lite ? 4 : 8) * much);
+  const n = Math.round((eco || lite ? 3 : 6) * much);
   for (let i = 0; i < n && drops.length < LIMIT; i++) {
     const t = dir + (Math.random() - 0.5) * fan,
       s = speed * (0.4 + Math.random() * 0.8);

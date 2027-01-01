@@ -4,7 +4,7 @@ import * as A from './assets.js';
 import { bleed, type Spray } from './stains.js';
 import type { Entity } from './types.js';
 
-const RED = 0x8c0a0a;
+const RED = 0x6e0708;
 /** Duchy, żywioły, golemy, wiry, światła, mumie, licze, ksorny i anioły nie mają czym krwawić. */
 const DRY = /^[ 'vyEXWLMAx]$/;
 function colorOf(e: Entity): number | null {
