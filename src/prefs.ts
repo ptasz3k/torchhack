@@ -11,6 +11,8 @@ export const prefs = {
   /** szybkość kamery */
   cam: 1,
   hints: true,
+  /** krew na podłodze */
+  blood: true,
   /** krzyżak na telefonie */
   pad: true,
   /** przycisk Explore */
@@ -39,6 +41,7 @@ try {
   if (typeof o.beasts === 'boolean') prefs.beasts = o.beasts;
   if (typeof o.food === 'boolean') prefs.food = o.food;
   if (typeof o.score === 'boolean') prefs.score = o.score;
+  if (typeof o.blood === 'boolean') prefs.blood = o.blood;
   if (typeof o.hints === 'boolean') prefs.hints = o.hints;
   if (typeof o.pickup === 'string') prefs.pickup = o.pickup;
 } catch {}

@@ -1,3 +1,4 @@
+import { restain } from './stains.js';
 import * as S from './sound.js';
 import { $, el, phone, small } from './dom.js';
 import { G, queue } from './state.js';
@@ -208,6 +209,11 @@ export function settingsPanel() {
       ],
       v => savePrefs({ cam: v }),
     ),
+    choice('Blood', () => prefs.blood, onOff, v => {
+      savePrefs({ blood: v });
+      restain();
+      G.active = performance.now();
+    }),
     ...(phone()
       ? [
           choice(

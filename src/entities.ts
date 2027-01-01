@@ -7,6 +7,7 @@ import { boxG } from './textures.js';
 import { world } from './scene.js';
 import { buildTerrain } from './terrain.js';
 import { alertRing, burst, fight } from './combat.js';
+import { wound } from './gore.js';
 import { near, over } from './camera.js';
 import { calm } from './dom.js';
 import { isMesh, type Cell, type Entity } from './types.js';
@@ -313,11 +314,16 @@ export function sync(step = false) {
       world.remove(e.g);
       continue;
     }
+    const dead = killed.some(m => m.includes(e.n)) || (killed.length && gone.length === 1);
+    if (dead) {
+      const h = heroEnt();
+      wound(h && Math.hypot(h.x - e.x, h.y - e.y) < 2 ? h : undefined, e, true);
+    }
     if (calm) {
       world.remove(e.g);
       continue;
     }
-    if (killed.some(m => m.includes(e.n)) || (killed.length && gone.length === 1)) {
+    if (dead) {
       const m = e.g.children[0],
         d = A.play(m, 'death', 0.8);
       strip(e.g);

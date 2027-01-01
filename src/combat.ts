@@ -7,6 +7,7 @@ import { calm } from './dom.js';
 import type { Entity, Glyph } from './types.js';
 import { heroEnt, ringG } from './entities.js';
 import { G, ents, fx, heard } from './state.js';
+import { wound } from './gore.js';
 import { flash, world } from './scene.js';
 import { boxG } from './textures.js';
 
@@ -52,7 +53,10 @@ export function fight() {
         face(h, t);
         strike(h, armed(h, m));
         const no = /miss/.test(m);
-        if (t && !no) wince(t);
+        if (t && !no) {
+          wince(t);
+          wound(h, t);
+        }
         S.play(no ? 'miss' : 'hit', { v: 0.8, ...at(t) });
         if (/kill|destroy|slay/.test(m)) S.play('die', { v: 0.7, wait: 0.12, ...at(t) });
         return;
@@ -66,6 +70,7 @@ export function fight() {
       face(a, t);
       strike(a, armed(a, q[2]));
       if (t && t !== h && q[2] !== 'miss') wince(t);
+      if (t && q[2] !== 'miss') wound(a, t);
     }, i * 110),
   );
 }

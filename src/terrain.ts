@@ -7,6 +7,7 @@ import { isMesh, type Cell, type Glyph } from './types.js';
 import { B } from './textures.js';
 import { CEIL, over } from './camera.js';
 import { drawMini } from './minimap.js';
+import { restain } from './stains.js';
 
 interface Theme {
   wall: number;
@@ -260,6 +261,7 @@ export function buildTerrain() {
     B[b].instanceMatrix.needsUpdate = true;
     B[b].instanceColor!.needsUpdate = true;
   }
+  restain();
   // elementy lochu
   const fkey = (c: Cell) => c.t + G.theme + (c.t >= 12 && c.t <= 16 ? doorSide(c) : '');
   for (const [k, f] of feats) {
