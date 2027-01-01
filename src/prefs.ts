@@ -6,6 +6,8 @@ export const prefs = {
   text: 1,
   /** oszczędzanie baterii */
   eco: false,
+  /** jasność obrazu */
+  light: 1,
   /** szybkość kamery */
   cam: 1,
   hints: true,
@@ -18,6 +20,7 @@ try {
   const o = JSON.parse(recall('nh3d-prefs') || '{}');
   if ([1, 1.15, 1.3].includes(o.text)) prefs.text = o.text;
   if ([0.5, 1, 1.75].includes(o.cam)) prefs.cam = o.cam;
+  if (o.light >= 0.5 && o.light <= 2.5) prefs.light = o.light;
   if (typeof o.eco === 'boolean') prefs.eco = o.eco;
   if (typeof o.explore === 'boolean') prefs.explore = o.explore;
   if (typeof o.hints === 'boolean') prefs.hints = o.hints;

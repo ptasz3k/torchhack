@@ -10,7 +10,9 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); // wygładza composer, 
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.25;
+/** Jasność obrazu; 1 = zwykła. */
+export const setLight = (k: number) => (renderer.toneMappingExposure = 1.25 * k);
+setLight(1);
 export const scene = new THREE.Scene();
 export const background = new THREE.Color(0x0b0d13);
 export const fog = new THREE.Fog(0x0b0d13, 18, 46);

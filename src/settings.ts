@@ -3,7 +3,7 @@ import { $, el, small } from './dom.js';
 import { G, queue } from './state.js';
 import { reportLink } from './report.js';
 import { PICKUP, prefs, savePrefs } from './prefs.js';
-import { setEco } from './scene.js';
+import { setEco, setLight } from './scene.js';
 import { afterHelp, btn, open } from './modal.js';
 import { closeHelp } from './dialogs.js';
 import { ownOptions, rcButton } from './rc.js';
@@ -51,6 +51,7 @@ const applyText = () => {
 };
 applyText();
 if (prefs.eco) setEco(true);
+setLight(prefs.light);
 
 type Option<T> = [string, T];
 function choice<T>(name: string, now: () => T, opts: Option<T>[], set: (v: T) => void, note = '') {
@@ -84,6 +85,20 @@ function volume(n: string, k: 'fx' | 'amb') {
   i.oninput = () => S.save({ [k]: +i.value / 100 });
   if (k === 'fx') i.onchange = () => S.play('coins', { ui: 1 });
   return el('label', { className: 'vol' }, n, i);
+}
+function brightness() {
+  const i = el('input', { type: 'range', min: '60', max: '220', step: '5', value: String(Math.round(prefs.light * 100)) }),
+    set = (v: number) => {
+      savePrefs({ light: v });
+      setLight(v);
+      G.active = performance.now();
+    };
+  i.oninput = () => set(+i.value / 100);
+  i.ondblclick = () => {
+    i.value = '100';
+    set(1);
+  };
+  return el('label', { className: 'vol' }, 'Brightness', i);
 }
 /** Co teraz podnosi gra; null = zestaw spoza naszej listy (ustawiony w opcjach NetHacka). */
 function pickup() {
@@ -145,6 +160,7 @@ export function settingsPanel() {
         applyText();
       },
     ),
+    brightness(),
     choice(
       'Camera speed',
       () => prefs.cam,
