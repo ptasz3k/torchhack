@@ -13,6 +13,7 @@ import { drawPrayer, drawVitals } from './hud.js';
 import { clearHint, resetHints } from './hints.js';
 import { drawExplore, stopExplore } from './explore.js';
 import { context } from './touch.js';
+import { drawQuick } from './quick.js';
 
 /* automatyczne podnoszenie ustawia silnik, więc zmiana czeka, aż zapyta o polecenie */
 const SMALL = '$?!/="+';
@@ -208,6 +209,16 @@ export function settingsPanel() {
         ['Fast', 1.75],
       ],
       v => savePrefs({ cam: v }),
+    ),
+    choice(
+      'Quick slots',
+      () => prefs.quick,
+      onOff,
+      v => {
+        savePrefs({ quick: v });
+        drawQuick();
+      },
+      'Four places for things you throw and wands you zap.',
     ),
     choice('Camera shake', () => prefs.shake, onOff, v => savePrefs({ shake: v }), 'When you are hit hard or something explodes.'),
     choice('Blood', () => prefs.blood, onOff, v => {

@@ -25,6 +25,8 @@ export const prefs = {
   prayer: true,
   beasts: true,
   food: false,
+  /** pasek skrótów na rzeczy do rzucania i różdżki */
+  quick: true,
   score: false,
   /** automatyczne podnoszenie: klasy przedmiotów, '*' = wszystko, '' = nic, null = gracz jeszcze nie wybierał */
   pickup: null as string | null,
@@ -41,6 +43,7 @@ try {
   if (typeof o.corpses === 'boolean') prefs.corpses = o.corpses;
   if (typeof o.prayer === 'boolean') prefs.prayer = o.prayer;
   if (typeof o.beasts === 'boolean') prefs.beasts = o.beasts;
+  if (typeof o.quick === 'boolean') prefs.quick = o.quick;
   if (typeof o.food === 'boolean') prefs.food = o.food;
   if (typeof o.score === 'boolean') prefs.score = o.score;
   if (typeof o.shake === 'boolean') prefs.shake = o.shake;

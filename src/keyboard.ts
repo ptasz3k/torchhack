@@ -10,6 +10,7 @@ import { nearbyPanel } from './nearby.js';
 import { explore, exploring, stopExplore } from './explore.js';
 import { toggleBig } from './bigmap.js';
 import { askLevels } from './levels.js';
+import { useQuick } from './quick.js';
 
 const awake = (e: Event) => {
   G.active = performance.now();
@@ -104,6 +105,12 @@ addEventListener('keydown', e => {
   if (exploring()) {
     e.preventDefault();
     return stopExplore();
+  }
+  const slot = e.altKey && !e.ctrlKey ? /^Digit([1-4])$/.exec(e.code) : null;
+  if (slot) {
+    e.preventDefault(); // w przeglądarce Alt+cyfra bywa zmianą karty
+    if (!e.repeat) useQuick(+slot[1] - 1);
+    return;
   }
   if (reading() && !e.ctrlKey && !e.altKey && !((e.key === ' ' || e.key === 'Enter') && (e.target as HTMLElement).tagName === 'BUTTON') && (e.target as HTMLElement).tagName !== 'INPUT' && scrollBox(e.key)) {
     e.preventDefault();

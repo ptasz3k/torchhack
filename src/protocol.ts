@@ -17,6 +17,7 @@ import { resetLog, restoreLog, saveLog } from './logbook.js';
 import { gotCorpses, prayed, trackPrayer } from './help.js';
 import { gotKinds } from './beasts.js';
 import { prefs } from './prefs.js';
+import { drawQuick } from './quick.js';
 import { clearHint, hintMessage, hintStatus, updateHint } from './hints.js';
 import { showIntro } from './intro.js';
 import { sendSettings, startSettings } from './settings.js';
@@ -217,6 +218,7 @@ export function handle(o: EngineMessage) {
         trackPrayer();
         S.hungry(G.hunger, G.turn);
         drawPrayer();
+        drawQuick();
         restoreLog();
         saveLog();
       }
