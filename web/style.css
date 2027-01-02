@@ -202,3 +202,7 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 #quick-bar .ico{width:34px;height:34px;margin:0}#quick-bar span{color:var(--dim);font-size:18px;opacity:.6}#quick-bar .none{opacity:.55}#quick-bar .none .ico{filter:grayscale(1)}
 .m #quick-bar{left:auto;right:var(--r);bottom:calc(var(--b) + 172px);transform:none}.m #quick-bar button{width:48px;height:46px;zoom:1}.m #quick-bar kbd{display:none}
 @media(max-aspect-ratio:1/1){.m:has(#quick-bar:not([hidden])) #hint{bottom:calc(var(--b) + 226px)}.m.nopad #quick-bar{bottom:calc(var(--b) + 56px)}}
+/* notatnik */
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs .ch[aria-selected=true]{background:var(--gold);color:#1c1508;border-color:var(--gold);font-weight:650}
+.notes{width:min(620px,84vw)}.m .notes{width:auto}.note-row{display:grid;grid-template-columns:34px 1fr auto;gap:0 10px;align-items:center;padding:8px;border-top:1px solid var(--line);content-visibility:auto;contain-intrinsic-size:auto 64px}.note-row>p{grid-column:2/-1;margin:1px 0 0!important}.note-row small{color:var(--dim)}
+.note-row>.ico,.note-row .glyph{grid-row:1/3;align-self:start}.glyph{width:30px;height:30px;display:grid;place-items:center;font:700 17px ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:5px;background:#07090e}

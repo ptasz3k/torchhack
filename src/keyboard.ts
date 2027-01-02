@@ -11,6 +11,7 @@ import { explore, exploring, stopExplore } from './explore.js';
 import { toggleBig } from './bigmap.js';
 import { askLevels } from './levels.js';
 import { useQuick } from './quick.js';
+import { toggleNotebook } from './notebook.js';
 
 const awake = (e: Event) => {
   G.active = performance.now();
@@ -100,6 +101,11 @@ addEventListener('keydown', e => {
   if (e.key === 'F8') {
     e.preventDefault();
     if (!e.repeat) toggleBig();
+    return;
+  }
+  if (e.key === 'F9') {
+    e.preventDefault();
+    if (!e.repeat) toggleNotebook();
     return;
   }
   if (exploring()) {

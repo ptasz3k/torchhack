@@ -1,5 +1,6 @@
 import { el } from './dom.js';
 import { btn, open } from './modal.js';
+import { hasNotes, notebookButton } from './notebook.js';
 
 /* Poprzedni bohaterowie: z dziennika gier, który prowadzi sam NetHack (xlogfile). */
 interface Game {
@@ -96,7 +97,7 @@ export async function historyPanel(close: () => void) {
           ]
         : [el('p', { textContent: 'No finished games yet.' })]),
     ),
-    el('div', { className: 'btns' }, c),
+    el('div', { className: 'btns' }, c, ...(hasNotes() ? [notebookButton(close)] : [])),
   );
   open(false, box);
   box.onkeydown = e => {

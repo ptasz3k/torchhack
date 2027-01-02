@@ -243,6 +243,15 @@ export function about(cls: number, name: string) {
   if (cls === 14) return /boulder/.test(name) ? 'Walk into it to push it.' : 'Made of stone.';
   return VAGUE[cls] ?? '';
 }
+/** Wygląd losowany w każdej grze. */
+const SHUFFLED =
+  /^(plumed helmet|etched helmet|crested helmet|visored helmet|old gloves|padded gloves|riding gloves|fencing gloves|tattered cape|opera cloak|ornamental cope|piece of cloth|(combat|jungle|hiking|mud|buckled|riding|snow) boots)$/;
+/** Czy nazwa rodzaju mówi, co to jest naprawdę, a nie tylko jak w tej grze wygląda. */
+export function certain(c: number, m: string) {
+  if (PLAIN[c]) return Object.hasOwn(PLAIN[c], m);
+  if (c === 13) return m !== 'gray' && about(c, m) !== VAGUE[13];
+  return [2, 3, 6, 7].includes(c) && !SHUFFLED.test(m);
+}
 const NAMED_GEM =
   /^(dilithium crystal|diamond|ruby|jacinth|sapphire|black opal|emerald|turquoise|citrine|aquamarine|amber|topaz|jet|opal|chrysoberyl|garnet|amethyst|jasper|fluorite|obsidian|agate|jade)$/;
 /** Co można z tym zrobić: [polecenie, klawisz]. */

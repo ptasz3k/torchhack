@@ -13,6 +13,7 @@ import { askLevels } from './levels.js';
 import { prefs } from './prefs.js';
 import { push } from './protocol.js';
 import { chooseFree } from './quick.js';
+import { notebook } from './notebook.js';
 import { $, el, phone } from './dom.js';
 
 export function step(d: number, run: boolean) {
@@ -120,6 +121,7 @@ export function sheet() {
       btn('Nearby', nearbyPanel),
       ...(prefs.explore ? [btn('Explore', then(explore))] : []),
       btn('Level map', then(askLevels)),
+      btn('Notebook', () => notebook()),
       ...(prefs.quick ? [btn('Quick slots', then(chooseFree))] : []),
       ...(['down', 'up'] as const)
         .filter(w => stairsLabel(w).known && stairsLabel(w).text.startsWith('Stairs'))

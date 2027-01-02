@@ -53,9 +53,9 @@ const DOES: Record<number, string> = {
   253: 'curses things',
 };
 const PASSIVE = [0, 14];
-export function beast(i: number) {
-  const k = prefs.beasts ? kinds[i] : undefined;
-  if (!k) return '';
+export const kindOf = (i: number): MonsterKind | undefined => kinds[i];
+export const beast = (i: number) => (prefs.beasts && kinds[i] ? describe(kinds[i]) : '');
+export function describe(k: MonsterKind) {
   const [level, speed, ac, stone, at] = k,
     does = new Set<string>(),
     back = new Set<string>();

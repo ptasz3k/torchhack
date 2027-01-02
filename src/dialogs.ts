@@ -425,7 +425,7 @@ const TOUCH: Rows = [
   ['Character', 'tap the health bar for details'],
   ['Quick slots', 'tap to throw or zap, then choose a direction; hold a slot to change it'],
   ['Explore', 'walks to unexplored places; also under More'],
-  ['Everything else', 'More: Nearby, Level map, all actions'],
+  ['Everything else', 'More: Nearby, Level map, Notebook, all actions'],
 ];
 const KEYS: Rows = [
   ['Move', 'arrow keys, number pad or h j k l y u b n'],
@@ -439,6 +439,7 @@ const KEYS: Rows = [
   ['Explore', 'F6 walks to unexplored places until something happens; any key stops it'],
   ['Level map', 'F7 shows the levels you know, with shops, altars and fountains'],
   ['Large map', 'F8 shows or hides it over the game; gold squares are not explored yet, click a square to travel there'],
+  ['Notebook', 'F9 lists the creatures and items you know, also from earlier games'],
   ['Quick slots', 'Alt+1 to Alt+4 throw a weapon or zap a wand; right-click a slot to change it'],
   ['Item info', 'hold the mouse over an item'],
   ['Rotate camera', "drag with the mouse; Home, or a click on the current view's name, resets it"],

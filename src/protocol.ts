@@ -16,6 +16,7 @@ import { arrived, drawNearby } from './nearby.js';
 import { resetLog, restoreLog, saveLog } from './logbook.js';
 import { gotCorpses, prayed, trackPrayer } from './help.js';
 import { gotKinds } from './beasts.js';
+import { noteDeath, noteKill, takeNotes } from './notebook.js';
 import { prefs } from './prefs.js';
 import { drawQuick } from './quick.js';
 import { clearHint, hintMessage, hintStatus, updateHint } from './hints.js';
@@ -149,6 +150,7 @@ export function handle(o: EngineMessage) {
       break;
     case 'dead':
       died(o.s);
+      noteDeath(o.s);
       break;
     case 'exit':
       goodbye(o.s);
@@ -163,6 +165,7 @@ export function handle(o: EngineMessage) {
         prayed(o.s);
         hintMessage(o.s);
         overheard(o.s);
+        noteKill(o.s);
         greeted(o.s);
         S.message(o.s);
       }
@@ -219,6 +222,7 @@ export function handle(o: EngineMessage) {
         S.hungry(G.hunger, G.turn);
         drawPrayer();
         drawQuick();
+        takeNotes();
         restoreLog();
         saveLog();
       }
