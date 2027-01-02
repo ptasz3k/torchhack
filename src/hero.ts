@@ -2,16 +2,20 @@ import { $, el, phone } from './dom.js';
 import { G, queue } from './state.js';
 import { btn, open } from './modal.js';
 import { closeHelp } from './dialogs.js';
-import { attributes, read } from './hud.js';
+import { attributes, invRow, read } from './hud.js';
+import { itemTip } from './tip.js';
+import { picked } from './info.js';
 import { push, reply } from './protocol.js';
-import type { MenuItem, Request } from './types.js';
+import type { InvItem, MenuItem, Request } from './types.js';
 
 /*
  * Karta postaci. Wszystko pochodzi z poleceń samej gry (Ctrl+X, +, #enhance): interfejs wydaje je
  * po kolei, zbiera odpowiedzi i pokazuje razem. Żadne z nich nie zużywa tury.
  */
-const ASK = [24, 43, 35],
-  ENHANCE = 'enhance';
+/** Kod klawisza albo nazwa polecenia rozszerzonego; kolejność jak w got. */
+const ASK: (number | string)[] = [24, 43, 'enhance'],
+  ENHANCE = 2,
+  send = (n: number) => reply('k' + (typeof ASK[n] === 'number' ? ASK[n] : 35));
 /** Trwa zbieranie: które polecenie i co gra dotąd odpowiedziała na każde z nich. */
 let step = -1,
   got: { lines: string[]; items: MenuItem[]; how: number }[] = [],
@@ -34,7 +38,7 @@ export function heroSheet(at = tab) {
   read();
   got = ASK.map(() => ({ lines: [], items: [], how: 0 }));
   step = 0;
-  reply('k' + ASK[0]);
+  send(0);
 }
 /** Komunikat zamiast okna, np. że bohater nie zna czarów; prawda = nie trafia do dziennika. */
 export function overheardHero(s: string) {
@@ -48,7 +52,7 @@ export function gather(r: Request) {
   const g = got[step];
   switch (r.kind) {
     case 'ext':
-      reply('t' + ENHANCE);
+      reply('t' + ASK[step]);
       return true;
     case 'text':
       g.lines.push(...r.lines);
@@ -77,11 +81,11 @@ export function gather(r: Request) {
       if (!r.cmd) return false;
       if (rising) {
         resetHero();
-        setTimeout(() => heroSheet(2));
+        setTimeout(() => heroSheet(TABS.findIndex(t => t[1] === skills)));
         return false;
       }
       if (++step < ASK.length) {
-        reply('k' + ASK[step]);
+        send(step);
         return true;
       }
       step = -1;
@@ -125,6 +129,69 @@ function stats() {
   }
   return out;
 }
+/* ---- ekwipunek ---- */
+const PARTS: [name: string, re: RegExp][] = [
+  ['Shield', /shield/],
+  ['Hands', /glove|gauntlet/],
+  ['Feet', /boots|shoes/],
+  ['Head', /helm|hat$|cap$|cornuthaum|pot$|fedora|coif/],
+  ['Cloak', /cloak|robe$|cape$|cope$|smock|apron|wrapping|piece of cloth|pall$|mantelet/],
+  ['Shirt', /shirt/],
+  ['Body', /./],
+];
+/** Gdzie nosi się tę część zbroi. */
+const partOf = (i: InvItem) => PARTS.find(([, re]) => re.test(i.m))![0];
+function equipment() {
+  const worn = (i: InvItem) => /\((being worn|embedded)/.test(i.n),
+    armor = (p: string) => G.inv.find(i => i.c === 3 && worn(i) && partOf(i) === p),
+    named = (re: RegExp) => G.inv.find(i => re.test(i.n)),
+    weapon = named(/\((weapon in|wielded)/),
+    both = !!weapon && /weapon in hands/.test(weapon.n);
+  const slots: [name: string, item: InvItem | undefined, empty?: string][] = [
+    ['Weapon', weapon, 'bare hands'],
+    ['Shield', armor('Shield'), both ? 'both hands hold the weapon' : ''],
+    ['Head', armor('Head')],
+    ['Cloak', armor('Cloak')],
+    ['Body', armor('Body')],
+    ['Shirt', armor('Shirt')],
+    ['Hands', armor('Hands')],
+    ['Feet', armor('Feet')],
+    ['Left ring', named(/\(on left /)],
+    ['Right ring', named(/\(on right /)],
+    ['Amulet', G.inv.find(i => i.c === 5 && worn(i))],
+    ['Eyes', G.inv.find(i => i.c === 6 && worn(i))],
+    ['Second weapon', named(/alternate weapon/)],
+    ['Ready to fire', named(/\((in quiver|at the ready)/)],
+  ];
+  const rows = slots.map(([name, i, empty]) => {
+    if (i) {
+      const r = invRow(i, () => {
+        closeHelp();
+        picked.l = i.l;
+        push(105, i.l.charCodeAt(0));
+      });
+      itemTip(r, i);
+      return el('div', { className: 'slot' }, el('small', { textContent: name }), r);
+    }
+    // nic tu nie ma, a coś pasującego leży w plecaku
+    const spare = PARTS.some(p => p[0] === name) ? G.inv.filter(q => q.c === 3 && !worn(q) && partOf(q) === name) : [];
+    return el(
+      'div',
+      { className: 'slot none' },
+      el('small', { textContent: name }),
+      el('span', { textContent: empty || (spare.length ? 'empty; you carry ' + spare.map(q => q.n).join(', ') : 'empty') }),
+      ...(spare.length && !(name === 'Shield' && both)
+        ? [
+            btn('Wear…', () => {
+              closeHelp();
+              push(87); // W
+            }),
+          ]
+        : []),
+    );
+  });
+  return [para('Choose a thing to see what you can do with it. Clothes you find can be cursed.'), el('div', { className: 'slots' }, ...rows)];
+}
 const spell = (s: string) => {
   const m = /^(.+?)\s+(\d+)\s+(\S+)\s+(\d+)%\s+(\S.*)$/.exec(s);
   return m && { name: m[1], level: +m[2], kind: m[3], fail: +m[4], keep: m[5].trim() };
@@ -159,7 +226,7 @@ function skill(s: string) {
 }
 function skills() {
   const out: HTMLElement[] = [],
-    { items, how } = got[2];
+    { items, how } = got[ENHANCE];
   for (const i of items) {
     const s = skill(i.s);
     if (!s) {
@@ -184,18 +251,19 @@ function skills() {
                 if (G.req?.kind !== 'key' || !G.req.cmd) return;
                 raise = s.name;
                 rising = true;
-                step = 2;
-                reply('k' + ASK[2]);
+                step = ENHANCE;
+                send(ENHANCE);
               }, 1),
             ]
           : []),
       ),
     );
   }
-  return out.length ? [para('Skills grow when you use them. When one is ready, an Advance button appears here.'), ...out] : [para(got[2].lines[0] ?? 'Nothing to show.')];
+  return out.length ? [para('Skills grow when you use them. When one is ready, an Advance button appears here.'), ...out] : [para(got[ENHANCE].lines[0] ?? 'Nothing to show.')];
 }
 const TABS: [string, () => HTMLElement[]][] = [
   ['Statistics', stats],
+  ['Equipment', equipment],
   ['Spells', spells],
   ['Skills', skills],
 ];
