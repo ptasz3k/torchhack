@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import { menuNote } from './info.js';
 import { invRow } from './hud.js';
 import { PAD_HELP, padHere } from './gamepad.js';
-import { reply } from './protocol.js';
+import { push, reply } from './protocol.js';
 import { corpseNote, packCorpse, prayerNote } from './help.js';
 import { aimOnMap, padKey } from './aim.js';
 import { over } from './camera.js';
@@ -31,6 +31,12 @@ export function counted(p: string) {
     typed = d;
   } else if (counting()) typed = c === 8 || c === 127 ? typed.slice(0, -1) : typed + d;
 }
+/** Trwa "Drop several": na pytanie o rodzaj rzeczy odpowiadamy za gracza, że o wszystkie. */
+let many = false;
+export function dropSeveral() {
+  many = true;
+  push(68); // D
+}
 /** Pokazuje pytanie, na które czeka silnik. */
 export function openReq() {
   const req = G.req;
@@ -39,7 +45,7 @@ export function openReq() {
     closeModal();
     if (counting() && asked) return openYn(asked);
     if (picking() && !queue.length) return pickBar();
-    if (req.cmd && !queue.length) G.tapGo = false;
+    if (req.cmd && !queue.length) many = G.tapGo = false;
     return;
   }
   if (req.kind === 'more')
@@ -91,6 +97,9 @@ export function openReq() {
     const go = G.tapGo && opts.find(i => i.s === 'Travel here');
     G.tapGo = false;
     if (go) return reply(`m${req.items.indexOf(go)}:-1`); // kliknięcie pola bez potwora = idź
+    const all = many && /^Drop what type/.test(req.prompt) ? req.items.findIndex(i => i.sel && /^All types/i.test(i.s)) : -1;
+    many = false;
+    if (all >= 0) return reply(`m${all}:-1`);
     return openMenu(req);
   }
   openYn(req);
@@ -185,6 +194,13 @@ function openYn(req: YnReq) {
   const b = el('div', { className: 'btns' });
   if (lets.has('-')) b.append(btn('Nothing / hands (-)', () => send('-')));
   if (m && m[1].includes('*')) b.append(btn('Show all (*)', () => send('*')));
+  if (/^What do you want to drop\?/.test(req.q) && its.length > 1)
+    b.append(
+      btn('Drop several…', () => {
+        answer(27);
+        dropSeveral();
+      }),
+    );
   b.append(btn('Cancel (Esc)', () => answer(27)));
   const count = more ? [el('p', { className: 'note', textContent: `Count: ${typed || '–'}. Now choose the item.` })] : [];
   open(true, h, ...count, ...(its.length ? [el('div', { className: 'items' }, ...its)] : []), b);

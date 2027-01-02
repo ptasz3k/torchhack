@@ -4,7 +4,7 @@ import { sync } from './entities.js';
 import { drawMini } from './minimap.js';
 import { dirKey, toggleLabels } from './keyboard.js';
 import { read } from './hud.js';
-import { asksDirection, closeHelp, help, modalKey, moveFocus } from './dialogs.js';
+import { asksDirection, closeHelp, dropSeveral, help, modalKey, moveFocus } from './dialogs.js';
 import { nearbyPanel, stairs, stairsLabel } from './nearby.js';
 import { settingsPanel } from './settings.js';
 import { btn, open } from './modal.js';
@@ -127,7 +127,17 @@ export function sheet() {
             stairs(w);
           }),
         ),
-      ...SHEET.map(([n, c]) => btn(n, go(c))),
+      ...SHEET.map(([n, c]) =>
+        btn(
+          n,
+          n === 'Drop'
+            ? () => {
+                closeHelp();
+                dropSeveral();
+              }
+            : go(c),
+        ),
+      ),
     ),
     el(
       'div',
