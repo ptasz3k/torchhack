@@ -2,7 +2,7 @@ import { $, el, phone, recall, remember } from './dom.js';
 import { G, H, W, cells, isEff, isWall, itemName, key, seen, tAt } from './state.js';
 import { over } from './camera.js';
 import { drawn } from './minimap.js';
-import { openEnds } from './explore.js';
+import { deadEnds, openEnds } from './explore.js';
 import { marksHere } from './levels.js';
 import { PLACES, placeName } from './nearby.js';
 import { WARN } from './models.js';
@@ -42,6 +42,8 @@ let on = recall('nh3d-big') === '1',
   laidAt = 0,
   laidFor = -1,
   ends = new Set<string>(),
+  /** ślepe końce; prawda = już przeszukany */
+  dead = new Map<string, boolean>(),
   endsFor = -1;
 export function toggleBig() {
   on = !on;
@@ -133,6 +135,7 @@ export function drawBig(now: number) {
   if (endsFor !== drawn) {
     endsFor = drawn;
     ends = openEnds();
+    dead = deadEnds(ends);
   }
   paint();
 }
@@ -211,6 +214,10 @@ function paint() {
     c.fill();
   };
   for (const q of cells.values()) if (PLACES[q.t]) sign(PLACES[q.t][1], q.x, q.y, GLYPH);
+  for (const [k, done] of dead) {
+    const [x, y] = k.split(',').map(Number);
+    sign('?', x, y, done ? '#6d7488' : '#d9b8ff');
+  }
   for (const [x, y] of marksHere()) sign('$', x, y, '#ffd75e');
   for (const q of cells.values()) {
     if (q.f & 1) continue;
@@ -247,7 +254,7 @@ const spot = (e: MouseEvent) => {
   return { x: Math.floor(ox + ((e.clientX - r.left) / r.width) * cols), y: Math.floor(oy + ((e.clientY - r.top) / r.height) * rows) };
 };
 function name(q: Cell | undefined, x: number, y: number) {
-  if (x === G.hx && y === G.hy) return 'you';
+  if (x === G.hx && y === G.hy) return ['you', hintAt(x, y)].filter(Boolean).join(', ');
   if (!q) return '';
   const shop = marksHere().find(m => m[0] === x && m[1] === y),
     what =
@@ -267,15 +274,45 @@ function name(q: Cell | undefined, x: number, y: number) {
                     ? placeName(q.t)
                     : q.t === 15 || q.t === 16
                       ? 'closed door'
-                      : '';
-  return what || (ends.has(key(x, y)) ? 'not explored yet' : '');
+                      : q.t === 13 || q.t === 14
+                        ? 'open door'
+                        : q.t === 12
+                          ? 'doorway'
+                          : '';
+  return [what, hintAt(x, y)].filter(Boolean).join(', ');
 }
+/** Co znaczy znak na polu poza tym, co tam leży. */
+function hintAt(x: number, y: number) {
+  const k = key(x, y),
+    done = dead.get(k);
+  if (ends.has(k)) return 'not explored yet';
+  if (done === undefined) return '';
+  return done ? 'dead end, already searched' : phone() ? 'dead end: tap Wait here about 15 times to search for a hidden passage' : 'dead end: search here for a hidden passage (type 15s)';
+}
+/** Opis pola przy wskaźniku albo palcu. */
+function tell(e: MouseEvent) {
+  const { x, y } = spot(e),
+    n = name(cells.get(key(x, y)), x, y);
+  n ? showTip(e.clientX, e.clientY, n) : hideTip();
+}
+let hold = 0,
+  /** przytrzymanie palca pokazało opis, więc puszczenie nie każe iść */
+  told = false;
 let drag: { x: number; y: number; px: number; py: number; far: boolean } | null = null;
 cv.onpointerdown = e => {
   if (e.button) return;
   // liczone od tego, co widać, a nie od przesunięcia, które mogło wyjść za brzeg
   drag = { x: e.clientX, y: e.clientY, px: ox - (G.hx + 0.5 - cols / 2), py: oy - (G.hy + 0.5 - rows / 2), far: false };
   cv.setPointerCapture(e.pointerId);
+  hideTip();
+  told = false;
+  clearTimeout(hold);
+  if (e.pointerType === 'touch')
+    hold = setTimeout(() => {
+      if (!drag || drag.far) return;
+      told = true;
+      tell(e);
+    }, 450);
 };
 cv.onpointermove = e => {
   if (drag) {
@@ -289,13 +326,16 @@ cv.onpointermove = e => {
     return;
   }
   if (e.pointerType === 'touch') return;
-  const { x, y } = spot(e),
-    n = name(cells.get(key(x, y)), x, y);
-  n ? showTip(e.clientX, e.clientY, n) : hideTip();
+  tell(e);
 };
 cv.onpointerup = e => {
   const d = drag;
   drag = null;
+  clearTimeout(hold);
+  if (told) {
+    hold = setTimeout(hideTip, 1800);
+    return;
+  }
   if (!d || d.far) return;
   const { x, y } = spot(e);
   hideTip();

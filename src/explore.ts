@@ -42,13 +42,15 @@ interface Memory {
   stood: Set<string>;
   /** skoki: w długim marszu silnik pokazuje bohatera co kilka pól */
   leaps: [XY, XY][];
+  /** ile tur bohater szukał ukrytych przejść, stojąc na danym polu */
+  sought: Map<string, number>;
   last: XY | null;
 }
 let memory = new Map<string, Memory>();
 const mem = () => {
   const k = G.born + ':' + G.lvl;
   let m = memory.get(k);
-  if (!m) memory.set(k, (m = { been: new Set(), doors: new Set(), walls: new Set(), locked: new Set(), stood: new Set(), leaps: [], last: null }));
+  if (!m) memory.set(k, (m = { been: new Set(), doors: new Set(), walls: new Set(), locked: new Set(), stood: new Set(), leaps: [], sought: new Map(), last: null }));
   return m;
 };
 export const exploring = () => on;
@@ -161,6 +163,41 @@ export function openEnds() {
     // środek znanego korytarza też ma obok nieznaną skałę, ale prowadzi dalej w obie strony
     const next = STEPS.filter(([dx, dy]) => tAt(x + dx, y + dy) >= 12);
     if (next.length < 2 || next.some(([dx, dy]) => was(key(x + dx, y + dy))) || STEPS.some(([dx, dy]) => (!dx || !dy) && (t < 22 || t > 24) && unknown(x + dx, y + dy))) l.add(k);
+  }
+  return l;
+}
+/** Ostatni klawisz wysłany grze, pole i tura przy poprzednim poleceniu. */
+let sent = '',
+  spot = '',
+  since = 0;
+export const sentKey = (p: string) => {
+  sent = p;
+};
+/** Gra czeka na polecenie: dolicza tury szukania (s), jeśli bohater nie ruszył się z miejsca. */
+export function countSearch() {
+  const k = G.lvl + ':' + key(G.hx, G.hy),
+    { sought } = mem(),
+    at = key(G.hx, G.hy);
+  if (sent === 'k115' && k === spot && G.turn > since) sought.set(at, (sought.get(at) ?? 0) + G.turn - since);
+  spot = k;
+  since = G.turn;
+}
+/** Tyle tur szukania obok wystarcza, żeby prawie na pewno znaleźć ukryte przejście. */
+const ENOUGH = 15;
+/** Ślepe końce korytarzy, na których bohater już stał; prawda = już tam szukał. */
+export function deadEnds(ends = openEnds()) {
+  const { stood, been, sought } = mem(),
+    l = new Map<string, boolean>();
+  for (const { x, y, t } of cells.values()) {
+    const k = key(x, y);
+    if (t < 22 || t > 24 || ends.has(k) || !(stood.has(k) || been.has(k))) continue;
+    const next = STEPS.filter(([dx, dy]) => tAt(x + dx, y + dy) >= 12 && !(dx && dy && door(tAt(x + dx, y + dy))));
+    // jedno wyjście, albo dwa stykające się pola, czyli nadal jedna strona
+    const one = next.length === 1 || (next.length === 2 && Math.abs(next[0][0] - next[1][0]) + Math.abs(next[0][1] - next[1][1]) === 1);
+    if (!one) continue;
+    let n = 0;
+    for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) n += sought.get(key(x + dx, y + dy)) ?? 0;
+    l.set(k, n >= ENOUGH);
   }
   return l;
 }

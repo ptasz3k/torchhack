@@ -10,7 +10,7 @@ import { drawMini } from './minimap.js';
 import { context } from './touch.js';
 import { loadSaves, showcase } from './start.js';
 import { died, disclosure, endScreen, goodbye, resetEnd, scoreLine, summary } from './end.js';
-import { exploreNext, overheard, resetExplore, stand, stopExplore } from './explore.js';
+import { countSearch, exploreNext, overheard, resetExplore, stand, sentKey, stopExplore } from './explore.js';
 import { gotLevels, greeted, recordLevel, resetLevels, showLevels } from './levels.js';
 import { arrived, drawNearby } from './nearby.js';
 import { resetLog, restoreLog, saveLog } from './logbook.js';
@@ -33,6 +33,7 @@ export function reply(p: string) {
     const c = /^k?(\d+)$/.exec(p);
     if (c) faceKey(+c[1]);
   }
+  if (G.req.kind === 'key') sentKey(p);
   const id = G.req.id;
   G.req = null;
   closeModal();
@@ -191,6 +192,7 @@ export function handle(o: EngineMessage) {
     case 'req': {
       G.active = performance.now();
       sync();
+      if (o.kind === 'key' && o.cmd) countSearch();
       placeGlow();
       drawMini();
       context();
