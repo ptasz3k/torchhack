@@ -45,6 +45,8 @@ const LAST: [RegExp, string][] = [
   [/^Do you want to see your conduct/, 'Conduct'],
   [/^Do you want to see the dungeon overview\?/, 'Dungeon'],
 ];
+/** Jak skończyła się gra, słowami; także gdy bohater nie zginął. */
+export const outcome = () => (by ? cap(by) : sum ? result(sum).title : '');
 /** Pytania po śmierci: odpowiada "tak" i zbiera odpowiedzi, żeby pokazać je przyciskami na ekranie końcowym. */
 export function disclosure(r: Request): string | null {
   if (r.kind === 'yn') {

@@ -104,7 +104,7 @@ export function endJournal(how: string) {
   since = G.turn;
   kills = 0;
   t.turn = G.turn;
-  t.end = how.charAt(0).toUpperCase() + how.slice(1);
+  t.end = how;
   store();
 }
 export function resetJournal() {
