@@ -38,6 +38,19 @@ const gamma = Uint8ClampedArray.from({ length: 256 }, (_, i) => {
   return 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
 });
 
+/** Piksele z karty na obraz: odwraca wiersze, poprawia barwy i zdejmuje przemnożenie przez krycie. */
+export function develop(px: Uint8Array, d: ImageData) {
+  const { width: w, height: h } = d;
+  for (let y = 0; y < h; y++)
+    for (let i = 0; i < w; i++) {
+      const s = ((h - 1 - y) * w + i) * 4,
+        t = (y * w + i) * 4,
+        a = px[s + 3];
+      for (let q = 0; q < 3; q++) d.data[t + q] = a ? gamma[Math.min(255, Math.round((px[s + q] * 255) / a))] : 0;
+      d.data[t + 3] = a;
+    }
+}
+
 function draw(j: Job) {
   const g = A.itemModel(j.cls, j.name, j.color) ?? item(j.cls, j.color, j.name);
   scene.add(g);
@@ -63,14 +76,7 @@ function draw(j: Job) {
   const c = el('canvas', { width: SIZE, height: SIZE }),
     x = c.getContext('2d')!,
     d = x.createImageData(SIZE, SIZE);
-  for (let y = 0; y < SIZE; y++)
-    for (let i = 0; i < SIZE; i++) {
-      const s = ((SIZE - 1 - y) * SIZE + i) * 4,
-        t = (y * SIZE + i) * 4,
-        a = pixels[s + 3];
-      for (let q = 0; q < 3; q++) d.data[t + q] = a ? gamma[Math.min(255, Math.round((pixels[s + q] * 255) / a))] : 0;
-      d.data[t + 3] = a;
-    }
+  develop(pixels, d);
   x.putImageData(d, 0, 0);
   done.set(j.k, c);
   for (const o of j.to) o.getContext('2d')!.drawImage(c, 0, 0);

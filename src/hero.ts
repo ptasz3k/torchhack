@@ -3,6 +3,7 @@ import { G, queue } from './state.js';
 import { btn, open } from './modal.js';
 import { closeHelp } from './dialogs.js';
 import { attributes, invRow, read } from './hud.js';
+import { portrait } from './portrait.js';
 import { itemTip } from './tip.js';
 import { picked } from './info.js';
 import { push, reply } from './protocol.js';
@@ -190,7 +191,7 @@ function equipment() {
         : []),
     );
   });
-  return [para('Choose a thing to see what you can do with it. Clothes you find can be cursed.'), el('div', { className: 'slots' }, ...rows)];
+  return [para('Choose a thing to see what you can do with it. Clothes you find can be cursed.'), el('div', { className: 'gear' }, portrait(), el('div', { className: 'slots' }, ...rows))];
 }
 const spell = (s: string) => {
   const m = /^(.+?)\s+(\d+)\s+(\S+)\s+(\d+)%\s+(\S.*)$/.exec(s);
