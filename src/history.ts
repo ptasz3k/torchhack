@@ -1,5 +1,6 @@
 import { el } from './dom.js';
 import { btn, open } from './modal.js';
+import { tripOf, tripView, type Trip } from './journal.js';
 import { hasNotes, notebookButton } from './notebook.js';
 
 /* Poprzedni bohaterowie: z dziennika gier, który prowadzi sam NetHack (xlogfile). */
@@ -75,8 +76,9 @@ export async function historyPanel(close: () => void) {
             ...l
               .slice(-200)
               .reverse()
-              .map(g =>
-                el(
+              .map(g => {
+                const t = tripOf(g.who, g.turns);
+                return el(
                   'div',
                   { className: 'hero' + (g === top ? ' top' : '') },
                   el('b', { textContent: g.who }),
@@ -92,8 +94,9 @@ export async function historyPanel(close: () => void) {
                       .filter(Boolean)
                       .join(' · '),
                   }),
-                ),
-              ),
+                  ...(t ? [el('div', { className: 'btns' }, btn('Journal', () => tripPanel(g.who, t, () => historyPanel(close))))] : []),
+                );
+              }),
           ]
         : [el('p', { textContent: 'No finished games yet.' })]),
     ),
@@ -104,6 +107,17 @@ export async function historyPanel(close: () => void) {
     if (e.key !== 'Escape') return;
     e.stopPropagation();
     close();
+  };
+  c.focus();
+}
+function tripPanel(who: string, t: Trip, back: () => void) {
+  const c = btn('Back (Esc)', back, 1),
+    box = el('div', { className: 'panel' }, el('h3', { textContent: 'Journal of ' + who }), el('div', { className: 'items hist' }, ...tripView(t)), el('div', { className: 'btns' }, c));
+  open(false, box);
+  box.onkeydown = e => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    back();
   };
   c.focus();
 }

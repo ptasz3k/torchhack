@@ -6,6 +6,7 @@ import { describe, kindOf } from './beasts.js';
 import { about, certain } from './info.js';
 import { icon } from './icons.js';
 import { PAL } from './models.js';
+import { thisTrip, tripView } from './journal.js';
 import type { MonsterKind } from './types.js';
 
 /*
@@ -138,6 +139,7 @@ type Tab = [name: string, rows: () => HTMLElement[], empty: string];
 const TABS: Tab[] = [
   ['Creatures', beastRows, 'No creatures yet. Everything you meet is written down here, and stays for your next games.'],
   ['Items', itemRows, 'No items yet. Things you recognize are written down here, and stay for your next games.'],
+  ['Journal', () => (thisTrip() ? tripView(thisTrip()!) : []), 'The journal of a finished game is under "Past heroes" on the start screen.'],
 ];
 let tab = 0;
 /** F9 w grze, a z ekranu startowego pod "Past heroes". */
@@ -145,7 +147,10 @@ export function notebook(close = closeHelp) {
   const list = el('div', { className: 'items notes' }),
     find = el('input', { type: 'search', className: 'find', placeholder: 'Find…', autocomplete: 'off' });
   find.setAttribute('aria-label', 'Find in the notebook');
-  const tabs = TABS.map(([n], i) => {
+  // na ekranie startowym nie ma bieżącej gry, więc i jej dziennika
+  const shown = TABS.slice(0, G.playing ? 3 : 2);
+  tab = Math.min(tab, shown.length - 1);
+  const tabs = shown.map(([n], i) => {
     const b = el('button', {
       type: 'button',
       className: 'ch',
@@ -165,7 +170,7 @@ export function notebook(close = closeHelp) {
     tabs.forEach((b, i) => b.setAttribute('aria-selected', String(i === tab)));
     list.replaceChildren(...(l.length ? l : [el('p', { textContent: empty })]));
     list.scrollTop = 0;
-    find.hidden = l.length < 9;
+    find.hidden = tab > 1 || l.length < 9;
   };
   find.oninput = () => {
     const q = find.value.trim().toLowerCase();

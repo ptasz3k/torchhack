@@ -16,6 +16,7 @@ import { arrived, drawNearby } from './nearby.js';
 import { resetLog, restoreLog, saveLog } from './logbook.js';
 import { gotCorpses, prayed, trackPrayer } from './help.js';
 import { gotKinds } from './beasts.js';
+import { endJournal, journalKill, keepJournal, resetJournal } from './journal.js';
 import { noteDeath, noteKill, takeNotes } from './notebook.js';
 import { prefs } from './prefs.js';
 import { drawQuick } from './quick.js';
@@ -151,6 +152,7 @@ export function handle(o: EngineMessage) {
     case 'dead':
       died(o.s);
       noteDeath(o.s);
+      endJournal(o.s);
       break;
     case 'exit':
       goodbye(o.s);
@@ -166,6 +168,7 @@ export function handle(o: EngineMessage) {
         hintMessage(o.s);
         overheard(o.s);
         noteKill(o.s);
+        journalKill(o.s);
         greeted(o.s);
         S.message(o.s);
       }
@@ -223,6 +226,7 @@ export function handle(o: EngineMessage) {
         drawPrayer();
         drawQuick();
         takeNotes();
+        keepJournal();
         restoreLog();
         saveLog();
       }
@@ -273,6 +277,7 @@ export function resetAll() {
   G.peace = new Set();
   resetExplore();
   resetLevels();
+  resetJournal();
   resetEnd();
   clearHint();
   drawNearby();

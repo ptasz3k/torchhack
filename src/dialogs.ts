@@ -439,7 +439,7 @@ const KEYS: Rows = [
   ['Explore', 'F6 walks to unexplored places until something happens; any key stops it'],
   ['Level map', 'F7 shows the levels you know, with shops, altars and fountains'],
   ['Large map', 'F8 shows or hides it over the game; gold squares are not explored yet, click a square to travel there'],
-  ['Notebook', 'F9 lists the creatures and items you know, also from earlier games'],
+  ['Notebook', 'F9 lists the creatures and items you know, also from earlier games, and the journal of this one'],
   ['Quick slots', 'Alt+1 to Alt+4 throw a weapon or zap a wand; right-click a slot to change it'],
   ['Item info', 'hold the mouse over an item'],
   ['Rotate camera', "drag with the mouse; Home, or a click on the current view's name, resets it"],
