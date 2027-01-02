@@ -388,14 +388,38 @@ export function held(n: string) {
 
 const CAPE = /_(Cape|Cloak)$/,
   BARE = /_(Hat|Helmet|Cape)$/;
-const horn = (c: number) => (g: THREE.Group) => {
-  const m = new THREE.Mesh(
-    new THREE.ConeGeometry(0.03, 0.3, 8),
-    new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.5 }),
-  );
-  m.position.set(0, 0.98, 0.38);
-  m.rotation.x = 0.6;
+/** Skręcony róg; początek układu jest u nasady. */
+const HORN = (() => {
+  const g = new THREE.ConeGeometry(0.021, 0.27, 5, 14).translate(0, 0.135, 0),
+    p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const a = p.getY(i) * 26,
+      x = p.getX(i),
+      z = p.getZ(i);
+    p.setX(i, x * Math.cos(a) - z * Math.sin(a));
+    p.setZ(i, x * Math.sin(a) + z * Math.cos(a));
+  }
+  g.computeVertexNormals();
+  return g;
+})();
+/** Róg jednorożca na czole; należy do kości głowy, więc rusza się razem z nią. */
+const horn = (c: number) => (g: THREE.Object3D) => {
+  const bone = g.getObjectByName('Head'),
+    { mixer, act }: Rig = g.userData.rig;
+  if (!bone) return;
+  const m = new THREE.Mesh(HORN, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.3, roughness: 0.4, flatShading: true }));
+  m.castShadow = true;
+  // miejsce na czole zmierzone na początku ruchu, a zwierzę stoi w losowej jego chwili
+  const t = act.idle?.time ?? 0;
+  if (act.idle) act.idle.time = 0;
+  mixer.update(0);
+  m.position.set(0.004, 0.86, 0.525);
+  m.rotation.x = 0.65;
   g.add(m);
+  g.updateMatrixWorld(true);
+  bone.attach(m);
+  if (act.idle) act.idle.time = t;
+  mixer.update(0);
 };
 const HAIR = new THREE.MeshStandardMaterial({ color: 0xd98f22, roughness: 0.85, flatShading: true }),
   GOLD = new THREE.MeshStandardMaterial({ color: 0xf0c050, metalness: 0.5, roughness: 0.35 }),
