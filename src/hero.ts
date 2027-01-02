@@ -13,7 +13,7 @@ import type { InvItem, MenuItem, Request } from './types.js';
  * po kolei, zbiera odpowiedzi i pokazuje razem. Żadne z nich nie zużywa tury.
  */
 /** Kod klawisza albo nazwa polecenia rozszerzonego; kolejność jak w got. */
-const ASK: (number | string)[] = [24, 43, 'enhance'],
+const ASK: (number | string)[] = [24, 43, 'enhance', 'conduct'],
   ENHANCE = 2,
   send = (n: number) => reply('k' + (typeof ASK[n] === 'number' ? ASK[n] : 35));
 /** Trwa zbieranie: które polecenie i co gra dotąd odpowiedziała na każde z nich. */
@@ -261,11 +261,15 @@ function skills() {
   }
   return out.length ? [para('Skills grow when you use them. When one is ready, an Advance button appears here.'), ...out] : [para(got[ENHANCE].lines[0] ?? 'Nothing to show.')];
 }
+/** Tekst z gry: nagłówki kończą się dwukropkiem, reszta to zdania. */
+const prose = (l: string[]) => l.filter(s => s.trim()).map(s => (/^\S.*:$/.test(s) ? head(s.slice(0, -1)) : para(s.trim())));
+const challenges = () => [para('Some players give themselves extra rules. You do not have to: the game only keeps track.'), ...prose(got[3].lines)];
 const TABS: [string, () => HTMLElement[]][] = [
   ['Statistics', stats],
   ['Equipment', equipment],
   ['Spells', spells],
   ['Skills', skills],
+  ['Challenges', challenges],
 ];
 function show() {
   if (G.req?.kind !== 'key' || !G.req.cmd || G.helpOpen || G.over) return;
