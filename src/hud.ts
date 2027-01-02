@@ -107,6 +107,8 @@ export function drawVitals() {
   drawHunger();
   s.replaceChildren('Score ', el('b', { textContent: String(vit.score) }));
 }
+/** Sześć cech z paska stanu, w kolejności St Dx Co In Wi Ch. */
+export const attributes = () => stat.slice(1, 7);
 export function drawPrayer() {
   const t = prayerLine();
   $('s-pray').hidden = !t;

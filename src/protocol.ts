@@ -17,6 +17,7 @@ import { resetLog, restoreLog, saveLog } from './logbook.js';
 import { gotCorpses, prayed, trackPrayer } from './help.js';
 import { gotKinds } from './beasts.js';
 import { endJournal, journalKill, keepJournal, resetJournal } from './journal.js';
+import { gather, overheardHero, resetHero } from './hero.js';
 import { hideFloor, showFloor } from './banner.js';
 import { noteDeath, noteKill, takeNotes } from './notebook.js';
 import { prefs } from './prefs.js';
@@ -160,6 +161,7 @@ export function handle(o: EngineMessage) {
     case 'msg':
     case 'raw':
       if (o.t === 'raw' && scoreLine(o.s)) break;
+      if (overheardHero(o.s)) break;
       if (!G.playing) early.push(o.s);
       msg(o.s, !!((o.a ?? 0) & 16));
       if (o.t === 'msg') {
@@ -216,6 +218,7 @@ export function handle(o: EngineMessage) {
         reply('121'); // ostrzeżenia wyłączone
         break;
       }
+      if (gather(o)) break;
       if (sendSettings()) break;
       drawNearby();
       if (o.kind === 'key' && o.cmd) {
@@ -283,6 +286,7 @@ export function resetAll() {
   resetExplore();
   resetLevels();
   resetJournal();
+  resetHero();
   hideFloor();
   resetEnd();
   clearHint();

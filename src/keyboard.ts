@@ -12,6 +12,7 @@ import { explore, exploring, stopExplore } from './explore.js';
 import { toggleBig } from './bigmap.js';
 import { askLevels } from './levels.js';
 import { useQuick } from './quick.js';
+import { heroSheet } from './hero.js';
 import { toggleNotebook } from './notebook.js';
 
 const awake = (e: Event) => {
@@ -123,6 +124,11 @@ addEventListener('keydown', e => {
   if (e.key === 'F8') {
     e.preventDefault();
     if (!e.repeat) toggleBig();
+    return;
+  }
+  if (e.key === 'F10') {
+    e.preventDefault();
+    if (!e.repeat) heroSheet();
     return;
   }
   if (e.key === 'F9') {
