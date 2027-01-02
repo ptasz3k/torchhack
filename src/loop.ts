@@ -13,6 +13,7 @@ import { drawMotes } from './motes.js';
 import { drawGlint } from './glint.js';
 import { drawPick } from './pick.js';
 import { drawAim } from './aim.js';
+import { drawGrid } from './grid.js';
 import { drawBig } from './bigmap.js';
 import { checkAim } from './pointer.js';
 
@@ -204,6 +205,7 @@ export function frame(now: number) {
   B.flame.material.color.setRGB(2.6, 1.5 + (calm ? 0 : Math.sin(t * 17) * 0.15), 0.45);
   drawLabels();
   drawAim();
+  drawGrid(dt);
   drawPick();
   drawBig(now);
   tune(idle ? 0 : now);

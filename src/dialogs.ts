@@ -8,7 +8,7 @@ import { invRow } from './hud.js';
 import { PAD_HELP, padHere } from './gamepad.js';
 import { push, reply } from './protocol.js';
 import { corpseNote, packCorpse, prayerNote } from './help.js';
-import { aimOnMap, padKey } from './aim.js';
+import { aimAhead, aimOnMap, padKey } from './aim.js';
 import { over } from './camera.js';
 import type { ExtCommand, MenuItem, MenuReq, YnReq } from './types.js';
 
@@ -117,7 +117,7 @@ function openYn(req: YnReq) {
         'div',
         { className: 'aimbar' },
         h,
-        el('span', { textContent: 'arrow key, or click the map' }),
+        el('span', { textContent: 'arrow key, click the map, or Enter: straight ahead' }),
         btn('Here .', () => send('.')),
         btn('Up <', () => send('<')),
         btn('Down >', () => send('>')),
@@ -139,7 +139,7 @@ function openYn(req: YnReq) {
           { className: 'aimbar' },
           pad,
           h,
-          el('span', { textContent: '↑ is straight ahead' }),
+          el('span', { textContent: '↑ or Enter is straight ahead' }),
           btn('Up <', () => send('<')),
           btn('Down >', () => send('>')),
           btn('Cancel (Esc)', () => reply('27')),
@@ -148,7 +148,7 @@ function openYn(req: YnReq) {
     return open(
       true,
       h,
-      ...(over() ? [] : [el('p', { className: 'note', textContent: '↑ is straight ahead' })]),
+      ...(over() ? [] : [el('p', { className: 'note', textContent: '↑ or Enter is straight ahead' })]),
       pad,
       el(
         'div',
@@ -430,6 +430,9 @@ const TOUCH: Rows = [
 const KEYS: Rows = [
   ['Move', 'arrow keys, number pad or h j k l y u b n'],
   ['Run', 'Shift + direction'],
+  ['Walk diagonally', 'hold Alt and press an arrow: ↑ goes up and right, → down and right, ↓ down and left, ← up and left; the floor shows it'],
+  ['Turn in place', 'Ctrl + arrow key, takes no time'],
+  ['Aim', 'when asked for a direction: a direction key, a click, or Enter for straight ahead'],
   ['Attack', 'walk into an enemy'],
   ['Travel', 'left-click a square or the minimap'],
   ['Look at a square', 'right-click'],
@@ -440,7 +443,7 @@ const KEYS: Rows = [
   ['Level map', 'F7 shows the levels you know, with shops, altars and fountains'],
   ['Large map', 'F8 shows or hides it over the game; gold squares are not explored yet, click a square to travel there'],
   ['Notebook', 'F9 lists the creatures and items you know, also from earlier games, and the journal of this one'],
-  ['Quick slots', 'Alt+1 to Alt+4 throw a weapon or zap a wand; right-click a slot to change it'],
+  ['Quick slots', 'Alt+1 to Alt+4 throw a weapon or zap a wand, the same keys again aim straight ahead; right-click a slot to change it'],
   ['Item info', 'hold the mouse over an item'],
   ['Rotate camera', "drag with the mouse; Home, or a click on the current view's name, resets it"],
   ['Zoom', 'mouse wheel'],
@@ -520,6 +523,7 @@ export function modalKey(k: string) {
   }
   if (req.kind === 'yn') {
     if (k === 'Escape') return reply('27');
+    if (k === 'Enter' && asksDirection()) return aimAhead();
     if (k === 'Enter' || k === ' ') {
       if (req.r && req.d) reply(String(req.d.charCodeAt(0)));
       return;

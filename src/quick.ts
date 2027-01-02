@@ -1,7 +1,8 @@
 import { $, el, phone, recall, remember } from './dom.js';
 import { G, queue } from './state.js';
 import { btn, open } from './modal.js';
-import { closeHelp } from './dialogs.js';
+import { asksDirection, closeHelp } from './dialogs.js';
+import { aimAhead } from './aim.js';
 import { hideTip, showTip } from './tip.js';
 import { about } from './info.js';
 import { icon } from './icons.js';
@@ -111,6 +112,8 @@ function choose(n: number) {
 export const chooseFree = () => choose(Math.max(0, kit().slots.indexOf(null)));
 /** Rzuca albo używa różdżki z danego miejsca; puste pyta, co tu położyć. */
 export function useQuick(n: number) {
+  // ten sam klawisz drugi raz: rzut prosto przed siebie
+  if (prefs.quick && asksDirection()) return aimAhead();
   if (!prefs.quick || G.req?.kind !== 'key' || !G.req.cmd || G.helpOpen || queue.length) return;
   const s = kit().slots[n],
     i = s && find(s);

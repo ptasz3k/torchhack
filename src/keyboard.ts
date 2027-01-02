@@ -2,7 +2,8 @@ import { G, VIEWS, isView, queue } from './state.js';
 import { $, remember } from './dom.js';
 import { Q, over, resetView, setMode } from './camera.js';
 import { asksDirection, closeHelp, help, modalKey, moveFocus, reading, scrollBox } from './dialogs.js';
-import { sync } from './entities.js';
+import { faceKey, sync } from './entities.js';
+import { held } from './grid.js';
 import { drawMini } from './minimap.js';
 import { read } from './hud.js';
 import { push } from './protocol.js';
@@ -50,6 +51,27 @@ export function toggleLabels() {
   remember('nh3d-labels', G.labels ? '1' : '0');
 }
 let turnAt = 0;
+/** Ctrl ze strzałką: bohater tylko się obraca, tura nie mija. W TPP i FPP obraca się kamera. */
+function turn(d: number) {
+  G.active = performance.now();
+  if (over()) return faceKey(dirKey(d).charCodeAt(0));
+  if (!d) return;
+  G.yawT = (Math.round(G.yawT / Q) + (d === 4 ? 4 : d === 6 ? 1 : -1)) * Q;
+  G.terrDirty = true;
+  sync();
+  drawMini();
+}
+const hold = (e: KeyboardEvent) => {
+  held.key = !G.playing || G.helpOpen || e.getModifierState('AltGraph') || e.ctrlKey === e.altKey ? '' : e.ctrlKey ? 'ctrl' : 'alt';
+  G.active = performance.now();
+  // sam Alt otwierałby menu przeglądarki
+  if (e.key === 'Alt' && G.playing) e.preventDefault();
+};
+addEventListener('keydown', hold);
+addEventListener('keyup', hold);
+addEventListener('blur', () => {
+  held.key = '';
+});
 const nextMode = () => setMode(VIEWS[(VIEWS.indexOf(G.mode) + 1) % VIEWS.length]);
 for (const b of $('views').querySelectorAll<HTMLElement>('button[data-v]'))
   b.onclick = () => {
@@ -140,11 +162,17 @@ addEventListener('keydown', e => {
   if (G.req?.kind !== 'menu' && (e.code === 'Home' || (e.key === 'Home' && !e.code))) return resetView();
   if (e.ctrlKey && 'rcv'.includes(e.key) && e.key !== 'v') return; // odświeżanie i kopiowanie zostają przeglądarce
   e.preventDefault();
-  const d = DIR[e.code] ?? DIR[e.key];
+  let d = DIR[e.code] ?? DIR[e.key];
+  const arrow = /^Arrow/.test(e.code || e.key),
+    walks = !G.req || G.req.kind === 'key' || asksDirection(),
+    slant = arrow && e.altKey && !e.ctrlKey && walks;
+  if (arrow && e.ctrlKey && !e.altKey && walks && !asksDirection()) return turn(d);
+  // z Altem strzałka idzie na ukos: o pół skrętu dalej zgodnie z zegarem
+  if (slant) d = (d + 1) % 8;
   let k = e.key;
   if (d !== undefined && G.req && !['key', 'menu'].includes(G.req.kind) && !asksDirection()) return moveFocus(d);
   if (d !== undefined && G.req?.kind !== 'menu') {
-    const side = /^Arrow(Left|Right)$/.test(e.code || e.key) && !over();
+    const side = !slant && /^Arrow(Left|Right)$/.test(e.code || e.key) && !over();
     if (side && !e.shiftKey && (!G.req || G.req.kind === 'key')) {
       // obrót w miejscu nie zużywa tury
       if (e.repeat && performance.now() - turnAt < 170) return;
@@ -166,7 +194,7 @@ addEventListener('keydown', e => {
   let c = k === 'Escape' ? 27 : k === 'Enter' ? 13 : k === 'Backspace' ? 8 : k.length === 1 ? k.charCodeAt(0) : 0;
   if (!c || c > 126 || (G.req?.kind === 'key' && G.req.cmd && (c === 13 || c === 32))) return;
   if (e.ctrlKey) c &= 31;
-  else if (e.altKey) c |= 128;
+  else if (e.altKey && !slant) c |= 128;
   read();
   if (queue.length < 2) push(d === undefined ? c : 'k' + c);
 });
