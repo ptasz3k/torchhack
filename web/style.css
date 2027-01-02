@@ -183,8 +183,8 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 .m .pickbar{flex-wrap:wrap}.m .pickbar h3{margin:0}.m .pickbar span{flex:1 1 100%;margin:0}.m .pickbar button{flex:1;min-height:42px}
 @media(min-aspect-ratio:1/1){.m #modal.low:has(.pickbar){padding-bottom:var(--b);padding-left:calc(var(--l) + 172px);padding-right:calc(var(--r) + 238px)}.m.nopad #modal.low:has(.pickbar){padding-bottom:var(--b);padding-left:var(--l)}.m #box:has(.pickbar){min-width:0;justify-self:stretch}}
 /* głód, wynik */
-#s-cond .hun{background:#6b5a22}#s-cond .hun.ok{background:#24543a}#s-cond .hun.hungry{background:#a85a12}#s-cond .hun.weak{background:#c02a1c}
-.food i{background:linear-gradient(#5dba78,#2c7a48)}.food.sat i{background:linear-gradient(#c9b04a,#85702a)}.food.hungry i{background:linear-gradient(#efa046,#b56a1c)}.food.weak i{background:linear-gradient(#e4605a,#a82e29)}
+#s-cond .hun{background:#6b5a22}#s-cond .hun.ok{background:#24543a}#s-cond .hun.soon{background:#8a7416}#s-cond .hun.hungry{background:#a85a12}#s-cond .hun.weak{background:#c02a1c}
+.food i{background:linear-gradient(#5dba78,#2c7a48)}.food.sat i{background:linear-gradient(#c9b04a,#85702a)}.food.soon i{background:linear-gradient(#e6cf4a,#a08a1c)}.food::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#fffc,#fffc) 5% 0/1px 100% no-repeat,linear-gradient(#fffc,#fffc) 15% 0/1px 100% no-repeat}.food.hungry i{background:linear-gradient(#efa046,#b56a1c)}.food.weak i{background:linear-gradient(#e4605a,#a82e29)}
 #s-score{margin-top:3px;color:var(--dim);font-size:13px}#s-score b{color:var(--ink);font-weight:600}
 .m #stat .food,.m #s-score{grid-column:1/-1}.m #stat .food{margin-top:5px;height:16px}.m #stat .food span{line-height:16px}.m #stat:not(.open) .hun.ok{display:none}
 #box .note.why{max-width:420px;color:var(--ink)}

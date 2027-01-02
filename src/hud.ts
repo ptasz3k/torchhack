@@ -54,7 +54,16 @@ let vit: Vitals | null = null,
   /** ostatni stan z silnika */
   stat: string[] = [];
 /** Progi z newuhs() w silniku. */
-const foodTone = (n: number) => (n > 1000 ? 'sat' : n > 150 ? 'ok' : n > 50 ? 'hungry' : 'weak');
+const HUNGRY = 150,
+  WEAK = 50,
+  /** poniżej tego pasek ostrzega, że głód jest blisko */
+  SOON = 300;
+const foodTone = (n: number) => (n > 1000 ? 'sat' : n >= SOON ? 'ok' : n > HUNGRY ? 'soon' : n > WEAK ? 'hungry' : 'weak');
+/** Ile zostało do następnego progu; w przybliżeniu, bo czary i niektóre pierścienie przyspieszają głód. */
+const foodLeft = (n: number) => {
+  const say = (what: string, t: number) => `${what} in about ${t} turn${t === 1 ? '' : 's'}`;
+  return n > HUNGRY ? say('Hungry', n - HUNGRY) : n > WEAK ? say('Weak from hunger', n - WEAK) : 'Weak from hunger: eat now';
+};
 export function vitals(o: Vitals | null) {
   const up = !!o && !!vit && o.lvl > vit.lvl;
   vit = o;
@@ -94,6 +103,8 @@ export function drawVitals() {
   b.className = 'bar food ' + foodTone(vit.food);
   $('b-food').style.width = Math.max(0, Math.min(100, vit.food / 10)) + '%';
   $('s-food').textContent = `Food ${vit.food}`;
+  b.title = foodLeft(vit.food);
+  drawHunger();
   s.replaceChildren('Score ', el('b', { textContent: String(vit.score) }));
 }
 export function drawPrayer() {
@@ -102,6 +113,15 @@ export function drawPrayer() {
   $('s-pray').textContent = t;
 }
 const HUNGER: Record<string, string> = { Satiated: 'sat', Hungry: 'hungry', Weak: 'weak', Fainting: 'weak', Fainted: 'weak', Starved: 'weak' };
+/** Etykieta głodu: słowo gry, a przy włączonym pasku jedzenia także zapowiedź. */
+function drawHunger() {
+  const e = $('s-cond').querySelector<HTMLElement>('.hun');
+  if (!e) return;
+  const s = stat[17]?.trim(),
+    soon = !s && prefs.food && !!vit && foodTone(vit.food) === 'soon';
+  e.textContent = s || (soon ? 'Hungry soon' : 'Not hungry');
+  e.className = 'hun ' + (s ? (HUNGER[s] ?? '') : soon ? 'soon' : 'ok');
+}
 export function status({ v, cond }: Status) {
   const hp = +v[18],
     mx = +v[19],
@@ -121,9 +141,10 @@ export function status({ v, cond }: Status) {
   stat = v;
   drawMore();
   $('s-cond').replaceChildren(
-    ...(v[19] ? [el('span', { textContent: v[17].trim() || 'Not hungry', className: 'hun ' + (v[17].trim() ? HUNGER[v[17].trim()] ?? '' : 'ok') })] : []),
+    ...(v[19] ? [el('span', { className: 'hun' })] : []),
     ...[v[9], ...cond].filter(s => s?.trim()).map(s => el('span', { textContent: s.trim(), className: DOOM.test(s.trim()) ? 'doom' : '' })),
   );
+  drawHunger();
   G.turn = +v[16] || 0;
   G.hunger = v[17].trim();
   G.cond = cond;
