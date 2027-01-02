@@ -191,6 +191,45 @@ function bug(c: number, legs: number) {
     );
   return b;
 }
+/** Trzy pary zgiętych nóg: udo w górę na bok, goleń w dół. */
+function crawl(b: B, c: number, y: number, out: number, zs: number[]) {
+  zs.forEach((z, i) => {
+    const turn = (1 - i) * 0.45;
+    b.pair('box', c, [out + 0.07, y + 0.05, z], [0.2, 0.035, 0.035], [0, turn, 0.55]);
+    b.pair('box', c, [out + 0.2, y / 2 + 0.03, z + (1 - i) * 0.07], [0.03, y + 0.14, 0.03], [0, turn, 0.3]);
+  });
+}
+/** Mrówka: trzy człony, cienka talia, kolankowate czułki, bez skrzydeł. */
+function ant(c: number) {
+  const b = new B(),
+    d = dark(c, 0.6);
+  b.a('sph', c, [0, 0.27, -0.3], [0.32, 0.28, 0.4])
+    .a('sph', d, [0, 0.24, -0.08], [0.09, 0.09, 0.1])
+    .a('sph', c, [0, 0.24, 0.07], [0.19, 0.18, 0.26])
+    .a('sph', c, [0, 0.27, 0.31], [0.25, 0.22, 0.24])
+    .eyes(0.31, 0.38, 0.09, 0x15181e, 0.05)
+    .pair('cone', d, [0.05, 0.2, 0.45], [0.05, 0.14, 0.05], [1.5, 0, 0.45])
+    .pair('box', d, [0.08, 0.41, 0.4], [0.02, 0.16, 0.02], [0.5, 0, -0.35])
+    .pair('box', d, [0.12, 0.47, 0.5], [0.02, 0.02, 0.16], [0.2, 0.25, 0]);
+  crawl(b, d, 0.2, 0.08, [0.16, 0.06, -0.04]);
+  return b;
+}
+/** Chrząszcz: wypukły, lśniący pancerz z rowkiem na środku, tarczka, żuwaczki. */
+function beetle() {
+  const b = new B(),
+    shell = 0x24403c,
+    d = 0x14181a,
+    shine = { roughness: 0.25, metalness: 0.35 };
+  b.a('sph', d, [0, 0.17, -0.1], [0.52, 0.2, 0.66])
+    .pair('sph', shell, [0.115, 0.23, -0.12], [0.34, 0.36, 0.68], [0, 0, -0.12], shine)
+    .a('sph', 0x1b2f30, [0, 0.22, 0.22], [0.42, 0.27, 0.24], null, shine)
+    .a('sph', d, [0, 0.19, 0.37], [0.24, 0.17, 0.2])
+    .eyes(0.23, 0.42, 0.09, 0xd8a040, 0.045)
+    .pair('cone', 0x4a3420, [0.07, 0.17, 0.52], [0.06, 0.2, 0.05], [1.57, 0, 0.35])
+    .pair('box', d, [0.13, 0.28, 0.47], [0.02, 0.02, 0.18], [-0.5, 0.5, 0]);
+  crawl(b, d, 0.15, 0.2, [0.2, -0.06, -0.3]);
+  return b;
+}
 function blob(c: number) {
   return new B()
     .a('sph', c, [0, 0.2, 0], [0.75, 0.42, 0.7], null, { opacity: 0.8, roughness: 0.12 })
@@ -235,7 +274,7 @@ const M_: Record<string, (c: number, n: string) => B> = {
           : /watch|soldier|knight/.test(n)
             ? humanoid(0x57708f, { helm: 0xb9c4d2, sword: 1, shield: 0x8d3a35 })
             : humanoid(mix(c, 0x9b5a3a, 0.5), { hair: 0x6b4526, sword: 1, cape: 0x7c2f33 }),
-  a: c => bug(c, 3).pair('box', 0xe8f4ff, [0.2, 0.45, -0.12], [0.34, 0.02, 0.2], [0, 0.3, 0.4], { opacity: 0.45 }),
+  a: (c, n) => (/beetle/.test(n) ? beetle() : ant(c)),
   b: c => blob(c),
   c: c => quad(c, { h: 0.18, ears: 0 }).a('pyr', c, [0, 0.55, 0.3], [0.07, 0.16, 0.14]),
   d: c => quad(c, { h: 0.3 }),

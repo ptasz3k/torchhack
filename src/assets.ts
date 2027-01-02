@@ -530,7 +530,7 @@ const R: Record<string, Rule[]> = {
   U: [[/./, () => ({ m: 'q_alien', h: 1.25, t: 0x8a5a38, ta: 0.55 })]],
   R: [[/./, c => ({ m: 'q_dino', h: 0.85, t: c.c, ta: 0.6 })]],
   w: [[/./, c => ({ m: 'q_worm', h: /baby/.test(c.n) ? 0.6 : 1.1, t: c.c, ta: 0.8 })]],
-  a: [[/bee/, c => ({ m: 'wasp', h: /queen/.test(c.n) ? 0.7 : 0.48, fly: 0.22 })]],
+  a: [[/bee$/, c => ({ m: 'wasp', h: /queen/.test(c.n) ? 0.7 : 0.48, fly: 0.22 })]],
   S: [
     [/cobra/, () => ({ m: 'snake_angry', h: 0.72, t: 0x3a6ac0, ta: 0.5 })],
     [/python|pit/, c => ({ m: 'snake', h: 0.75, t: c.c, ta: 0.6 })],
