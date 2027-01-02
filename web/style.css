@@ -209,3 +209,7 @@ kbd{font:600 12px ui-monospace,Consolas,monospace}
 .stop p{color:var(--dim)}.stop .pts{grid-column:auto}.items .end{margin:10px 8px;color:var(--gold)}.hero>.btns{grid-column:1/-1;margin-top:6px}.hero>.btns button{padding:4px 12px}
 #aim .front{background:var(--gold);color:#1c1508;border-color:var(--gold)}
 #diag{position:fixed;inset:0;z-index:2;pointer-events:none}#diag kbd{position:absolute;left:0;top:0;width:28px;height:28px;display:grid;place-items:center;font-size:16px;color:#1c1508;background:var(--gold);border-radius:5px;box-shadow:0 1px 4px #000}
+/* nazwa poziomu po wejściu */
+#floor{left:0;right:0;top:25%;display:grid;justify-items:center;text-align:center;font-family:var(--serif);text-shadow:0 2px 12px #000,0 0 30px #000}
+#floor b{font-size:calc(40px * var(--ui));font-weight:600;line-height:1.15}#floor span{color:var(--gold);font-size:calc(19px * var(--ui))}#floor b::after{content:'';display:block;height:1px;margin:6px auto 5px;width:70%;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.m #floor{top:31%}.m #floor b{font-size:calc(28px * var(--ui))}.m #floor span{font-size:calc(16px * var(--ui))}

@@ -17,6 +17,7 @@ import { resetLog, restoreLog, saveLog } from './logbook.js';
 import { gotCorpses, prayed, trackPrayer } from './help.js';
 import { gotKinds } from './beasts.js';
 import { endJournal, journalKill, keepJournal, resetJournal } from './journal.js';
+import { hideFloor, showFloor } from './banner.js';
 import { noteDeath, noteKill, takeNotes } from './notebook.js';
 import { prefs } from './prefs.js';
 import { drawQuick } from './quick.js';
@@ -217,7 +218,10 @@ export function handle(o: EngineMessage) {
       if (sendSettings()) break;
       drawNearby();
       if (o.kind === 'key' && o.cmd) {
-        if (arrivedOn) faceOpen();
+        if (arrivedOn) {
+          faceOpen();
+          showFloor();
+        }
         arrivedOn = false;
         updateHint();
         recordLevel();
@@ -278,6 +282,7 @@ export function resetAll() {
   resetExplore();
   resetLevels();
   resetJournal();
+  hideFloor();
   resetEnd();
   clearHint();
   drawNearby();
