@@ -13,7 +13,7 @@ import type { InvItem, MenuItem, Request } from './types.js';
  * po kolei, zbiera odpowiedzi i pokazuje razem. Żadne z nich nie zużywa tury.
  */
 /** Kod klawisza albo nazwa polecenia rozszerzonego; kolejność jak w got. */
-const ASK: (number | string)[] = [24, 43, 'enhance', 'conduct', 'chronicle'],
+const ASK: (number | string)[] = [24, 43, 'enhance', 'conduct', 'chronicle', 'vanquished'],
   ENHANCE = 2,
   send = (n: number) => reply('k' + (typeof ASK[n] === 'number' ? ASK[n] : 35));
 /** Trwa zbieranie: które polecenie i co gra dotąd odpowiedziała na każde z nich. */
@@ -272,6 +272,11 @@ function chronicle() {
   });
   return l.length ? l : [para(got[4].lines[0] ?? 'Nothing important has happened yet.')];
 }
+function killed() {
+  const l = got[5].lines.filter(s => s.trim() && !/^Vanquished creatures:/.test(s)),
+    sum = l.length > 1 && /vanquished\.?$/.test(l.at(-1)!) ? l.pop()! : '';
+  return [...(sum ? [para(sum.trim())] : []), el('div', { className: 'kills' }, ...l.map(s => (/^\S.*:$/.test(s) ? head(s.slice(0, -1)) : para(s.trim()))))];
+}
 const TABS: [string, () => HTMLElement[]][] = [
   ['Statistics', stats],
   ['Equipment', equipment],
@@ -279,6 +284,7 @@ const TABS: [string, () => HTMLElement[]][] = [
   ['Skills', skills],
   ['Challenges', challenges],
   ['Chronicle', chronicle],
+  ['Kills', killed],
 ];
 function show() {
   if (G.req?.kind !== 'key' || !G.req.cmd || G.helpOpen || G.over) return;
