@@ -23,7 +23,10 @@ I made it by prompting Claude. It's not an official NetHack release.
 - Explore (F6) walks to unexplored places and stops when something happens. The original game doesn't have it; you can turn it off in Settings.
 - F8, or the button next to the minimap, shows a large see-through map of the level over the game. It stays open while you walk. Gold squares are places you haven't explored yet. Click a square to go there. On a phone you can drag the map.
 - F7 shows the levels you know, with maps. Hold the mouse over an item to see what it is.
-- "Past heroes" on the start screen lists your finished games.
+- Quick slots above the action bar hold things to throw and wands. Press Alt+1 to Alt+4, or tap, then choose a direction. Press the same keys again to aim straight ahead. Right-click a slot (hold it on a phone) to change it.
+- Hold Alt and press an arrow to walk diagonally; the floor shows which arrow goes where. Ctrl and an arrow turns you in place.
+- F9 opens the notebook: creatures and items you know, also from earlier games, and a journal of this one. It is stored in your browser.
+- "Past heroes" on the start screen lists your finished games, with their journals.
 - Autopickup, text size, brightness, camera speed, battery saver, tips and sound are in Settings (top bar, or More on a phone). On a phone you can also hide the direction pad there.
 - The weapon, shield and armor you use are visible on the hero, also in first person.
 - Blood, marks left by fire, frost and lightning, different blows for different weapons, plants and dust in the torchlight. Blood and camera shake have switches in Settings.
